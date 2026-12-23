@@ -19,6 +19,7 @@
       "Unreliable": "Unscored examples, excluded by default."
     }
   },
+  "pictures": {},
   "questions": [
     {
       "id": "DEMO01",
@@ -470,5 +471,19 @@
         "2026-01-02T12:08:00Z"
       ]
     }
-  }
+  },
+  "filters": {
+    "included": [],
+    "excluded": [
+      [
+        "tag",
+        "Unreliable"
+      ],
+      [
+        "tag",
+        "AI"
+      ]
+    ]
+  },
+  "progress_updated": 0
 }
