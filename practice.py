@@ -14,7 +14,7 @@ from urllib.parse import unquote_to_bytes
 from urllib.request import Request, urlopen
 from itertools import count
 from types import SimpleNamespace
-import asyncio, base64, gzip, io, json, os, random, re, shutil, sys, time, webbrowser
+import asyncio, base64, gzip, html, io, json, os, random, re, shutil, sys, time, webbrowser
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -25,11 +25,11 @@ if __name__ == "__main__":
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
     import webbrowser
     host = "127.0.0.1:8765"
-    url = f"http://{host}/practice.html"
+    url = f"http://{host}/index.html"
     class Handler(SimpleHTTPRequestHandler):
       def send_head(self):
         """Serve the web app and nothing else, and only to pages on this address."""
-        if self.path.split("?")[0] == "/practice.html" and self.headers.get("Host") == host: return super().send_head()
+        if self.path.split("?")[0] in ("/", "/index.html") and self.headers.get("Host") == host: return super().send_head()
         self.send_error(404)
     try:
       server = ThreadingHTTPServer(("127.0.0.1", 8765), partial(Handler, directory=str(Path(__file__).resolve().parent)))
@@ -60,6 +60,7 @@ LOCAL_BANK = BANK = Path(__file__).with_name("db.json")
 EXCLUDED = (("tag", "Unreliable"), ("tag", "AI"))
 HISTORY = (("Wrong", "wrong", True), ("Correct", "correct", True), ("Skipped", "skipped", True), ("Unviewed", "viewed", False))
 SETTINGS = ("study", "filters_updated", "resets", "exams")
+UI_STATE = Path(__file__).with_name("practice.ui")  # What this device remembers about the screen. It is not part of any deck.
 DEFAULT_PROGRESS = {"tracking": {}, "filters": {"included": [], "excluded": list(map(list, EXCLUDED))}, "progress_updated": 0}
 
 def locked(path=None):
@@ -89,6 +90,15 @@ def write_database(path, data):
     file.flush()
     os.fsync(file.fileno())
   temporary.replace(path)
+
+def read_ui():
+  with suppress(OSError, ValueError):
+    state = json.loads(UI_STATE.read_text(encoding="utf-8"))
+    if isinstance(state, dict): return state
+  return {}
+def filters_open(): return read_ui().get("filters_open") is not False
+def save_ui(**changes):
+  with suppress(OSError): UI_STATE.write_text(json.dumps({**read_ui(), **changes}) + "\n", encoding="utf-8")
 
 def require(valid, message):
   if not valid: raise ValueError(message)
@@ -581,11 +591,20 @@ def picture_text(src, columns, lines):
     text.append(('', '\n'))
   return text[:-1]
 
-def open_picture(src):
-  import html, tempfile, webbrowser
+def open_page(title, content):
+  """Show some HTML in the browser."""
+  import tempfile
   with tempfile.NamedTemporaryFile('w', suffix='.html', delete=False, encoding='utf-8') as file:
-    file.write(f'<!doctype html><meta charset="utf-8"><title>Picture</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff"><img src="{html.escape(src, quote=True)}" style="max-width:96vw;max-height:96vh">')
+    file.write(f'<!doctype html><meta charset="utf-8"><title>{title}</title>{content}')
   webbrowser.open(Path(file.name).as_uri())
+
+def open_picture(src):
+  open_page('Picture', f'<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff"><img src="{html.escape(src, quote=True)}" style="max-width:96vw;max-height:96vh">')
+
+def open_link(url):
+  # Windows drops "#page=" from a file link it is given directly, so a small page passes it on.
+  if url.startswith('file:'): open_page('Manual', f'<meta http-equiv="refresh" content="0;url={html.escape(url, quote=True)}">')
+  else: webbrowser.open(url)
 
 def typed_path(text): return Path(str(text).strip().strip('\'"')).expanduser()
 
@@ -730,12 +749,25 @@ def record(s, q, choice):
     requeue(s, q, 'wrong' if wrong else 'guess' if guess else 'right')
   s.data.change(progress=True)
 
+@lru_cache(maxsize=None)
+def local_manual(url):
+  """Whether the manual's local copy is a PDF on a drive of this computer, and is there."""
+  return isinstance(url, str) and bool(re.fullmatch(r'file:///[A-Za-z]:/[^\\"]+\.pdf', url, re.I)) and Path(unquote_to_bytes(url[8:]).decode(errors='replace')).is_file()
+
 def manual_pages(data, q):
   """(page, link) for each manual page that backs up the answer. The link opens the manual at that page."""
   manual, pages = data['metadata'].get('manual'), q.get('validation', {}).get('pages', [])
   if not isinstance(manual, dict) or not str(manual.get('url')).startswith('https://'): return []
   offset = manual['page_offset'] if type(manual.get('page_offset')) in (int, float) else 0
-  return [(f'{page:g}', f"{manual['url']}#page={page + offset:g}") for page in pages]
+  url = manual['local'] if local_manual(manual.get('local')) else manual['url']
+  return [(f'{page:g}', f'{url}#page={page + offset:g}') for page in pages]
+
+def explanation(data, q):
+  """The note, the manual quote and the links that back up an answer, one per line."""
+  checks = q.get('validation', {})
+  quote = [f"“{checks['quote']['text']}” (manual page {checks['quote']['page']:g})"] if checks.get('quote') else []
+  links = [f'Manual page {page}: {url}' for page, url in manual_pages(data, q)] + [str(ref.get('url')) for ref in checks.get('references', []) if str(ref.get('url')).startswith('https://')]
+  return [*([q['note']] if q.get('note') else []), *quote, *links]
 
 def feedback(s, q, answered, right, guess, picture):
   """The lines under an answered or revealed question."""
@@ -747,6 +779,8 @@ def feedback(s, q, answered, right, guess, picture):
     lines.append(Label('Miss. Health restored.' if not right else 'Guesses do no damage. Health restored.' if guess else 'Defeated!' if hits >= needed else f"Hit! {needed - hits} to go."))
   if picture: lines.append(picture)
   if q.get('note'): lines.append(Label(q['note']))
+  quote = q.get('validation', {}).get('quote')
+  if quote: lines.append(Label(f"“{quote['text']}”\n  Manual, page {quote['page']:g}"))
   if pages := manual_pages(s.data, q): lines.append(Label('Manual: page ' + ', '.join(page for page, _ in pages) + '  (m opens it)', style='class:muted'))
   if answered and key is not None:
     again = s.questions.index(q, s.index + 1) - s.index - 1 if q in s.questions[s.index + 1:] else None
@@ -806,11 +840,10 @@ def test(data, mode='practice'):
     action = ask(s, q, not exam and (s.index in s.revealed or answered and study['feedback']))
     if action == 'reveal': s.revealed.add(s.index)
     elif action == 'picture': open_picture(q['image']['src'])
-    elif action == 'manual': webbrowser.open(manual_pages(data, q)[0][1])
+    elif action == 'manual': open_link(manual_pages(data, q)[0][1])
     elif action == 'wrong': message(review(session(questions, s.answers)), 'Wrong')
     elif action == 'note':
-      links = [f'Manual page {page}: {url}' for page, url in manual_pages(data, q)] + [str(ref.get('url')) for ref in q.get('validation', {}).get('references', []) if str(ref.get('url')).startswith('https://')]
-      message('\n'.join([q.get('note') or 'No note.', *links]), 'Note')
+      message('\n'.join(explanation(data, q)) or 'No note.', 'Note')
     elif action == 'guess':
       if not answered: s.guessing = not s.guessing
       else:
@@ -868,16 +901,17 @@ def tab_row(tabs, current):
   return row(*((tab, ('tab', tab), 'class:primary' if tab == current else '') for tab in tabs))
 
 def history(data):
-  tab = 'Answers'
+  tab, notes = 'Answers', False
   while tab:
     scores = tab == 'Mock exams' and read_scores(data.get('exams'))
-    area = text_area(score_chart(data) if tab == 'Mock exams' else history_text(data))
-    action = view('History', [tab_row(('Answers', 'Mock exams'), tab), area], ([('Clear scores', 'clear', 'class:excluded')] if scores else []) + [('Close', None)], focus=area)
+    area = text_area(score_chart(data) if tab == 'Mock exams' else history_text(data, notes))
+    action = view('History', [tab_row(('Answers', 'Mock exams'), tab), area], ([('Clear scores', 'clear', 'class:excluded')] if scores else []) + ([(('✓' if notes else ' ') + ' Show explanations', 'notes')] if tab == 'Answers' else []) + [('Close', None)], focus=area)
     if action == 'clear' and view('Clear scores', [Label('Clear scores on all devices?')], [('Clear scores', True), ('Cancel', None)]):
       at = clock()
       data['resets'], data['exams'] = {**read_resets(data.get('resets')), 'exams': [at, at]}, []
       data.change(progress=True)
-    tab = action[1] if isinstance(action, tuple) else tab if action == 'clear' else None
+    notes = notes != (action == 'notes')
+    tab = action[1] if isinstance(action, tuple) else tab if action in ('clear', 'notes') else None
 
 def options(data, tab='Study'):
   """Options has a Study tab and a Sync tab, like the web app. Return the open database, which changes when you link a file."""
@@ -890,7 +924,7 @@ def score_chart(data):
   scores = read_scores(data.get('exams'))[-30:]
   return '\n'.join(f"{local(read_time(s['at']))}  {bar(s['right'], s['total'])}  {100 * s['right'] // s['total']:3}% ({s['right']}/{s['total']})  {'passed' if passed(s) else 'not passed'}" for s in scores) or 'No mock exams yet.'
 
-def history_text(data):
+def history_text(data, notes=False):
   days, questions = defaultdict(list), {q['id']: q for q in data.questions}
   for key, tracked in data['tracking'].items():
     if key in questions:
@@ -900,6 +934,7 @@ def history_text(data):
     text.append(f"{local(day, '%a %d %b %Y')}: {sum(event[1] != 'wrong' for event in events)} of {len(events)} right")
     for at, result, answer, q in sorted(events, key=lambda event: -event[0]):
       text.append(f"  {local(at, '%H:%M')} {'✗' if result == 'wrong' else '✓'} {q['question']}" + (f"\n          You chose: {choice_texts(q)[q['choices'].index(answer)] if answer in q['choices'] else answer}" if result == 'wrong' else ' (lucky guess)' if result == 'guess' else ''))
+      if notes: text += ['          ' + line.replace('\n', '\n          ') for line in explanation(data, q)]
   return '\n'.join(text) or 'No answers yet.'
 
 def ready_text(data, study):
@@ -993,7 +1028,7 @@ Today's session: start here each day. Reviews come first, then new questions.
 Practice all, Mock exam, Boss round: practice everything, sit a mock exam, or replay misses.
 Streak and Ready: your streak and how ready you are.
 History, Options, Save, Sync: past answers and scores, settings, a copy of the deck, and your other devices.
-Filters: choose one to include it, again to exclude, again to clear.
+Filters: choose one to include it, again to exclude, again to clear. The Filters button hides or shows them.
 Clear selection clears your included filters. Reset erases one kind of record on every device.
 In a quiz: 1 to 4 answer, Enter moves on, 5 marks a guess, 8 shows the note, 9 reveals the answer, 0 ends.
 Move with Tab or the arrow keys. Esc goes back."""
@@ -1022,12 +1057,16 @@ def home(data, notice='', work=None):
     line(), Label(streak_text(data, study) + (f". Exam in {plural(days, 'day')}" if days > 0 else '. Exam today' if days == 0 else '')),
     row(control(f"{100 * ready // len(questions) if questions else 0}% ready  {bar(ready, len(questions))}  {ready} of {plural(len(questions), 'question')}", 'ready')),
     line(), row(control('History'.center(12), 'history'), control('Options'.center(12), 'options'), control('Save'.center(12), 'save'), sync_control),
-    line(), Label([('bold', f'Filters: {count} of {len(data.questions)}  '), ('class:included', ' ✓ Include '), ('', ' '), ('class:excluded', ' ✗ Exclude ')]),
-    row(control('Clear selection', ('filter', None), enabled=bool(included)), *(control('Reset ' + field, ('reset', field), 'class:excluded', counts['history', title] != (len(data.questions) if field == 'viewed' else 0)) for title, field, _ in HISTORY))]
+    line()]
+  # The filters fold away, and this device remembers how they were left. They start open.
+  unfolded = filters_open()
+  body.append(row(control(f"{'▾' if unfolded else '▸'} Filters: {count} of {len(data.questions)}", 'fold'), *([Label([('class:included', ' ✓ Include '), ('', ' '), ('class:excluded', ' ✗ Exclude ')], dont_extend_width=True)] if unfolded else [])))
+  if unfolded: body.append(
+    row(control('Clear selection', ('filter', None), enabled=bool(included)), *(control('Reset ' + field, ('reset', field), 'class:excluded', counts['history', title] != (len(data.questions) if field == 'viewed' else 0)) for title, field, _ in HISTORY)))
   # Every filter gets the same width so names and counts line up in columns.
   across = max(1, columns // 36)
   width = columns // across - 12
-  for title, tags in groups:
+  for title, tags in groups if unfolded else []:
     if tags: body += [Label(''), Label(f' {title} '.center(columns, '─'), style='class:muted')]
     for start in range(0, len(tags), across):
       body.append(row(*(control(f"{'✓' if tag in included else '✗' if tag in excluded else ' '} {tag[1] if len(tag[1]) <= width else tag[1][:width - 1] + '…':<{width}} {counts[tag]:>5}", ('filter', tag), 'class:included' if tag in included else 'class:excluded' if tag in excluded else '') for tag in tags[start:start + across])))
@@ -1059,6 +1098,7 @@ def validate(q, allow_blank_tags=False):
   require(valid_picture(q.get('image')) and list_of(q.get('choiceImages', []), valid_picture), 'A picture needs image data and a text description.')
   require(all(isinstance(q.get(key, ''), (str, type(None))) for key in ('topic', 'note')), 'Topic and note must be text.')
   require(isinstance(checks, dict) and list_of(checks.get('pages', []), lambda page: type(page) in (int, float)) and list_of(checks.get('references', []), lambda row: isinstance(row, dict)), 'Validation pages must be numbers.')
+  require('quote' not in checks or isinstance(checks['quote'], dict) and type(checks['quote'].get('page')) in (int, float) and isinstance(checks['quote'].get('text'), str), 'A quote needs a page and text.')
   require(isinstance(q.get('validation'), dict) and list_of(q.get('sources'), lambda source: isinstance(source, dict) and isinstance(source.get('url'), str)), 'A question needs validation and sources with URLs.')
 
 def read_tags(text):
@@ -1132,7 +1172,7 @@ def edit_bank(tag=False, data=None, draft=None):
           validate(q)
           if old in records and any(q[key] != records[old][key] for key in ('question', 'choices', 'answer')):
             reminder = 'Edited locally. Recheck the answer.'
-            q.update(validation={**q['validation'], 'status': 'not_checked'}, note=q['note'] if reminder in q['note'] else (q['note'] + '\n' + reminder).strip())
+            q.update(validation={key: value for key, value in {**q['validation'], 'status': 'not_checked'}.items() if key != 'quote'}, note=q['note'] if reminder in q['note'] else (q['note'] + '\n' + reminder).strip())
         data.change({('question', q['id'] if q else old): q})
         old, fields = q['id'] if q else None, None
       notice = ''
@@ -1214,6 +1254,7 @@ def main():
         elif action == 'ready': message(ready_text(data, read_study(data)), 'Readiness')
         elif action == 'decks': data = open_deck() or data
         elif action == 'help': message(HELP, 'Help')
+        elif action == 'fold': save_ui(filters_open=not filters_open())
         elif action[0] == 'reset':
           if not view('Reset', [Label(f'Reset “{action[1]}” on all devices?')], [('Reset', True), ('Cancel', None)]): continue
           at = clock()
