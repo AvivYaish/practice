@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'; manifest-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'; manifest-src data:; worker-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme:light)">
@@ -2202,7 +2202,14 @@ const orderOf = q => orders.get(q) || orders.set(q,answerOrder(q)).get(q)
 const isRight = (choice,i) => questions[i].answer !== null && choice === questions[i].answer, rightCount = () => answers.filter(isRight).length
 const examOver = () => mock && (mock.endRight && rightCount() >= mock.endRight || mock.endWrong && session().length >= mock.endWrong)
 const lastOne = () => index+1 === questions.length || examOver()
+// A browser that runs out of room may clear a page's storage, unless it was asked to keep it. Firefox asks you about it, so this happens once, and not for the demo.
+const staysKey = 'practice-stays'
+function askToStay() {
+  if (!deckId || recall(staysKey) || !navigator.storage?.persist) return
+  remember(staysKey,1); navigator.storage.persisted().then(stays => stays || navigator.storage.persist()).catch(() => {})
+}
 async function start(kind='practice') {
+  askToStay()
   await fileReady
   if (state === 'quiz' || !await (file && !file.linked ? linkFile(true) : refreshFile())) return
   if (kind === 'today') {
@@ -3710,6 +3717,7 @@ function leaves() {
 if (isSecureContext && location.protocol !== 'file:') {
   const start = location.origin+location.pathname, color = matchMedia('(prefers-color-scheme:dark)').matches ? '#000000' : '#ffffff' // The phone's own bars take it.
   document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:document.title,short_name:document.title,id:start,start_url:start,scope:new URL('.',start),display:'standalone',background_color:color,theme_color:color,icons:[{src:document.querySelector('link[rel=icon]').href,sizes:'192x192',type:'image/png',purpose:'any'}]}))}))
+  navigator.serviceWorker?.register('sw.js').catch(() => {}) // Optional: only with that file beside this one does the page also open without internet.
 }
 // The questions travel compressed, so the page is a third of the size. The app starts once they are unpacked.
 let packed
