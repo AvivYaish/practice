@@ -13,7 +13,7 @@
 <style>
 :root{color-scheme:light dark;font:100%/1.5 system-ui,sans-serif;--page:#fff;--surface:#fff;--soft:#e9eef6;--border:#6b7788;--ink:#080b12;--muted:#3d4757;--accent:#0a4fc4;--on-accent:#fff;--good:#0b6b31;--good-bg:#d3f3df;--bad:#ab1d15;--bad-bg:#fcdedb;--gold:#8a4b00;--dock-b:0px;background:var(--page);color:var(--ink)}
 @media(prefers-color-scheme:dark){:root{--page:#000;--surface:#000;--soft:#1b2029;--border:#8490a3;--ink:#f3f5f8;--muted:#c3cad5;--accent:#8db9ff;--on-accent:#00132e;--good:#74e6a0;--good-bg:#06371c;--bad:#ffa39b;--bad-bg:#4c100c;--gold:#ffc85a}.picture img,.choice-picture{filter:brightness(.92)}}
-*{box-sizing:border-box}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
+*{box-sizing:border-box}html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
 main{max-width:47.5rem;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{font-size:1.875rem;line-height:1.2;margin:16px 0 4px}h2{font-size:1.375rem;line-height:1.35;margin:28px 0 12px;overflow-wrap:anywhere;outline:none}h3{font-size:1rem;margin:16px 0 8px}p{margin:10px 0}.note{margin:10px 0}.heading{margin:12px 0 6px;font-weight:700}.h1{font-size:1.25em}.h2{font-size:1.125em}blockquote:not(.quote){margin:8px 0;padding-left:12px;border-left:3px solid var(--border)}pre{margin:8px 0;padding:10px;overflow:auto;background:var(--soft);border-radius:5px}pre code{padding:0}.table{overflow:auto;font-size:.9375rem}.table table{border-collapse:collapse}.table th,.table td{padding:6px 10px;border:1px solid var(--border);text-align:left}mark{background:#ffe27a;color:#1a1f2b;border-radius:5px;padding:0 2px}.placed{display:inline-block;max-width:100%;max-height:220px;border-radius:5px;vertical-align:middle}.event .placed,#choices .placed{max-height:110px}.caption{margin-top:6px;font-size:.9375rem;font-weight:400;text-align:center}summary{cursor:pointer;font-weight:600}summary::-webkit-details-marker{display:none}[open]>summary>.icon{transform:rotate(180deg)}.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 32px;margin:24px 0;padding:24px;border:1.5px solid var(--border);border-radius:16px}.result h1{margin:0}.result #score{text-align:inherit}.result .actions{margin-top:16px}#resultRing svg{display:block;width:140px}#resultRing circle{fill:none;stroke:var(--soft);stroke-width:12}#resultRing .share{stroke:var(--good);transform:rotate(-90deg);transform-origin:center}#resultRing text{font:700 28px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.result:has(#resultRing[hidden]){grid-template-columns:1fr}@media(width<=40em){.result{grid-template-columns:1fr;justify-items:center;margin:8px 0;padding:20px 16px;text-align:center}.result>div:last-child{width:100%}#resultRing svg{width:120px}}ul,ol{margin:6px 0;padding-left:1.5em}code{padding:1px 5px;background:var(--soft);border-radius:5px;overflow-wrap:anywhere}small,.muted{font-size:.875rem;color:var(--muted)}
 .icon{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -462,6 +462,7 @@ const oldKey = 'practice-tracking', dataKey = id => id ? oldKey+'-'+id : 'practi
 const includedTags = new Set(), excludedByDefault = tagKeys('tag',['Unreliable','AI']), excludedTags = new Set(excludedByDefault), labels = ['Wrong','Correct','Skipped','Unviewed'], fields = ['wrong','correct','skipped','viewed']
 const mobilePhone = navigator.userAgentData?.mobile ?? /Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent)
 // While a mock exam runs, `mock` holds its rules. `orders` holds the order in which each question shows its answers.
+let result = null // Why and when the last quiz ended.
 let mode = 'today', times = [], guessing = false, mock = null, skipped = 0
 const passedOver = new Set() // Questions you skipped in this session.
 const orders = new Map()
@@ -490,7 +491,7 @@ const dialogs = [...document.querySelectorAll('dialog')], openedDialog = () => d
 // Every window works alike. Its bar has Back, the title, its own tools, then New or Save, and Close. Escape, Close and a click outside all ask before they drop unsaved changes.
 for (const panel of dialogs) {
   const editor = panel.id === 'editor', back = editor || panel.id === 'examDialog', tools = panel.querySelector('.bar-tools')
-  panel.addEventListener('close',() => { for (const form of panel.querySelectorAll('form')) formStart.delete(form); if (panel.contains($('tour'))) { $('tour').hidden = true; tour(-1) } hostManual() })
+  panel.addEventListener('close',() => { for (const form of panel.querySelectorAll('form')) formStart.delete(form); if (panel.contains($('tour'))) { $('tour').hidden = true; tour(-1) } hostManual(); stepSoon() })
   panel.addEventListener('cancel',e => { if (e.target !== panel) return; e.preventDefault(); if (back) editBack(); else shut(panel) })
   panel.insertAdjacentHTML('afterbegin',`<div class="dialog-bar">${back ? squareButton('back','Back to decks',`${editor ? 'id="editBack" ' : ''}onclick="editBack()"`) : ''}${editor ? squareButton('reset','Delete','id="editDelete" onclick="({question:removeQuestion,tag:removeTag})[editKind()]()"','danger') : ''}<h2>${panel.ariaLabel}</h2>${['deckDialog','studyDialog'].includes(panel.id) ? squareButton('help','Show me around','onclick="tour(0)"','tour-open') : ''}${panel.id === 'deckDialog' ? squareButton('plus','New deck','onclick="newDeck()"','primary') : ''}${editor ? squareButton('plus','New','id="editNew" onclick="editKind() === \'link\' ? embedPDF(\'\',link => editItem(\'link\',link)) : editItem(editKind())"','primary') : ''}${panel.querySelector('form') ? squareButton('check','Save','type="submit"','save primary') : ''}${squareButton('close','Close',`onclick="shut($('${panel.id}'))"`)}</div>`)
   if (tools) panel.querySelector('h2').after(tools)
@@ -504,6 +505,31 @@ const formOf = panel => [...panel.querySelectorAll('form')].find(form => !form.c
 const formText = form => JSON.stringify([[...form.querySelectorAll('input:not([type=file]),textarea,select')].map(field => /radio|checkbox/.test(field.type) ? field.checked : field.value),editImages.map(image => image.src)])
 const changed = panel => [...panel.querySelectorAll('form')].some(form => formStart.has(form) && formText(form) !== formStart.get(form)), keepsEdits = panel => !changed(panel) || confirm('Leave without saving?')
 const shut = panel => { if (keepsEdits(panel)) panel.close() }
+// The browser's Back does what the screen's own button does: close what is on top, end the quiz, go home. For that there is one more step in the browser's history while anything but the bare home screen shows.
+let stepped = !!history.state?.open, stepsBack = false, stepTimeout
+const awayFromHome = () => state !== 'home' || tourStep >= 0 || !!openedDialog() || !$('manual').hidden
+function stepSoon() {
+  clearTimeout(stepTimeout)
+  stepTimeout = setTimeout(() => {
+    if (stepsBack || awayFromHome() === stepped) return
+    stepped = !stepped
+    if (stepped) history.pushState({open:true},''); else { stepsBack = true; history.back(); setTimeout(() => stepsBack = false,1000) }
+  })
+}
+function goBack() {
+  const panel = openedDialog()
+  if (tourStep >= 0) tour(-1)
+  else if (!$('manual').hidden) closeManual()
+  else if (panel) { const back = panel.querySelector('[onclick="editBack()"]'); if (back) back.click(); else shut(panel) }
+  else if (state === 'quiz' && (mode === 'exam' || !answers.length || confirm('End this quiz? Your answers are kept.'))) endQuiz()
+  else if (state === 'results') home()
+}
+addEventListener('popstate',() => {
+  const back = !stepsBack && stepped && !history.state?.open
+  stepsBack = false; stepped = !!history.state?.open
+  if (back) goBack()
+  stepSoon()
+})
 function updateSave(panel) {
   const form = formOf(panel), save = panel.querySelector('.save')
   save.hidden = !form || ['linkForm','syncForm'].includes(form.id)
@@ -523,7 +549,7 @@ function updateCues() {
 function openDialog(id,title) {
   if (title) $(id).querySelector('h2').textContent = $(id).ariaLabel = title
   if (!$(id).open) { $(id).showModal(); $(id).querySelector('[role=tab][aria-selected=true]')?.focus() } // Otherwise the first tab would get the focus.
-  hostManual()
+  hostManual(); stepSoon()
 }
 // All messages go through this one notice. It hops into whichever dialog is open, since nothing behind a dialog can be read.
 let noticeTimer, noticeIsNew = false
@@ -1153,7 +1179,7 @@ function openManual(link) {
   $('manual').hidden = false; document.documentElement.classList.add('reading')
   const {links,at} = manualLinks()
   $('manualPlace').textContent = at < 0 || links.length < 2 ? '' : `${at+1} of ${links.length}`; $('manualNext').hidden = at < 0
-  sizeManual(); hostManual(); $('manualFrame').replaceChildren(frame)
+  sizeManual(); hostManual(); $('manualFrame').replaceChildren(frame); stepSoon()
 }
 // The manual links of the answer on screen, and which of them is open. 6 or M goes to the next one, and closes the manual after the last.
 function manualLinks() {
@@ -1165,7 +1191,7 @@ function nextManual() {
   if (at+1 < links.length) links[at+1].click(); else closeManual()
 }
 function closeManual() {
-  $('manual').hidden = true; $('manualFrame').replaceChildren(); document.documentElement.classList.remove('reading'); document.body.append($('manual'))
+  $('manual').hidden = true; $('manualFrame').replaceChildren(); document.documentElement.classList.remove('reading'); document.body.append($('manual')); stepSoon()
 }
 document.addEventListener('click',e => {
   const link = e.target.closest('a[href]')
@@ -2089,7 +2115,7 @@ function tour(step) {
   const {root,steps:all} = tours[tourSpot()] || {steps:[]}, steps = all.map(([target,text]) => [$(target) || document.querySelector(target),text]).filter(([element]) => element?.getClientRects().length)
   tourStep = step < steps.length ? step : -1
   const card = $('tour'), open = !card.hidden
-  card.hidden = tourStep < 0
+  card.hidden = tourStep < 0; stepSoon()
   if (tourStep < 0) { if (open) document.querySelector(`${root} .tour-open`)?.focus(); return }
   const [element,text] = steps[tourStep]
   ;(openedDialog() || document.body).append(card)
@@ -2112,9 +2138,46 @@ function screen(name) {
   dialog.close()
   state = name
   for (const id of ['home','quiz','results']) $(id).hidden = id !== name
-  updateTags()
+  updateTags(); stepSoon()
   document.querySelector(`#${name} h1`).focus({preventScroll:true})
   window.scrollTo(0,0)
+}
+// A phone unloads pages in the background, and opens a PDF in place of the app. So where you are is kept when the page goes out of sight, and comes back when it loads again. Only one tab takes it up.
+const viewKey = 'practice-view'
+function keepView() {
+  if (leaving) return
+  const panel = openedDialog(), scores = $('scoresTab').ariaSelected === 'true', name = {historyDialog:scores ? 'scores' : 'history',readyDialog:'ready'}[panel?.id]
+  const over = name ? {name,at:pages[name],kinds:[...historyKinds]} : panel?.id === 'popup' && panel.dataset.kind
+  if (state === 'home' && !over) return forget(viewKey)
+  remember(viewKey,{deck:deckId,at:Date.now(),scroll:(over ? panel : document.scrollingElement).scrollTop,...(over && {panel:panel.id,over,open:[...panel.querySelectorAll('.entry')].map(entry => entry.open)}),
+    ...(state !== 'home' && {quiz:{mode,mock,index,answers,times,guessing,skipped,started,result:state === 'results' ? result : null},questions:questions.map(q => q.id),revealed:[...revealed],passed:[...passedOver].map(q => q.id),orders:[...orders].map(([q,order]) => [q.id,order])})})
+}
+addEventListener('pagehide',keepView)
+document.addEventListener('visibilitychange',() => { if (document.hidden) keepView() })
+function resumeView() {
+  const kept = recall(viewKey), byId = new Map(bank.map(q => [q.id,q])), all = ids => ids.map(id => byId.get(id))
+  forget(viewKey)
+  if (!kept || kept.deck !== deckId || state !== 'home' || openedDialog() || Date.now()-kept.at > (kept.quiz ? 864e5 : 18e5)) return
+  try {
+    if (kept.quiz) {
+      const list = all(kept.questions)
+      if (!list[kept.quiz.index] || !list.every(Boolean) || kept.orders.some(([id,order]) => byId.get(id).choices.length !== order.length)) return
+      ;({mode,mock,index,answers,times,guessing,skipped,started,result} = kept.quiz)
+      questions = list; selected = -1; revealed = new Set(kept.revealed); orders.clear(); passedOver.clear()
+      for (const [id,order] of kept.orders) orders.set(byId.get(id),order)
+      for (const q of all(kept.passed)) passedOver.add(q)
+      screen('quiz'); show(); seen()
+      if (result) finish(result.reason,true)
+    }
+    const {over} = kept, panel = over && $(kept.panel)
+    if (over?.name) {
+      for (const kind of over.kinds) filterHistory($('historyFilter').children[kind === 'wrong' ? 0 : 1],kind)
+      if (over.name === 'scores') openHistory()
+      pages[over.name] = over.at; goToPage(over.name,over.at.page)
+    } else if (panel) popup(over)
+    if (panel) panel.querySelectorAll('.entry').forEach((entry,i) => entry.open = !!kept.open[i])
+    setTimeout(() => (panel || document.scrollingElement).scrollTop = kept.scroll,150) // Once the pictures have their height.
+  } catch { if (state !== 'home') screen('home') }
 }
 // "All of the above" stays last. Answers such as "Both A and B" name others by place, so those questions keep their order.
 const namesPlaces = /^(both |neither |either )?[a-f](( ?, ?(and |or )?| (and|or|nor|&) )[a-f])+\W*$|\b(both|neither|either) of the above\b/i, staysLast = /\b(all|none|any|each)( of)? the above\b/i
@@ -2276,35 +2339,36 @@ function tick() {
 }
 function enlarge(img) {
   if (img.closest('dialog')) return
-  $('popupBody').innerHTML = `<div class="picture">${img.outerHTML}</div>`; openDialog('popup','Picture')
+  $('popupBody').innerHTML = `<div class="picture">${img.outerHTML}</div>`; $('popup').dataset.kind = ''; openDialog('popup','Picture')
 }
 function popup(kind) {
   if (state !== 'quiz') return
   const q = questions[index], [title,body] = {wrong:() => [`Wrong: ${session().length}`,wrongHTML().join('')],overlaps:() => [`Overlaps: ${overlapsOf(q).length}`,overlapsHTML(q)],note:() => ['Note',noteHTML(q)]}[kind]()
-  $('popupBody').innerHTML = body || '<p class="center">Nothing here.</p>'; openDialog('popup',title)
+  $('popupBody').innerHTML = body || '<p class="center">Nothing here.</p>'; $('popup').dataset.kind = kind; openDialog('popup',title)
 }
 function endQuiz() {
   if (!leavesExam()) return
   finish('early')
 }
-function finish(reason='') {
+function finish(reason='',again=false) {
   if (state !== 'quiz') return
+  if (!again) result = {reason,ended:Date.now()}
   leaveOpen(); screen('results')
-  const wrong = wrongHTML(), missed = skippedHTML(), early = reason === 'early', correct = rightCount(), limit = mock ? mock.minutes*60 : 0, taken = Math.floor((Date.now()-started)/1000)
+  const wrong = wrongHTML(), missed = skippedHTML(), early = reason === 'early', correct = rightCount(), limit = mock ? mock.minutes*60 : 0, taken = Math.floor((result.ended-started)/1000)
   const score = {at:stamp(),right:correct,total:questions.filter(q => q.answer !== null).length,pass:(mock || study.mock).pass,...(mock?.tailor && {tailored:true}),seconds:Math.max(0,limit ? Math.min(limit,taken) : taken)}
-  let title = early ? 'Ended early' : 'Done', text, again = 'Again', right = correct, total = answers.filter((_,i) => questions[i].answer !== null).length
+  let title = early ? 'Ended early' : 'Done', text, next = 'Again', right = correct, total = answers.filter((_,i) => questions[i].answer !== null).length
   if (mode === 'today') {
     const first = new Map(), plan = todayPlan()
     answers.forEach((choice,i) => { if (!first.has(questions[i].id)) first.set(questions[i].id,isRight(choice,i)) })
     right = [...first.values()].filter(Boolean).length; total = first.size
     text = `${right} of ${total} right first try.${plan.due.length ? ` ${plural(plan.due.length,'review')} left.` : ''}`
-    again = plan.extra ? 'Keep going' : plan.due.length || plan.count ? 'Continue' : ''
+    next = plan.extra ? 'Keep going' : plan.due.length || plan.count ? 'Continue' : ''
   } else if (mode === 'boss') {
     const won = questions.filter((q,i) => isRight(answers[i],i) && bossState(q.id).beaten).length, plan = bossPlan()
     text = `${correct} of ${total} right.${won ? ` ${won} beaten.` : ''}`
-    if (!plan.ready.length && !plan.minis.length) again = plan.extra.length ? 'Keep going' : ''
+    if (!plan.ready.length && !plan.minis.length) next = plan.extra.length ? 'Keep going' : ''
   } else if (mode === 'exam') {
-    if (!early) { title = passed(score) ? 'Passed' : 'Not passed yet'; total = score.total; data.exams = [...readScores(data.exams),score] }
+    if (!early) { title = passed(score) ? 'Passed' : 'Not passed yet'; total = score.total; if (!again) data.exams = [...readScores(data.exams),score] }
     text = early ? `${correct} of ${total} right. Not saved.` : `${reason ? 'Time is up. ' : ''}${correct} right, ${session().filter(({choice}) => choice >= 0).length} wrong${missed.length ? `, ${missed.length} skipped` : ''}. ${Math.ceil(total*score.pass/100)} of ${total} needed. Time: ${clockText(score.seconds)}.`
   } else text = `${correct} of ${total} right.`
   save(); updateStreak()
@@ -2313,7 +2377,7 @@ function finish(reason='') {
   $('resultRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/>${share ? `<circle class="share" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${share} 100"/>` : ''}<text x="60" y="70">${share}%</text></svg>`
   $('resultRing').hidden = !total
   $('resultTitle').textContent = title; $('score').textContent = total ? text : 'Nothing answered.'
-  $('again').hidden = !again; $('again').lastElementChild.textContent = again
+  $('again').hidden = !next; $('again').lastElementChild.textContent = next
   $('resultChart').innerHTML = ''; if (mode === 'exam' && !early) drawScores($('resultChart'))
   $('misses').innerHTML = [['Wrong',wrong],['Skipped',missed]].map(([name,list]) => list.length ? `<h2 class="rule">${name} (${list.length})</h2>${list.join('')}` : '').join('')
 }
@@ -3584,6 +3648,8 @@ window.addEventListener('storage',e => { if (e.key === storageKey && !e.newValue
 window.addEventListener('focus',() => { if (state === 'home' && !$('editor').open && !fileBusy && !fileWrites) refreshFile() })
 window.addEventListener('beforeunload',e => { if (!leaving && (unsaved || fileWrites || state === 'quiz' && mode === 'exam' || !$('codeDialog').open && dialogs.some(changed))) { e.preventDefault(); e.returnValue = '' } })
 setInterval(tick,250)
+stepSoon()
+if (navigator.locks && !matchMedia('(display-mode:standalone)').matches) navigator.locks.request(viewKey,{ifAvailable:true},lock => { if (lock) { resumeView(); return new Promise(() => {}) } }).catch(resumeView); else setTimeout(resumeView)
 // Sync at the start, and join by a link from another device.
 fileReady.then(() => { const code = location.hash.startsWith('#join=') && codeIn(location.hash); if (code) { history.replaceState(null,'',location.pathname+location.search); if (confirm('Sync everything here with the device this code came from?')) { setMethod('code').then(() => joinDevice(code)) } } else syncSoon(0) })
 setInterval(async () => { if (document.hidden || state !== 'home' || !file?.linked || fileBusy || fileWrites || $('editor').open) return; const current = file, at = (await current.handle.getFile().catch(() => null))?.lastModified; if (at && at !== current.modified) { current.modified = at; refreshFile() } },3000)
@@ -3629,8 +3695,8 @@ function leaves() {
 }
 // Installed from the browser's menu, the app opens in a window of its own, without address bar or tabs.
 if (isSecureContext && location.protocol !== 'file:') {
-  const start = location.origin+location.pathname
-  document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:document.title,short_name:document.title,id:start,start_url:start,scope:new URL('.',start),display:'standalone',background_color:'#ffffff',theme_color:'#ffffff',icons:[{src:document.querySelector('link[rel=icon]').href,sizes:'192x192',type:'image/png',purpose:'any'}]}))}))
+  const start = location.origin+location.pathname, color = matchMedia('(prefers-color-scheme:dark)').matches ? '#000000' : '#ffffff' // The phone's own bars take it.
+  document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:document.title,short_name:document.title,id:start,start_url:start,scope:new URL('.',start),display:'standalone',background_color:color,theme_color:color,icons:[{src:document.querySelector('link[rel=icon]').href,sizes:'192x192',type:'image/png',purpose:'any'}]}))}))
 }
 // The questions travel compressed, so the page is a third of the size. The app starts once they are unpacked.
 let packed

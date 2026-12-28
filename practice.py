@@ -1222,7 +1222,8 @@ class Syncer(threading.Thread):
   """Syncs by itself in the background: soon after each change here, and as soon as another device sends something."""
   def __init__(self):
     super().__init__(daemon=True)
-    self.stopped, self.error, self.at, self.busy, self.line, self.step, self.wanted = threading.Event(), "", 0, False, None, ("", 0, 0), None
+    self.stopped, self.error, self.at, self.busy, self.line, self.step = threading.Event(), "", 0, False, None, ("", 0, 0)
+    self.wanted, self.parts, self.refused, self.unheard = None, {}, {}, 0  # The PDF it asks for, what came so far, and what this computer can’t keep.
   def on(self): return (settings := sync_settings())["method"] == "link" and bool(settings["file"]) or settings["method"] in ("code", "nostr") and bool(keyring_value("key"))
   def state(self):
     files, settings = {}, sync_settings()
@@ -1236,8 +1237,8 @@ class Syncer(threading.Thread):
     if self.error: return f"Not synced: {self.error.rstrip('.')}. It keeps trying." if self.on() else f"Not synced: {self.error}"
     return f"Synced {when_ago(self.at)}. {'The relay doesn’t answer, so backup relays stand in.' if self.line and self.line.spare else 'Changes sync by themselves.'}" + self.pdf_text() if self.at and self.on() else ""
   def pdf_text(self):
-    if not (wanted := self.wanted): return ""
-    return f" Getting a PDF from another device: {100 * len(wanted['parts']) // piece_count(wanted['size'])}%." if wanted["parts"] else f" {wanted['name']} isn’t on this device yet. Keep the app open on a device that has it."
+    if not (wanted := self.wanted): return "".join(" " + why for why in self.refused.values())
+    return f" Getting {wanted['name']} from another device: {100 * len(wanted['parts']) // piece_count(wanted['size'])}%." if wanted["parts"] else f" {wanted['name']} isn’t on this device yet. Keep the app open on a device that has it."
   def trade(self):
     """Give other devices the PDFs they ask for, and get the missing ones of this device's decks. All of it is encrypted."""
     heard, self.line.pdf, wanted = self.line.pdf, [], self.wanted
@@ -1257,23 +1258,35 @@ class Syncer(threading.Thread):
               if part := file.read(PIECE_SIZE): say({"to": message["from"], "id": message["need"], "n": number, "part": base64.b64encode(part).decode()})
         elif wanted and message.get("id") == wanted["id"] and message["n"] in range(piece_count(wanted["size"])):
           wanted["parts"][message["n"]] = base64.b64decode(message["part"])
-          wanted.update({"from": wanted["from"] or message["from"], "until": time.monotonic() + 5, "missed": 0})
+          wanted.update({"from": wanted["from"] or message["from"], "until": time.monotonic() + 5})
+          self.unheard = 0
           wanted["asked"].discard(message["n"])
           ask = not wanted["asked"]
     if wanted and len(wanted["parts"]) == piece_count(wanted["size"]):
       data = b"".join(wanted["parts"][number] for number in sorted(wanted["parts"]))
-      if source_id(data) == wanted["id"] and data.startswith(b"%PDF-"): write_bytes(source_path(wanted), data)
+      try:
+        require(source_id(data) == wanted["id"] and data.startswith(b"%PDF-"), "It is damaged.")
+        write_bytes(source_path(wanted), data)
+      except (ValueError, OSError) as error: self.refused[wanted["id"]] = f"{wanted['name']} can’t be kept here: {getattr(error, 'strerror', None) or error}"  # Not asked for again until the next start.
+      del self.parts[wanted["id"]]
       self.want()
       wanted, ask = self.wanted, True
     if wanted and (ask or time.monotonic() > wanted["until"]):
-      if not ask: wanted.update({"missed": wanted["missed"] + 1, "from": ""})  # No answer, so ask any device.
+      if not ask:  # No answer, so ask any device, for the next PDF, ever more slowly.
+        self.unheard += 1
+        self.want(True)
+        wanted = self.wanted
       pieces = [number for number in range(piece_count(wanted["size"])) if number not in wanted["parts"]][:PIECES_AT_ONCE]
-      wanted.update(asked=set(pieces), until=time.monotonic() + min(60, 5 * 2 ** min(wanted["missed"], 4)))
+      wanted.update(asked=set(pieces), until=time.monotonic() + min(60, 5 * 2 ** min(self.unheard, 4)))
       say({"to": wanted["from"], "need": wanted["id"], "pieces": pieces})
     if said: self.line.send_all(said)
-  def want(self):
-    missing = next((source for source in all_sources() if not source_path(source).is_file()), None)
-    if (self.wanted or {}).get("id") != (missing or {}).get("id"): self.wanted = missing and {**missing, "parts": {}, "asked": set(), "from": "", "missed": 0, "until": 0}
+  def want(self, after=False):
+    """Choose the missing PDF to ask for: still the same one, or the one after it."""
+    missing = {source["id"]: source for source in all_sources() if source["id"] not in self.refused and not source_path(source).is_file()}
+    now, ids = (self.wanted or {}).get("id"), list(missing)
+    if now in missing and not after: return
+    identity = ids[(ids.index(now) + 1 if now in missing else 0) % len(ids)] if ids else None
+    self.wanted = identity and {**missing[identity], "parts": self.parts.setdefault(identity, {}), "asked": set(), "from": "", "until": 0}
   def run(self):
     done, tries, fresh = None, 0, True
     while not self.stopped.is_set():
@@ -1825,7 +1838,7 @@ def sources_of(metadata):
   """The PDFs that a deck brings along, by link. They are files beside the deck, and inside a saved copy."""
   files = (metadata.get("manual") or {}).get("files")
   return {link: source for link, source in files.items() if valid_source(source)} if isinstance(files, dict) else {}
-def all_sources(): return [source for path in deck_files() for source in sources_of(read_deck(path)["metadata"]).values()]
+def all_sources(): return [source for path in deck_files() for source in FILES[path][2]]
 def piece_count(size): return -(-size // PIECE_SIZE)
 def source_path(source): return files_folder() / source_name(source)
 def source_id(data): return hashlib.sha256(data).hexdigest()[:32]
@@ -2153,12 +2166,12 @@ RESERVED_NAMES = {'DB', 'CON', 'PRN', 'AUX', 'NUL', *(f'{port}{n}' for port in (
 def files_folder(): return Path(__file__).resolve().parent
 def deck_name(text):  # As a file name.
   return '' if (name := re.sub(r'[^\w .-]', '', str(text or ''))[:80].strip(' .')).split('.')[0].upper() in RESERVED_NAMES else name
-FILES = {}  # What each file says about its deck, by version of the file.
+FILES = {}  # What each file says about its deck and the PDFs it uses, by version of the file.
 def deck_facts(path):
   """(ID, name, whether it is the demo) of a deck file. The demo stays on this computer."""
   version = version_of(path)
   if FILES.get(path, (None,))[0] != version:
-    facts = None
+    facts, sources = None, []
     with suppress(json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, AttributeError):
       raw = read_json(path)
       if raw.get('files'):
@@ -2167,8 +2180,9 @@ def deck_facts(path):
           write_file(path, to_json(raw) + '\n')
           version = version_of(path)
       metadata = raw['metadata']
+      sources = [*sources_of(metadata).values()]
       if isinstance(raw['questions'], list): facts = metadata['deck'] if hex32(metadata.get('deck')) else '', str(metadata.get('title') or ''), metadata.get('demo') is True
-    FILES[path] = version, facts
+    FILES[path] = version, facts, sources
   return FILES[path][1]
 def is_demo(path): return path.exists() and bool(facts := deck_facts(path)) and facts[2]
 def deck_files():
@@ -2572,7 +2586,8 @@ def save_copy():
   if path is None or path.exists() and not confirm(f'Replace {path.name}?', 'Replace'): return ''
   require(path not in deck_files(), 'That is one of your decks. Choose another name.')
   write_file(path, to_json(everything(sources=True)) + '\n')
-  return f'Saved everything to {path.name}.'
+  missing = sorted({source['name'] for source in all_sources() if not source_path(source).is_file()})
+  return f'Saved everything to {path.name}.' + (f" Without {', '.join(missing)}, which isn’t on this device yet." if missing else '')
 def load_copy():
   path = path_dialog('Load', files_folder())
   if path is None: return ''
