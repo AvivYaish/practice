@@ -5,16 +5,17 @@
 # Usage: `python practice.py [--web]`
 
 from collections import Counter, defaultdict
+from array import array
 from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta, timezone
-from functools import cached_property, lru_cache, partial
+from functools import lru_cache, partial
 from copy import deepcopy
 from uuid import uuid4
 from urllib.parse import quote, unquote_to_bytes
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 from itertools import count
 from types import SimpleNamespace
-import asyncio, base64, gzip, hmac, html, io, json, os, random, re, shutil, sys, time, webbrowser, zlib
+import asyncio, base64, gzip, hashlib, hmac, html, io, json, os, platform, random, re, secrets, shutil, sys, threading, time, webbrowser, zlib
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -82,7 +83,7 @@ try:
 except ImportError:
   raise SystemExit('Install once: python -m pip install "prompt_toolkit>=3.0.52,<4" "filelock>=3.13,<4"') from None
 
-LOCAL_BANK = BANK = Path(__file__).with_name("db.json")
+BANK = Path(__file__).with_name("db.json")
 EXCLUDED = (("tag", "Unreliable"), ("tag", "AI"))
 HISTORY = (("Wrong", "wrong", True), ("Correct", "correct", True), ("Skipped", "skipped", True), ("Unviewed", "viewed", False))
 SETTINGS = ("study", "filters_updated", "resets", "exams")
@@ -145,13 +146,14 @@ written = None, ""  # The questions last written and their text. They are nearly
 def write_database(path, data):
   """Swap in the new database file in one step. The caller holds the lock."""
   global written
-  if written[0] is not data["questions"]:
+  mine = written  # Another thread may be writing another deck.
+  if mine[0] is not data["questions"]:
     packed = pack_pictures(data)
-    written = data["questions"], to_json({key: packed[key] for key in ("pictures", "questions")})
-  write_file(path, to_json({key: value for key, value in data.items() if key != "questions"})[:-2] + "," + written[1][1:] + "\n")
+    written = mine = data["questions"], to_json({key: packed[key] for key in ("pictures", "questions")})
+  write_file(path, to_json({key: value for key, value in data.items() if key not in ("questions", "pictures")})[:-2] + "," + mine[1][1:] + "\n")
 def write_file(path, text):
   """Replace a file in one step, so a crash never leaves half of it."""
-  temporary = path.with_suffix(".tmp")
+  temporary = path.with_suffix(f".{threading.get_ident()}.tmp")
   with temporary.open("w", encoding="utf-8") as file:
     file.write(text)
     file.flush()
@@ -165,8 +167,9 @@ def read_ui():
     if isinstance(state, dict): return state
   return {}
 def filters_open(): return read_ui().get("filters_open") is not False
+UI_LOCK = threading.Lock()
 def save_ui(**changes):
-  with suppress(OSError): write_file(UI_STATE, json.dumps({**read_ui(), **changes}) + "\n")
+  with UI_LOCK, suppress(OSError): write_file(UI_STATE, json.dumps({**read_ui(), **changes}) + "\n")
 
 def require(valid, message):
   if not valid: raise ValueError(message)
@@ -304,7 +307,7 @@ def read_scores(value):
   numbers = (("total", 1, 500), ("right", 0, 500), ("pass", 1, 100), ("seconds", 0, 9007199254740991))
   rows = [row for row in (value if isinstance(value, list) else []) if isinstance(row, dict) and valid_time(row.get("at"))
     and all(type(row.get(key)) is int and low <= row[key] <= high for key, low, high in numbers) and row["right"] <= row["total"]]
-  return [row for _, row in sorted({row["at"]: row for row in rows}.items())]
+  return [row for _, row in sorted({row["at"]: row for row in sorted(rows, key=canon)}.items())]
 
 def progress_of(data):
   included, excluded = load_filters(data)
@@ -315,7 +318,7 @@ def merge_progress(own, remote):
   """Pool the answers of two snapshots. Filters and schedule settings come from whichever changed them last."""
   resets = read_resets(own.get("resets"))
   for field, row in read_resets(remote.get("resets")).items():
-    if field not in resets or row[0] > resets[field][0]: resets[field] = row
+    if field not in resets or row > resets[field]: resets[field] = row
   def kept(field, at):
     try: return field not in resets or read_time(at) > resets[field][1]
     except ValueError: return True
@@ -337,265 +340,911 @@ def merge_progress(own, remote):
       if later: row['viewed'] = min(later)
       else: del row['viewed']
     if row: tracking[key] = row
-  def pick(a, b): return own if a > b or a == b and own["updated"] > remote["updated"] else remote
-  filters = pick(own.get("filters_updated") or 0, remote.get("filters_updated") or 0)
+  def pick(a, b, key): return own if a > b or a == b and wins(own[key], remote[key]) else remote  # The same one on every device.
+  filters = pick(own.get("filters_updated") or 0, remote.get("filters_updated") or 0, "filters")
   a, b = own.get("study"), remote.get("study")
   a, b = (study if isinstance(study, dict) else None for study in (a, b))
-  study = a if not b else b if not a else pick(a.get("updated") or 0, b.get("updated") or 0)["study"]
+  study = a if not b else b if not a else pick(a.get("updated") or 0, b.get("updated") or 0, "study")["study"]
   merged = {"tracking": tracking, "filters": filters["filters"], "filters_updated": filters.get("filters_updated") or 0, "resets": resets,
     "exams": [row for row in read_scores(read_scores(remote.get("exams")) + read_scores(own.get("exams"))) if kept("exams", row["at"])]}
   return {**merged, "study": study} if study else merged
 
-def repair_progress(row, own):
-  """Another version of the app may have uploaded something we can't fully read. Keep every answer that is readable."""
-  require(isinstance(row, dict) and isinstance(row.get("tracking"), dict), "The progress on the relay can't be read. Sync from the web app to replace it.")
-  tracking = {key: {"viewed": track["viewed"] if isinstance(track.get("viewed"), str) else None, **{field: list(filter(valid, track[field])) if isinstance(track.get(field), list) else [] for field, valid in EVENTS.items()}} for key, track in row["tracking"].items() if isinstance(track, dict)}
-  return {**row, "tracking": tracking, "updated": row["updated"] if type(row.get("updated")) is int and row["updated"] >= 0 else 0, **({} if valid_filters(row.get("filters")) else {"filters": own["filters"], "filters_updated": 0})}
+# ---- Sync. The same rows, groups and rules as in the web app, so both make the same data. ----
+# Everything is cut into rows: one for each deck, question, picture, tag, answered question and device. A row is kept as the text of its key and of its value.
+SYNC_STATE = Path(__file__).with_name("practice.sync")  # What this device last saw on the relays.
+DEFAULT_RELAY, ACCOUNT_LABEL, CODE_MINUTES = "wss://relay.primal.net", "c7a6ebc3a6d2385cc4ce558be97ef7ba", 10
+GROUP_LIMIT, BIG_ROW = 48000, 8000
+SYNCING, HANDS = threading.RLock(), threading.Lock()  # One sync at a time, and none while you are editing.
 
-def progress_key(progress):
-  filters = {key: sorted(map(list, progress["filters"][key])) for key in ("included", "excluded")}
-  plain = {"updated": 0, **progress, "resets": {}}  # Merging with nothing sorts the answers and drops repeats, same as the web app.
-  return [merge_progress(plain, {**plain, "tracking": {}})["tracking"], filters, progress.get("filters_updated") or 0, progress.get("study") or None, read_resets(progress.get("resets")), read_scores(progress.get("exams"))]
-
-def sync_decks(data, newest, decode, pieces, post):
-  """Share the deck list both ways. Decks we don't have become files, and this deck's questions upload once, in parts."""
-  read = lambda address: decode(event) if (event := newest(address)) else None
-  listed, files, mine, notes = (read("practice-decks") or {}).get("decks"), deck_files(), known_decks(), []
-  listed = {identity: deck for identity, deck in (listed if isinstance(listed, dict) else {}).items() if isinstance(deck, dict) and type(deck.get("updated")) is int}
-  # The newest change to each deck wins, so a deleted deck stays deleted.
-  changed = {identity: deck for identity, deck in mine.items() if deck["updated"] > listed.get(identity, {}).get("updated", 0) and (identity in listed or not identity)}
-  for identity, deck in listed.items():
-    if identity in changed or deck.get("deleted") or identity and not hex32(identity): continue
-    name, path = deck_name(deck.get("name")), next((path for path, known in files.items() if known == identity), None)
-    if path:
-      if deck["updated"] <= mine.get(identity, {}).get("updated", 0): continue
-      if name and name != deck_title(path):
-        notes.append(f"Renamed {deck_title(path)} to {name}")
-        with suppress(ValueError): move_deck(path, name)
-    elif identity:
-      manifest = read(bank := f"practice-bank-{identity}") or {"metadata": {}, "parts": 0}
-      require(isinstance(manifest.get("metadata"), dict) and type(manifest.get("parts")) is int and 0 <= manifest["parts"] <= 2000, "Invalid deck questions.")
-      parts = pieces(bank + "-", manifest["parts"])
-      require(all(part.get("base") == manifest.get("base") and isinstance(part.get("questions"), list) for part in parts), "Deck questions are incomplete. Sync the other device again.")
-      title = name or identity
-      path = next(path for n in count(1) if not (path := files_folder() / f"{title}{f' {n}' if n > 1 else ''}.json").exists())
-      base = {"base": manifest["base"]} if hex32(manifest.get("base")) else {}
-      write_database(path, Store({"metadata": {"title": title, **manifest["metadata"], "deck": identity, **base}, "questions": [q for part in parts for q in part["questions"]]}))
-      notes.append("Added " + path.stem)
-    mine[identity] = {"name": name, "updated": deck["updated"]}
-    save_ui(decks=mine)
-  own = {identity: {"name": path.stem, "updated": clock()} for path, identity in files.items() if identity and identity not in listed}
-  if own or changed:
-    post("practice-decks", {"decks": {**listed, **own, **changed}}, newest("practice-decks"))
-    notes += ["Shared " + deck["name"] for deck in own.values()] + [f"{'Deleted' if deck.get('deleted') else 'Shared'} {deck['name'] or 'Practice Test'}" for deck in changed.values()]
-  metadata = {key: value for key, value in data["metadata"].items() if key != "sync_edits"}
-  stamped = edited(data["metadata"])
-  if hex32(metadata.get("deck")) and any(q["id"] not in stamped for q in data.questions) and not newest(bank := "practice-bank-" + metadata["deck"]):
-    base, parts, used = metadata.get("base") if hex32(metadata.get("base")) else uuid4().hex, [[]], 0
-    for q, size in ((q, len(pack(q))) for q in data.questions):
-      if used and used + size > 60000: parts, used = parts + [[]], 0
-      parts[-1].append(q)
-      used += size
-    for i, questions in enumerate(parts): post(f"{bank}-{i}", {"base": base, "questions": questions}, newest(f"{bank}-{i}"))
-    post(bank, {"base": base, "parts": len(parts), "metadata": metadata}, None)
-    notes.append(f"Uploaded {plural(len(data.questions), 'question')}")
-  return ". ".join(notes)
-
-@contextmanager
-def relay():
-  """Open the saved relay with the saved account."""
-  import keyring
-  from nostr_sdk import Keys
-  from websockets.exceptions import WebSocketException
-  from websockets.sync.client import connect
-  url, secret = (keyring.get_password("practice", key) for key in ("relay", "nostr"))
-  require(url and secret, "Open Settings and save a relay and Nostr account first.")
-  url = os.environ.get("NOSTR_RELAY") or url
-  require(url.startswith("wss://"), "Use a wss:// NOSTR_RELAY.")
-  try: socket = connect(url, open_timeout=8, close_timeout=2, max_size=4 * 1024 * 1024)
-  except (OSError, WebSocketException): raise ValueError("Cannot connect to relay.") from None
-  with socket: yield url, Keys.parse(secret), socket
-
-class Relay:
-  """A relay connection used by one owner: your account or the app's own key.
-  The account only stores that key, encrypted. Everything else belongs to the key, under labels that only your devices can work out."""
-  KEY = "c7a6ebc3a6d2385cc4ce558be97ef7ba"  # Where the account keeps the key.
-
-  def __init__(self, url, keys, socket, uploads=None, own=False):
-    self.url, self.keys, self.socket, self.uploads, self.counts = url, keys, socket, [] if uploads is None else uploads, Counter()
-    self.public_key = keys.public_key()
-    self.pubkey, secret = self.public_key.to_hex(), bytes.fromhex(keys.secret_key().to_hex())
-    self.label = (lambda name: hmac.new(secret, name.encode(), "sha256").hexdigest()) if own else str
-
-  @cached_property
-  def limit(self):
-    limit = None
-    with suppress(OSError, ValueError, AttributeError), urlopen(Request("https://" + self.url[6:], headers={"Accept": "application/nostr+json"}), timeout=8) as response:
-      limit = json.load(response).get("limitation", {}).get("max_limit")
-    require(type(limit) is int and limit >= 2, "Relay does not advertise a safe query limit in NIP-11.")
-    return min(500, limit)
-
-  def talk(self, message, finish, tag=None):
-    from nostr_sdk import Event
-    identity = message[1]["id"] if finish == "OK" else message[1]
-    self.socket.send(json.dumps(message))
-    while True:
-      packet, text = None, self.socket.recv(timeout=8)
-      with suppress(ValueError): packet = json.loads(text)
-      require(isinstance(packet, list), "The relay sent something unreadable.")
-      if packet[1:2] != [identity]: continue
-      if packet[0] == "CLOSED" and finish == "EOSE": raise ValueError(packet[2] or "Relay closed subscription.")
-      if packet[0] == finish:
-        if finish == "OK" and not packet[2]: raise ValueError(packet[3] or "Relay rejected event.")
-        if finish == "EOSE": self.socket.send(json.dumps(["CLOSE", identity]))
-        return
-      if packet[0] == "EVENT" and finish == "EOSE":
-        event = packet[2]
-        require(Event.from_json(json.dumps(event)).verify() and event["pubkey"] == self.pubkey and event["kind"] == 30078 and tag in event["tags"], "Invalid relay event.")
-        yield event
-
-  def exchange(self, message, finish, tag=None):
-    from websockets.exceptions import ConnectionClosed
-    try: return list(self.talk(message, finish, tag))
-    except ConnectionClosed: raise ValueError("Relay disconnected.") from None
-    except TimeoutError: raise ValueError("Relay timed out.") from None
-    except ValueError: raise
-    except Exception: raise ValueError("The relay sent something unreadable.") from None
-
-  def query(self, tag, **bounds):
-    return self.exchange(["REQ", uuid4().hex, {"authors": [self.pubkey], "kinds": [30078], "#" + tag[0]: [tag[1]], **bounds}], "EOSE", tag)
-
-  def newest(self, name): return min(self.query(["d", self.label(name)], limit=1), key=self.newest_first, default=None)
-  def decode(self, event): return unpack(self.keys.nip44_decrypt(self.public_key, event["content"]))
-  def pieces(self, name, total): return [self.decode(event) if (event := self.newest(name + str(i))) else {} for i in range(total)]
-  @staticmethod
-  def newest_first(event): return -event["created_at"], event["id"]
-  @staticmethod
-  def address(event): return next((tag[1] for tag in event["tags"] if tag[0] == "d" and len(tag) > 1), "")
-
-  def everything(self, tag):
-    """Return the newest event at each address. A relay sends only so many at once, so ask for older ones until it has no more."""
-    events, bounds = {}, {}
-    while page := self.query(tag, limit=self.limit, **bounds):
-      events.update((event["id"], event) for event in page)
-      if len(page) < self.limit: break
-      oldest = min(event["created_at"] for event in page)
-      require(oldest < bounds.get("until", float("inf")), "Too many edits in one second to read safely from the relay.")
-      bounds["until"] = oldest
-    self.counts = Counter(event["created_at"] for event in events.values())
-    return {self.address(event): event for event in sorted(events.values(), key=self.newest_first, reverse=True)}
-
-  def sign(self, name, row, prior=None, group=None):
-    from nostr_sdk import EventBuilder, Kind, Tag, Timestamp
-    text, what = pack(row), "edit" if group else "progress"
-    require(len(text) <= 65535, ("An edit" if group else "Progress") + " is too large for a Nostr event.")
-    created = max(int(time.time()), prior["created_at"] + 1 if prior else 0)
-    require(created - time.time() <= 2, f"Relay {what} has a future timestamp. Check device clocks.")
-    while group and self.counts[created] >= min(400, self.limit - 1): created += 1
-    time.sleep(max(0, created - time.time()))
-    self.counts[created] += 1
-    if prior: self.counts[prior["created_at"]] -= 1
-    tags = [["d", self.label(name)]] + ([["t", group]] if group else [])
-    return json.loads(EventBuilder(Kind(30078), self.keys.nip44_encrypt(self.public_key, text)).tags(list(map(Tag.parse, tags))).custom_created_at(Timestamp.from_secs(created)).finalize(self.keys).as_json())
-
-  def upload(self, event):
-    self.uploads.append(event["id"])
-    try: self.exchange(["EVENT", event], "OK")
-    except ValueError as error:
-      if not re.match("replaced|duplicate", str(error)): raise  # A newer one is there. The next round reads it.
-  def post(self, name, row, prior=None, group=None): self.upload(self.sign(name, row, prior, group))
-
-  def own(self):
-    """Open the app's own key. The first sync makes one."""
-    from nostr_sdk import Keys
-    if not (entry := self.newest(self.KEY)):
-      created = self.sign(self.KEY, {"key": Keys.generate().secret_key().to_hex()})
-      if not (entry := self.newest(self.KEY)): self.upload(entry := created)  # Another device may have been faster.
-    row = self.decode(entry)
-    require(isinstance(row, dict) and isinstance(row.get("key"), str) and re.fullmatch("[0-9a-f]{64}", row["key"]), "Invalid sync key.")
-    return Relay(self.url, Keys.parse(row["key"]), self.socket, self.uploads, True)
-
-def pack(row): return base64.b64encode(gzip.compress(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode())).decode()
+@lru_cache(maxsize=None)
+def name_order(name): return (0, int(name), b"") if re.fullmatch("0|[1-9][0-9]{0,8}", name) else (1, 0, name.encode("utf-16-be", "surrogatepass"))
+def tidy(value):
+  """A value the way JavaScript writes it: names in order, with numbers first, and 1.0 as 1."""
+  if isinstance(value, dict): return {name: tidy(value[name]) for name in sorted(value, key=name_order)}
+  if isinstance(value, list): return [tidy(item) for item in value]
+  return int(value) if isinstance(value, float) and value.is_integer() else value
+def compact(value): return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+def canon(value): return compact(tidy(value))
+def wins(a, b): return canon(a).encode("utf-16-be", "surrogatepass") >= canon(b).encode("utf-16-be", "surrogatepass")  # Of two versions, the same one on every device.
+def width(text): return len(text) if text.isascii() else len(text.encode("utf-16-be", "surrogatepass")) // 2
+def checksum(text):
+  a, b = 5381, 52711
+  for unit in array("H", text.encode("utf-16-" + ("le" if sys.byteorder == "little" else "be"), "surrogatepass")): a, b = a * 33 & 0xffffffff ^ unit, b * 31 & 0xffffffff ^ unit
+  return a, b
+def text_id(text): return "".join(f"{number:08x}" for salt in "ab" for number in checksum(salt + text))
+@lru_cache(maxsize=None)
+def spread(key):
+  number = checksum(key)[1]
+  for shift, factor in ((15, 0x2c1b3c6d), (12, 0x297a2d39)): number = (number ^ number >> shift) * factor & 0xffffffff
+  return number ^ number >> 15
+def row_key(kind, deck="", key=""): return compact([kind, deck, key])
+def pack(text): return base64.b64encode(gzip.compress(text.encode("utf-8", "surrogatepass"))).decode()
 def unpack(text): return json.loads(gzip.decompress(base64.b64decode(text, validate=True)))
 
-def sync_all(data):
-  """Swap edits, progress and decks. After an upload, look again: if another device synced at the same moment, one replaced the other, so combine them and send that."""
-  notes = []
-  with relay() as link:
-    account = Relay(*link)
-    for attempt in range(10):
-      if attempt: time.sleep(1 + random.random() / 2)
-      account.uploads.clear()
-      owner = account.own()
-      for kind in ({"editing": True}, {}, {"decks": True}):
-        note = sync(data, owner, **kind)
-        if note not in ("", "Up to date", *notes): notes.append(note)
-      if not account.uploads: return ". ".join(notes or ["Up to date"]) + "."
-  raise ValueError("Other devices keep syncing. Try again.")
+class Moved(ValueError): """This device no longer belongs to the others."""
+class TooLarge(ValueError): pass
 
-def sync(data, link, editing=False, decks=False):
-  """Swap edits, progress or decks with the relay once."""
-  if decks: return sync_decks(data, link.newest, link.decode, link.pieces, link.post)
-  if not editing: data.change()
-  deck = data["metadata"].get("deck")
-  name = ("practice-edit" if editing else "practice-progress") + (f"-{deck}" if hex32(deck) else "")
-  label, published = link.label(name), 0
-  address_of = lambda row: link.label(f"{name}:{row['address']}") if editing else label
-  if editing: events = link.everything(["t", label])
-  else: events = {label: event} if (event := link.newest(name)) else {}
-  latest, remote, damaged = {}, {}, False
-  for address, event in events.items():
-    row = link.decode(event)
-    if not editing and isinstance(row, dict) and type(row.get("parts")) is int:
-      # Big progress comes in parts, and each part says which upload it belongs to.
-      parts = link.pieces(name + ":", row["parts"]) if 1 <= row["parts"] <= 1000 else [{}]
-      if not all(part.get("id") == row.get("id") and isinstance(part.get("data"), str) for part in parts):
-        # This upload stopped halfway. Every device still has its own answers, so ours can replace it.
-        latest[address] = event, {}
-        continue
-      row = unpack("".join(part["data"] for part in parts))
-    try: validate_snapshot(row, editing)
-    except (ValueError, AttributeError):
-      if editing: raise
-      row, damaged = repair_progress(row, progress_of(data)), True
-    require(address == address_of(row), "Invalid edit address.")
-    key = (row["type"], row["key"]) if editing else ("progress", "")
-    latest[address] = event, row
-    remote[key] = max(remote.get(key, row), row, key=rank)
-  if editing:
-    records = data.records
-    data.change({key: row for key, row in remote.items() if rank(row) > rank(records.get(key, {}))}, imported=True)
-    local = ({"type": kind, "key": key, **row} for (kind, key), row in data.records.items() if "updated" in row and rank(row) > rank(latest.get(address_of(row), (None, {}))[1]))
-  else:
-    own = progress_of(data)
-    received = False
-    if progress := remote.get(("progress", "")):
-      merged = merge_progress(own, progress)
-      for key in data.deleted: merged["tracking"].pop(key, None)
-      send, received = damaged or progress_key(merged) != progress_key(progress), progress_key(merged) != progress_key(own)
-      merged["updated"] = max(clock(), own["updated"], progress["updated"] + 1) if send else max(own["updated"], progress["updated"])
-      data.change(progress=merged)
-      require(data["progress_updated"] == merged["updated"], "Progress changed during sync. Sync again.")
-      if not send: return "Received" if received else "Up to date"
-      own = merged
-    local = [own]
-  for published, row in enumerate(local, 1):
-    prior = latest.get(address_of(row), (None, None))[0]
-    if editing:
-      link.post(f"{name}:{row['address']}", row, prior, label)
+def read_memory():
+  memory = {"device": uuid4().hex, "devices": {}, "groups": 1, "newest": 0, "seen": {}, "waiting": {}, "checked": 0, "partly": False, "pictures": {}}
+  with suppress(OSError, ValueError): memory.update(json.loads(SYNC_STATE.read_text(encoding="utf-8")))
+  return memory
+def keep_memory(memory):
+  with suppress(OSError): write_file(SYNC_STATE, compact(memory) + "\n")
+def device_name(): return "Terminal on " + {"Darwin": "Mac"}.get(name := platform.system(), name or "a device")
+def other_devices(memory): return sorted(((identity, row) for identity, row in memory["devices"].items() if identity != memory["device"] and not row.get("out") and row["at"] > clock() - 90 * DAY), key=lambda item: -item[1]["at"])
+
+PICTURES = {}  # Pictures by ID, since many questions can share one.
+def picture_id(src, memory):
+  known = hashlib.sha1(src.encode()).hexdigest()
+  if known not in memory["pictures"]: memory["pictures"][known] = text_id(src)  # This takes a moment, so it is remembered.
+  PICTURES[memory["pictures"][known]] = src
+  return memory["pictures"][known]
+def map_pictures(q, change):
+  if not question_pictures(q): return q
+  return {**q, **({"image": change(q["image"])} if q.get("image") else {}), **({"images": list(map(change, q["images"]))} if q.get("images") else {}), **({"choiceImages": [image and change(image) for image in q["choiceImages"]]} if q.get("choiceImages") else {})}
+def lacks_picture(q): return any(image["src"][:1] == "#" and image["src"][1:] not in PICTURES for image in question_pictures(q))
+def extras_of(metadata): return {key: value for key, value in metadata.items() if key not in ("deck", "title", "base", "sync_edits", "tag_definitions") and not (key == "manual" and (value or {}).get("edited"))}
+
+CONTENT, SHELF = {}, {}  # Rows made before, by deck and by file.
+def deck_rows(identity, data, memory):
+  """A deck as rows. Its questions rarely change, so their rows are only made again after an edit."""
+  metadata, versions = data["metadata"], {"questions": {}, "tags": {}, **data["metadata"].get("sync_edits", {})}
+  if CONTENT.get(identity, (None,))[0] != data.revision:
+    rows, definitions = {}, metadata.get("tag_definitions") or {}
+    questions = {q["id"]: q for q in data.questions}
+    for key in versions["questions"].keys() | questions.keys():
+      q = questions.get(key)
+      for image in question_pictures(q): rows[row_key("picture", identity, picture_id(image["src"], memory))] = compact(image["src"])
+      rows[row_key("question", identity, key)] = canon([versions["questions"].get(key), q and map_pictures(q, lambda image: {**image, "src": "#" + picture_id(image["src"], memory)})])
+    for key in versions["tags"].keys() | definitions.keys(): rows[row_key("tag", identity, key)] = canon([versions["tags"].get(key), definitions.get(key)])
+    CONTENT[identity] = data.revision, rows
+  rows, progress = dict(CONTENT[identity][1]), merge_progress({**progress_of(data), "resets": {}}, {"tracking": {}, "filters": data["filters"], "updated": 0})
+  for key, track in progress["tracking"].items():
+    row = {"viewed": track.get("viewed"), "wrong": [{"at": event["at"], "answer": event["answer"]} for event in track.get("wrong", [])], "correct": [{"at": event["at"], **({"guess": event["guess"]} if event.get("guess") else {})} for event in track.get("correct", [])], "skipped": track.get("skipped")}
+    if row := {field: value for field, value in row.items() if value}: rows[row_key("answers", identity, key)] = canon(row)
+  pairs = {key: list(map(compact, data["filters"][key])) for key in ("included", "excluded")}
+  pairs["included"] = [pair for pair in pairs["included"] if pair not in pairs["excluded"]]
+  extras, study, manual, resets = extras_of(metadata), data.get("study"), metadata.get("manual") or {}, read_resets(data.get("resets"))
+  info = {"filters": {key: [json.loads(pair) for pair in sorted(rows_, key=name_order)] for key, rows_ in pairs.items()}, "filters_updated": data.get("filters_updated") or 0, "resets": resets, "exams": progress["exams"],
+    **({"study": study} if study else {}), **({"manual": manual} if manual.get("edited") else {}), **({"extras": extras} if extras else {})}
+  if info["filters_updated"] or resets or progress["exams"] or info.keys() & {"study", "manual", "extras"}: rows[row_key("info", identity)] = canon(info)
+  return rows
+
+def own_rows(memory):
+  rows, files = {}, {identity: path for path, identity in deck_files().items() if identity}
+  known = known_decks()
+  if fresh := {identity: {"name": deck_title(path), "updated": clock()} for identity, path in files.items() if known.get(identity, {}).get("deleted", identity not in known)}: save_ui(decks=(known := {**known, **fresh}))
+  for identity, deck in known.items():
+    rows[row_key("deck", identity)] = canon(deck)
+    if path := files.get(identity):
+      version = version_of(path)
+      if SHELF.get(path, (None,))[0] != version:
+        with locked(path): data, version = Store(read_json(path)), version_of(path)
+        SHELF[path] = version, deck_rows(identity, data, memory)
+      rows.update(SHELF[path][1])
+  return {**rows, **{row_key("device", identity): canon(device) for identity, device in memory["devices"].items()}}
+
+def valid_deck(row): return isinstance(row, dict) and isinstance(row.get("name"), str) and type(row.get("updated")) is int and row["updated"] >= 0
+def is_usable(key, value):
+  """A row from another version of the app may be something this one can't use. It stays on the relay as it is."""
+  with suppress(Exception):
+    kind, identity, name = json.loads(key)
+    if not hex32(identity): return False
+    if kind == "deck": return valid_deck(value)
+    if kind == "device": return isinstance(value["name"], str) and type(value["at"]) is int
+    if kind == "picture": return valid_picture({"src": value})
+    if kind == "answers":
+      validate_snapshot({"updated": 0, "tracking": {name: value}, "filters": DEFAULT_PROGRESS["filters"]})
+      return True
+    if kind == "info": return valid_filters(value["filters"]) and all(isinstance(value.get(key, {}), dict) for key in ("study", "extras", "manual"))
+    version, content = value
+    if kind not in ("question", "tag") or version is not None and not valid_stamp(version): return False
+    if kind == "tag": return content is None or isinstance(content, str)
+    if content is not None: validate(map_pictures(content, lambda image: {**image, "src": "data:image/png;,"} if image["src"][:1] == "#" else image), allow_blank_tags=True)
+    return content is None or content["id"] == name
+  return False
+
+def same_questions(own, theirs):
+  known = {q["id"]: q["question"] for q in own}
+  return sum(known.get(q["id"]) == q["question"] for q in theirs) * 2 > min(len(known), len(theirs))
+def adopt(identity, questions):
+  """A deck from before decks had IDs takes the ID of the same deck elsewhere. Only the open deck does, so backups in this folder stay out of it."""
+  if deck_files().get(BANK) or is_demo(BANK) or not BANK.exists(): return False
+  data = Store()
+  if not same_questions(data.questions, questions): return False
+  name_deck(BANK, identity)
+  return True
+def name_deck(path, identity):
+  with locked(path):
+    raw = read_json(path)
+    raw.setdefault("metadata", {})["deck"] = identity
+    write_database(path, Store(raw))
+def settle_id():
+  """Give the open deck an ID if it has none, since nobody else has this deck yet."""
+  if BANK.exists() and not is_demo(BANK) and not deck_files().get(BANK): name_deck(BANK, questions_id(Store().questions))
+def questions_id(questions): return text_id("\n".join(sorted((q["id"] for q in questions), key=name_order)))
+
+def join_deck(own, part):
+  """Combine a deck with the rows of another device. The newest edit of each question wins, and what only one side has stays."""
+  raw, metadata = {**own}, deepcopy(own["metadata"])
+  versions = metadata["sync_edits"] = {"questions": {}, "tags": {}, **metadata.get("sync_edits", {})}
+  tables = {"question": {q["id"]: q for q in own.questions}, "tag": metadata.setdefault("tag_definitions", {})}
+  for (kind, key), (version, content) in part["content"].items():
+    rows, stamps = tables[kind], versions[kind + "s"]
+    if version:
+      if key in stamps and rank(version) <= rank(stamps[key]): continue
+      stamps[key] = version
+      if content is None: rows.pop(key, None)
+      else: rows[key] = content
+    elif content is not None and key not in stamps and (key not in rows or rows[key] != content and not wins(rows[key], content)): rows[key] = content
+  mine, theirs = extras_of(metadata), part["info"].get("extras") or {}
+  if theirs and not (mine and wins(mine, theirs)): metadata = {**{key: value for key, value in metadata.items() if key not in mine}, **theirs}
+  manual = part["info"].get("manual") or {}
+  if (manual.get("edited") or 0) > ((metadata.get("manual") or {}).get("edited") or 0): metadata["manual"] = manual
+  raw.update(merge_progress(progress_of(own), {"updated": 0, "tracking": part["tracking"], **{"filters": own["filters"], **{key: part["info"][key] for key in ("filters", *SETTINGS) if key in part["info"]}}}))
+  raw["questions"], raw["metadata"] = list(tables["question"].values()), metadata
+  for key in versions["questions"].keys() - tables["question"].keys(): raw["tracking"].pop(key, None)
+  raw["progress_updated"] = max(clock(), own["progress_updated"] + 1)  # So an open quiz notices.
+  return raw
+
+def take_rows(lists, memory, joining=False):
+  """Join rows from elsewhere with what is here. Returns whether that changed anything here."""
+  before = own_rows(memory)
+  layers = []  # The same row can come twice for a moment, when the number of groups has just grown.
+  for key, text in (item for rows in lists for item in rows.items()):
+    if not is_usable(key, value := json.loads(text)): continue
+    layer = next((layer for layer in layers if key not in layer), None)
+    if layer is None: layers.append(layer := {})
+    layer[key] = value
+  rows = [(*json.loads(key), value) for layer in layers for key, value in layer.items()]
+  listed, known = {}, known_decks()
+  for kind, identity, _, value in rows:
+    if kind == "picture": picture_id(value, memory)
+    elif kind == "deck":
+      row = {"name": value["name"].strip()[:80], "updated": value["updated"], **({"deleted": True} if value.get("deleted") is True else {})}
+      old = listed.get(identity)
+      if not old or row["updated"] > old["updated"] or row["updated"] == old["updated"] and wins(row, old): listed[identity] = row
+    elif kind == "device":
+      old = memory["devices"].get(identity)
+      if not old or value["at"] > old["at"] or value.get("out") and not old.get("out"): memory["devices"][identity] = {"name": value["name"][:60], "at": max(value["at"], old["at"] if old else 0), **({"out": True} if value.get("out") or old and old.get("out") else {})}
+  if memory["devices"].get(memory["device"], {}).get("out"):
+    memory["device"] = uuid4().hex
+    raise Moved("This device was removed. " + ("Get a new code to join again." if sync_settings()["method"] == "code" else "Sign in to join again."))
+  for identity in listed.keys() - known.keys(): adopt(identity, [value[1] for kind, deck, _, value in rows if kind == "question" and deck == identity and value[1]])
+  files = {identity: path for path, identity in deck_files().items() if identity}
+  if joining:
+    # A device that joins keeps its decks with answers, even if the others deleted them before, and what it deleted itself comes back if the others use it.
+    for identity, deck in list(listed.items()):
+      if deck.get("deleted") and identity in files and any(not unanswered(row) for row in read_deck(files[identity])["tracking"].values()): known[identity] = {"name": known.get(identity, deck)["name"], "updated": max(clock(), listed.pop(identity)["updated"] + 1)}
+      elif not deck.get("deleted") and known.get(identity, {}).get("deleted"): del known[identity]
+  for identity, deck in listed.items():
+    if deck["updated"] > known.get(identity, {}).get("updated", -1) or deck["updated"] == known[identity]["updated"] and not wins(known[identity], deck): known[identity] = deck
+  save_ui(decks=known)
+  for identity in files.keys() & {identity for identity, deck in known.items() if deck.get("deleted")}: remove_file(files[identity])
+  for layer in layers:
+    parts = {identity: {"content": {}, "tracking": {}, "info": {}} for identity in listed if not known[identity].get("deleted")}
+    for key, value in layer.items():
+      kind, identity, name = json.loads(key)
+      if kind in ("deck", "device", "picture") or known.get(identity, {"deleted": True}).get("deleted") or kind == "question" and lacks_picture(value[1]): continue
+      part = parts.setdefault(identity, {"content": {}, "tracking": {}, "info": {}})
+      if kind == "answers": part["tracking"][name] = value
+      elif kind == "info": part["info"] = value
+      else: part["content"][kind, name] = value[0], value[1] and map_pictures(value[1], lambda image: {**image, "src": PICTURES.get(image["src"][1:], image["src"])}) if kind == "question" else value[1]
+    for identity, part in parts.items():
+      path = next((path for path, deck in deck_files().items() if deck == identity), None)
+      if not path: write_deck(path := new_file(known[identity]["name"]), {"metadata": {"title": known[identity]["name"], "deck": identity}, "questions": []})
+      if not any(part.values()): continue
+      with locked(path):
+        own = Store(read_json(path))
+        joined = Store(join_deck(own, part))
+        if deck_rows(identity, joined, memory) != deck_rows(identity, own, memory): write_database(path, joined)
+  return own_rows(memory) != before
+
+def new_file(name):
+  name = deck_name(name) or "Deck"
+  return next(path for number in count(1) if not (path := files_folder() / f"{name}{f' {number}' if number > 1 else ''}.json").exists())
+def write_deck(path, raw):
+  with locked(path): write_database(path, Store(raw))
+def remove_file(path):
+  """Another device deleted this deck. If it is open here, open another one."""
+  global BANK
+  if path == BANK: BANK = next((other for other, identity in deck_files().items() if other != path), None) or new_file("My deck")
+  if not BANK.exists(): write_deck(BANK, {"metadata": {"title": "My deck", "deck": uuid4().hex}, "questions": []})
+  patiently(Path.unlink, path)
+
+class Owner:
+  """A key that signs and encrypts. Its labels mean nothing to anyone who doesn't have it."""
+  def __init__(self, key):
+    from nostr_sdk import Keys
+    self.keys, self.secret = Keys.parse(key), bytes.fromhex(Keys.parse(key).secret_key().to_hex())
+    self.public_key = self.keys.public_key()
+    self.pubkey = self.public_key.to_hex()
+  def label(self, name): return hmac.new(self.secret, name.encode(), "sha256").hexdigest()
+  def sign(self, kind, content, tags, created):
+    from nostr_sdk import EventBuilder, Kind, Tag, Timestamp
+    return json.loads(EventBuilder(Kind(kind), content).tags(list(map(Tag.parse, tags))).custom_created_at(Timestamp.from_secs(created)).finalize(self.keys).as_json())
+  def seal(self, label, text, created, *tags):
+    if len(packed := pack(text)) > 65535: raise TooLarge("Something is too large to sync. Shorten its text or remove a picture.")
+    return self.sign(30078, self.keys.nip44_encrypt(self.public_key, packed), [["d", label], *tags], created)
+  def open(self, event): return unpack(self.keys.nip44_decrypt(self.public_key, event["content"]))
+
+def label_of(event): return next((tag[1] for tag in event["tags"] if tag[0] == "d" and len(tag) > 1), "")
+def newest_of(events):
+  newest = {}
+  for event in events:
+    old = newest.get(label_of(event))
+    if not old or (event["created_at"], old["id"]) > (old["created_at"], event["id"]): newest[label_of(event)] = event
+  return newest
+def valid_relay(url): return bool(re.match(r"wss://[^/\s]+|ws://(localhost|127\.0\.0\.1)[:/]", url))
+def relay_urls(text):
+  urls = list(dict.fromkeys(url.rstrip("/") + ("/" if url.count("/") > 2 else "") for url in re.split(r"[\s,]+", text.strip()) if url))
+  require(urls and all(map(valid_relay, urls)), "Use a wss:// relay URL.")
+  return urls
+
+class Line:
+  """A connection to one or more relays. Each holds everything, so one can fail."""
+  def __init__(self, text):
+    from websockets.sync.client import connect
+    self.urls, self.sockets, self.heard, self.made = relay_urls(text), [], [], time.monotonic()
+    for url in self.urls:
+      with suppress(Exception): self.sockets.append(connect(url, open_timeout=10, close_timeout=2, max_size=8 * 1024 * 1024).__enter__())
+    require(self.sockets, "Cannot reach the relay")
+  def all(self): return len(self.sockets) == len(self.urls)
+  def fit(self): return self.sockets and (self.all() or time.monotonic() - self.made < 60)  # One that is missing is tried again after a minute.
+  def close(self):
+    for socket in self.sockets:
+      with suppress(Exception): socket.close()
+    self.sockets = []
+  def drop(self, socket):
+    if socket in self.sockets: self.sockets.remove(socket)
+    with suppress(Exception): socket.close()
+  def packet(self, socket, timeout):
+    packet = None
+    with suppress(ValueError): packet = json.loads(socket.recv(timeout=timeout))
+    if isinstance(packet, list) and packet[:2] == ["EVENT", "live"]: self.heard.append(packet[2])
+    return packet if isinstance(packet, list) else []
+  def ask(self, socket, message, finish):
+    """Send something and read until the relay has answered it."""
+    events, name = [], message[1]["id"] if finish == "OK" else message[1]
+    socket.send(compact(message))
+    end = time.monotonic() + 30
+    while time.monotonic() < end:
+      packet = self.packet(socket, max(.1, end - time.monotonic()))
+      if packet[1:2] != [name]: continue
+      if packet[0] == "EVENT": events.append(packet[2])
+      elif packet[0] == "CLOSED": raise ValueError("The relay stopped: " + str(packet[2:] and packet[2]))
+      elif packet[0] == finish:
+        if finish == "EOSE": socket.send(compact(["CLOSE", name]))
+        return events if finish == "EOSE" else packet
+    raise TimeoutError
+  def read(self, socket, owner, wanted):
+    """A relay sends only so many events at once, so ask for older ones until it has no more."""
+    from nostr_sdk import Event
+    events, until, again = {}, None, 0
+    while again < 2:
+      page, size = self.ask(socket, ["REQ", uuid4().hex, {"kinds": [30078], "limit": 500, "authors": [owner.pubkey], **wanted, **({"until": until} if until else {})}], "EOSE"), len(events)
+      events.update((event["id"], event) for event in page if event["kind"] == 30078 and event["pubkey"] == owner.pubkey and event["id"] not in events and Event.from_json(json.dumps(event)).verify())
+      if not page: break
+      oldest, again = min(event["created_at"] for event in page), 0 if len(events) > size else again + 1
+      until = oldest - 1 if again else oldest
+    return list(events.values())
+  def each(self, action):
+    results = []
+    for socket in list(self.sockets):
+      try: results.append((socket, action(socket)))
+      except ValueError as error: results.append((socket, error))
+      except Exception:
+        self.drop(socket)
+        results.append((socket, ValueError("The relay disconnected")))
+    return results
+  def get(self, owner, heal=False, **wanted):
+    """The newest event at each label. With `heal`, a relay that missed some gets them from the others."""
+    results = self.each(lambda socket: self.read(socket, owner, {"#" + key if key in "dt" else key: value for key, value in wanted.items()}))
+    good = [(socket, events) for socket, events in results if isinstance(events, list)]
+    if not good: raise results[0][1] if results else ValueError("The relay disconnected")
+    newest = newest_of(event for _, events in good for event in events)
+    for socket, events in good if heal and len(good) > 1 else []:
+      has = newest_of(events)
+      for label, event in newest.items():
+        if has.get(label, {}).get("id") != event["id"]:
+          with suppress(Exception): self.ask(socket, ["EVENT", event], "OK")
+    return newest, len(good) == len(self.urls)
+  def send(self, event):
+    def put(socket):
+      for wait in (1, 2, 4, 8, 0):
+        _, _, taken, why = [*self.ask(socket, ["EVENT", event], "OK"), ""][:4]
+        if taken: return True
+        if not wait or not re.search("rate|slow down|too (fast|many)", str(why), re.I): raise ValueError("This device’s clock is wrong" if re.search("created_at|future|timestamp", str(why), re.I) else f"The relay refused: {why}")
+        time.sleep(wait)
+    results = self.each(put)
+    if not any(result is True for _, result in results): raise results[0][1] if results else ValueError("The relay disconnected")
+  def send_all(self, events):
+    """Send several at once. Returns for each whether a relay took it, or why not."""
+    def put(socket):
+      answers, waiting = {}, {event["id"] for event in events}
+      for event in events: socket.send(compact(["EVENT", event]))
+      while waiting:
+        packet = self.packet(socket, 30)
+        if packet[:1] == ["OK"] and packet[1] in waiting:
+          waiting.discard(packet[1])
+          answers[packet[1]] = True if packet[2] else str(packet[3:] and packet[3])
+      return answers
+    results = [answers for _, answers in self.each(put) if isinstance(answers, dict)]
+    require(results, "The relay disconnected")
+    return [True if any(answers[event["id"]] is True for answers in results) else results[0][event["id"]] for event in events]
+  def listen(self, owner, since):
+    for socket in self.sockets:
+      with suppress(Exception): socket.send(compact(["REQ", "live", {"kinds": [30078], "authors": [owner.pubkey], "#t": [owner.label("rows")], "since": since}]))
+  def wait(self, seconds):
+    """Wait for news. Returns whether there is any."""
+    end = time.monotonic() + seconds
+    while not self.heard and self.sockets and time.monotonic() < end:
+      for socket in list(self.sockets):
+        try: self.packet(socket, seconds / len(self.sockets) / 4)
+        except TimeoutError: pass
+        except Exception: self.drop(socket)
+    return bool(self.heard)
+
+READ = {}  # The rows of the events read or sent lately, by label.
+def group_rows(rows, memory):
+  """Rows are spread over groups by their key. The number of groups only grows, and all devices use the largest they have seen, so they agree on where a row belongs."""
+  sizes = {key: width(key) + width(text) for key, text in rows.items()}
+  alone = {key for key, size in sizes.items() if size > BIG_ROW or key.startswith('["picture"')}
+  small = {key: size for key, size in sizes.items() if key not in alone}
+  while memory["groups"] < 4096:
+    totals = Counter()
+    for key, size in small.items(): totals[spread(key) % memory["groups"]] += size
+    if sum(small.values()) / memory["groups"] <= 20000 and max(totals.values(), default=0) <= GROUP_LIMIT: break
+    memory["groups"] *= 2
+  groups = defaultdict(dict)
+  for key in sorted(rows, key=name_order): groups["row " + key if key in alone else f"group {spread(key) % memory['groups']}"][key] = rows[key]
+  return groups
+def sum_of(rows): return hashlib.sha1("\n".join(key + text for key, text in sorted(rows.items())).encode("utf-8", "surrogatepass")).hexdigest() if rows else ""
+
+def is_foreign(key, text, rows):
+  """What stays in a group on the relay though it isn't here: rows this version can't read or place yet."""
+  value = json.loads(text)
+  if not is_usable(key, value): return True
+  kind, identity, _ = json.loads(key)
+  if kind == "device": return value["at"] > clock() - 90 * DAY and key not in rows
+  deck = known_decks().get(identity)
+  if not deck: return True
+  return not deck.get("deleted") and key not in rows and (kind == "picture" or kind in ("question", "tag") and (value[0] is None or kind == "question" and lacks_picture(value[1])))
+
+def join_events(owner, events, memory):
+  read = []
+  for number, (label, event) in enumerate(events.items(), 1):
+    SYNCER.step = "Receiving", number, len(events)
+    identity, at, _ = memory["seen"].get(label, ("", 0, None))
+    if identity == event["id"] and READ.get(label, ("",))[0] == identity or event["created_at"] < at or event["created_at"] == at and event["id"] > identity: continue
+    try: content = owner.open(event)
+    except Exception:
+      saw(label, event, {}, memory)  # Nobody else can write with this key, so this is damage. It gets replaced.
       continue
-    text, signed = pack(row), []
-    if len(text) > 60000:
-      identity, chunks = uuid4().hex, [text[i:i + 48000] for i in range(0, len(text), 48000)]
-      signed = [link.sign(f"{name}:{i}", {"id": identity, "data": chunk}, link.newest(f"{name}:{i}")) for i, chunk in enumerate(chunks)]
-      row = {"updated": row["updated"], "id": identity, "parts": len(chunks)}
-    signed.append(link.sign(name, row, prior))
-    # If another device was faster, its answers have to be added first. The next round does that.
-    if (link.newest(name) or {}).get("id") != (prior or {}).get("id"): link.uploads.append(None)
-    else: [link.upload(event) for event in signed]
-  return (f"Sent {plural(published, 'edit')}" if published else "") if editing else "Combined" if received else "Sent"
+    if not isinstance(content, dict): continue
+    if content.get("moved"): raise Moved("The sync key was changed on another device. " + ("Get a new code from it." if sync_settings()["method"] == "code" else "Sign in again."))
+    if type(content.get("groups")) is int and 1 <= content["groups"] <= 4096: memory["groups"] = max(memory["groups"], content["groups"])
+    read.append((label, event, {row[0]: canon(row[1]) for row in content.get("rows") or [] if isinstance(row, list) and len(row) == 2 and isinstance(row[0], str)}))
+  changed = bool(read) and take_rows([rows for _, _, rows in read], memory, not memory["newest"])
+  known = what_is_known()
+  for label, event, rows in read:
+    saw(label, event, rows, memory)
+    # Rows of a deck that hasn't come yet, or questions without their picture, are read again once more is known.
+    waits = False
+    for key, text in rows.items():
+      with suppress(Exception):
+        kind, identity, _ = json.loads(key)
+        waits |= hex32(identity) and kind not in ("deck", "device") and (identity not in known_decks() or kind == "question" and lacks_picture(json.loads(text)[1]))
+    if waits: memory["waiting"][label] = known
+    else: memory["waiting"].pop(label, None)
+  return changed
+def what_is_known(): return ",".join(sorted(known_decks())) + str(len(PICTURES))
+def saw(label, event, rows, memory):
+  READ[label] = event["id"], rows
+  memory["seen"][label] = [event["id"], event["created_at"], None]
+  memory["newest"] = max(memory["newest"], event["created_at"])
 
-STYLE = Style.from_dict({'frame.border': '#767676', 'frame.label': 'bold', 'btn': 'bg:#39424f #ffffff', 'primary': 'bg:#0a4fc4 #ffffff bold', 'focus': 'bg:#ffcd00 #000000 bold', 'included': 'bg:#0b6b31 #ffffff', 'excluded': 'bg:#ab1d15 #ffffff', 'radio-selected': 'bg:#ffcd00 #000000 bold', 'muted': '#767676', 'field': 'bg:#dfe6f2 #000000'})
+def sync_once(line, asked=False, fresh=True):
+  """Read what is new, join it, then send each group that says something else here than there. Returns whether anything was received and how much was sent."""
+  with SYNCING, FileLock(SYNC_STATE.with_suffix(".lock"), timeout=10):
+    memory, owner = read_memory(), Owner(keyring_value("key"))
+    try: return sync_rows(line, owner, memory, asked, fresh)
+    except Moved:
+      forget_key(memory)
+      raise
+    finally:
+      keep_memory(memory)
+      SYNCER.step = "", 0, 0
+def sync_rows(line, owner, memory, asked, fresh):
+  mark, received, sent = owner.label("rows"), False, 0
+  full = asked or not memory["newest"] or clock() - memory["checked"] > DAY or memory["partly"] and line.all()
+  def say_device(after):
+    if clock() - memory["devices"].get(memory["device"], {}).get("at", 0) > after: memory["devices"][memory["device"]] = {"name": device_name(), "at": clock()}
+  say_device(6 * 60 * MINUTE)  # Four times a day, or when there is something to send anyway.
+  if asked: READ.clear()  # Then everything is read again, whatever this device thinks it has.
+  if full or fresh:
+    newest, sure = line.get(owner, full, t=[mark], **({} if full else {"since": memory["newest"] - 600}))
+    if full and sure:  # What a relay lost is sent again.
+      for label, (identity, at, _) in list(memory["seen"].items()):
+        if identity and newest.get(label, {}).get("created_at", -1) < at:
+          del memory["seen"][label]
+          READ.pop(label, None)
+    received = join_events(owner, newest, memory)
+    if full: memory.update(checked=clock(), partly=memory["partly"] and not sure)
+  elif line.heard:
+    events, line.heard = [event for event in line.heard if event.get("pubkey") == owner.pubkey], []
+    received = join_events(owner, newest_of(events), memory)
+  settle_id()
+  for attempt in range(8):
+    require(attempt < 7, "Other devices are syncing a lot. Trying again soon")
+    known = what_is_known()
+    for label, then in list(memory["waiting"].items()):
+      if then != known:
+        del memory["waiting"][label]
+        READ.pop(label, None)
+        memory["seen"][label] = ["", 0, None]
+    rows = own_rows(memory)
+    names = {owner.label(name): group for name, group in group_rows(rows, memory).items()}
+    due = [label for label in dict.fromkeys([*names, *memory["seen"]]) if memory["seen"].get(label, (0, 0, None))[2] != sum_of(names.get(label))]
+    if not due: break
+    # Look at these again right before sending. If another device was faster, join its rows first.
+    joined = [join_events(owner, line.get(owner, d=due[start:start + 100])[0], memory) for start in range(0, len(due), 100)]
+    if any(joined):
+      received = True
+      continue
+    # The deck list goes first and pictures next, since other devices need them to place the rest.
+    first = lambda label: min((0 if key.startswith('["deck"') else 1 if key.startswith('["picture"') else 2 for key in names.get(label, ())), default=2)
+    start = max(memory["newest"], int(time.time()))
+    due, number, done = sorted(due, key=first), 0, 0
+    batch = []
+    def flush():
+      nonlocal sent, done
+      for (label, mine, event, together), taken in zip(batch, line.send_all([event for _, _, event, _ in batch]) if batch else []):
+        if taken is not True:
+          if re.search("replaced|newer", taken): continue  # Another device was faster. The next round joins its rows.
+          line.send(event)  # Slowly, or this says why not.
+        sent += 1
+        saw(label, event, together, memory)
+        memory["partly"] = memory["partly"] or not line.all()  # A relay that is away missed this.
+        memory["seen"][label][2] = sum_of(mine)
+      done += len(batch)
+      batch.clear()
+      SYNCER.step = "Sending", done, len(due)
+      keep_memory(memory)
+    for label in due:
+      mine, there = names.get(label, {}), READ.get(label, ("", {}))[1]
+      kept = {key: text for key, text in there.items() if is_foreign(key, text, rows)}
+      if not any(there.get(key) != text for key, text in mine.items()) and not there.keys() - mine.keys() - kept.keys():
+        memory["seen"].setdefault(label, ["", 0, None])[2] = sum_of(mine)
+        done += 1
+        continue
+      if not sent and not batch: say_device(10 * MINUTE)
+      if batch and (len(batch) == 20 or first(batch[-1][0]) != first(label)): flush()
+      together = {**kept, **mine}
+      text = f'{{"groups":{memory["groups"]},"rows":[' + ",".join(f"[{compact(key)},{text}]" for key, text in together.items()) + "]}"
+      try: event = owner.seal(label, text, max(start + number // 50, memory["seen"].get(label, (0, 0))[1] + 1), ["t", mark])
+      except TooLarge:
+        if len(mine) > 1:
+          memory["groups"] *= 2
+          break
+        memory["seen"][label] = ["", 0, sum_of(mine)]
+        continue
+      number += 1
+      batch.append((label, mine, event, together))
+    flush()
+  return received, sent
+# ---- One file with everything: the first deck at the top, so it is also a deck file, then the other decks, the deck list and settings. ----
+def titled(path):
+  data = read_deck(path)
+  return {**pack_pictures(data), "metadata": {**data["metadata"], "title": deck_title(path)}}
+def everything(kept=None):
+  settle_id()
+  files = {path: identity for path, identity in deck_files().items() if identity} or {BANK: ""}
+  first, *rest = map(titled, sorted(files, key=lambda path: path != BANK))
+  return {**{key: value for key, value in (kept or {}).items() if key == "settings"}, **first, "decks": rest, "deck_list": {identity: deck for identity, deck in known_decks().items() if identity}}
+def decks_in(raw):
+  """Every deck in a file, by ID. One without an ID is known by its questions."""
+  require(isinstance(raw, dict), "This is not a deck file.")
+  others, listed = raw.get("decks") if isinstance(raw.get("decks"), list) else [], raw.get("deck_list") if isinstance(raw.get("deck_list"), dict) else {}
+  decks = {}
+  for part in ([raw] if raw.get("questions") or not others else []) + others:
+    data = Store({key: value for key, value in part.items() if key not in ("decks", "deck_list", "settings")} if isinstance(part, dict) else part)
+    identity = data["metadata"].get("deck")
+    if data["metadata"].get("demo"): continue
+    if not hex32(identity):
+      for path, known in deck_files().items():
+        if (known or path == BANK) and not is_demo(path) and same_questions(read_deck(path).questions, data.questions):
+          if not known: name_deck(path, known := questions_id(read_deck(path).questions))
+          identity = known
+          break
+      else: identity = questions_id(data.questions)
+    elif identity not in deck_files().values(): adopt(identity, data.questions)
+    decks.setdefault(identity, data)
+  return decks, {identity: deck for identity, deck in listed.items() if hex32(identity) and valid_deck(deck)}
+def fold_file(path):
+  """Join the linked file with the decks here, then write it if it says something else."""
+  with SYNCING:
+    memory = read_memory()
+    for _ in range(5):
+      version, raw = version_of(path), read_json(path) if path.stat().st_size else {}
+      decks, listed = decks_in(raw) if raw.get("questions") or raw.get("decks") else ({}, {})
+      settle_id()
+      rows = {row_key("deck", identity): canon(deck) for identity, deck in listed.items()}
+      for identity, data in decks.items():
+        if listed.get(identity, {}).get("deleted"): continue
+        rows.setdefault(row_key("deck", identity), canon(known_decks().get(identity) or {"name": data["metadata"].get("title") or path.stem, "updated": 0}))
+        CONTENT.pop(identity, None)
+        rows.update(deck_rows(identity, data, memory))
+        CONTENT.pop(identity, None)
+      received = bool(rows) and take_rows([rows], memory)
+      mine = {key: text for key, text in own_rows(memory).items() if not key.startswith('["device"')}
+      if mine == rows or not mine: break
+      text = to_json(everything(raw)) + "\n"
+      if version_of(path) != version: continue  # Another program was faster.
+      write_file(path, text)
+      break
+    keep_memory(memory)
+    return received
+def load_file(path, replace=False):
+  """Bring in every deck of a file. A deck that is here already gets the file's progress added, or replaced with it."""
+  global BANK
+  try: decks, listed = decks_in(read_json(path))
+  except (json.JSONDecodeError, UnicodeDecodeError, TypeError, AttributeError): raise ValueError(f"{path.name} is not a deck file.") from None
+  require(decks, "This file holds no decks." )
+  added, files = [], {identity: file for file, identity in deck_files().items() if identity}
+  for identity, data in decks.items():
+    name = listed.get(identity, {}).get("name") or data["metadata"].get("title")
+    name = name if name and name != "Practice Test" else path.stem
+    if identity in files: load_progress(files[identity], data, replace)
+    else:
+      data["metadata"].update(deck=identity, title=name)
+      write_deck(file := new_file(name), data)
+      note_deck(identity, name)
+      added.append(file)
+  if added and (is_demo(BANK) and not demo_used() or not BANK.exists()): BANK = max(added, key=lambda file: len(read_deck(file).questions))
+  return "Loaded. " + ("Your progress was replaced." if replace else "Its progress was added to yours.") + (f" New: {', '.join(map(deck_title, added))}." if added else "")
+def load_progress(path, loaded, replace):
+  with locked(path):
+    data = Store(read_json(path))
+    own, new, ids = progress_of(data), progress_of(loaded), {q["id"] for q in data.questions} | {q["id"] for q in loaded.questions}
+    new["tracking"] = {key: row for key, row in new["tracking"].items() if key in ids}
+    # Loading a file means you want its records back, so an earlier reset that would drop them no longer counts.
+    own["resets"], new["resets"] = {field: [clock(), 0] if any(valid_time(at) and read_time(at) <= before for at in times_of(new, field)) else [made, before] for field, (made, before) in read_resets(own.get("resets")).items()}, {}
+    merged = {**new, "resets": {}, "exams": read_scores(new.get("exams"))} if replace else {**merge_progress(own, new), **({"study": own["study"]} if own.get("study") else {})}
+    rows = deck_rows(None, loaded, read_memory())  # Its questions and edits come along.
+    CONTENT.pop(None, None)
+    raw = join_deck(data, {"content": {(kind, key): (json.loads(text)[0], ({q["id"]: q for q in loaded.questions} if kind == "question" else loaded.definitions).get(key)) for name, text in rows.items() for kind, _, key in [json.loads(name)] if kind in ("question", "tag")}, "tracking": {}, "info": {}})
+    raw.update({key: merged[key] for key in ("tracking", "resets", "exams", "study") if key in merged}, filters=new["filters"], filters_updated=clock())
+    write_database(path, Store(raw))
+
+# ---- Setting up ----
+def sync_settings():
+  """How this device syncs: off, by a device code, by a Nostr account, or by a linked file."""
+  state = read_ui()
+  if isinstance(state.get("sync"), dict): return {"method": "off", "relay": DEFAULT_RELAY, "file": "", **state["sync"]}
+  old = keyring_value("relay")  # From before this version.
+  return {"method": "link" if state.get("link") else "nostr" if old else "off", "relay": old or DEFAULT_RELAY, "file": state.get("link") or ""}
+def save_sync(**changes): save_ui(sync={**sync_settings(), **changes}, link=None)
+KEYS = {}  # What was read from the key store.
+def keyring_value(name, value=None, remove=False):
+  """What your computer's key store holds for this app. Give a value to keep it there."""
+  if value is None and not remove and name in KEYS: return KEYS[name]
+  try:
+    import keyring
+    if value is not None: keyring.set_password("practice", name, value)
+    known = keyring.get_password("practice", name) or ""
+    if known and remove: keyring.delete_password("practice", name)
+    KEYS[name] = "" if remove else known
+    return known
+  except ImportError: problem = 'Install once: python -m pip install "nostr-sdk==0.45.1" "websockets>=12,<18" "keyring>=24,<26"'
+  except keyring.errors.NoKeyringError: problem = "This computer has no key store, which holds the sync key."
+  require(value is None, problem)
+  return ""
+def new_key():
+  from nostr_sdk import Keys
+  return Keys.generate().secret_key().to_hex()
+def use_key(key, memory=None):
+  """The sync key, wherever it comes from. Everything seen under another key no longer counts."""
+  memory = memory or read_memory()
+  if key != keyring_value("key"):
+    memory.update({name: value for name, value in {"devices": {}, "groups": 1, "newest": 0, "seen": {}, "waiting": {}, "checked": 0, "partly": False}.items()})
+    READ.clear()
+  if key: keyring_value("key", key)
+  else: keyring_value("key", remove=True)
+  keep_memory(memory)
+def forget_key(memory): use_key("", memory)
+
+# Codes and keys as text. A code is 16 letters and digits, of which O counts as 0, and I and L as 1.
+CODE_LETTERS, KEY_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+CODE = re.compile(r"\s*((?:[\s-]*[a-tv-z\d]){16})(?![a-z\d])(.*)", re.I | re.S)
+def code_owner(code):
+  key = code
+  for _ in range(3000): key = hmac.new(b"practice device code", (key + code).encode(), "sha256").hexdigest()  # Many rounds make guessing slow.
+  return Owner(key)
+def key_sum(prefix, words):
+  total = 1
+  for word in [ord(letter) >> 5 for letter in prefix] + [0] + [ord(letter) & 31 for letter in prefix] + words:
+    top, total = total >> 25, (total & 0x1ffffff) << 5 ^ word
+    for place, part in enumerate((0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)): total ^= part if top >> place & 1 else 0
+  return total
+def key_text(prefix, key):
+  bits = f"{int(key, 16):0256b}0000"
+  words = [int(bits[at:at + 5], 2) for at in range(0, 260, 5)]
+  total = key_sum(prefix, words + [0] * 6) ^ 1
+  return prefix + "1" + "".join(KEY_LETTERS[word] for word in words + [total >> shift & 31 for shift in range(25, -1, -5)])
+def key_from(prefix, text):
+  text = text.strip().lower()
+  words = [KEY_LETTERS.find(letter) for letter in text[len(prefix) + 1:]]
+  if not text.startswith(prefix + "1") or len(words) != 58 or -1 in words or key_sum(prefix, words) != 1: return ""
+  return f"{int(''.join(f'{word:05b}' for word in words[:52])[:256], 2):064x}"
+def relay_after(relay): return "" if relay == DEFAULT_RELAY else " " + relay
+@contextmanager
+def open_line(relay=None):
+  line = Line(relay or sync_settings()["relay"])
+  try: yield line
+  finally: line.close()
+def next_stamp(*others): return max(int(time.time()), *(at + 1 for at in others)) if others else int(time.time())
+def put_code(line, owner, value, previous=None): line.send(owner.seal(owner.label("key"), compact(value), next_stamp(*([previous["created_at"]] if previous else [])), ["expiration", str(int(time.time()) + CODE_MINUTES * 60)]))
+def read_code(line, owner): return line.get(owner, d=[owner.label("key")])[0].get(owner.label("key"))
+
+def add_device():
+  """Show a code for the next device, and wait until it was used. The relay holds the sync key under it, encrypted, for ten minutes at most."""
+  relay = sync_settings()["relay"]
+  code = "".join(secrets.choice(CODE_LETTERS) for _ in range(16))
+  text, owner, status = "-".join(code[at:at + 4] for at in range(0, 16, 4)) + relay_after(relay), code_owner(code), ["Connecting…"]
+  first = not keyring_value("key")
+  key = keyring_value("key") or new_key()
+  def wait(stop):
+    end, posted, taken = time.monotonic() + CODE_MINUTES * 60, False, None
+    while time.monotonic() < end:
+      try:
+        with open_line(relay) as line:
+          while time.monotonic() < end:
+            if not posted: put_code(line, owner, {"key": key, "wait": first})
+            else:
+              taken = read_code(line, owner)
+              if taken and not owner.open(taken).get("key"): return use(line, taken)
+            posted, status[0] = True, "Waiting for the other device…"
+            if stop.wait(1):
+              put_code(line, owner, {}, taken)
+              return ""
+      except (ValueError, OSError) as error:
+        status[0] = f"{error}. Trying again…"
+        if stop.wait(2): return ""
+    return "The code has expired."
+  def use(line, taken):
+    status[0] = "Device added. Syncing…"
+    if first: use_key(key)
+    sync_once(line, True)
+    if first: put_code(line, owner, {"ready": True}, taken)  # The first time, the other device waits until everything is there.
+    return "Device added. Everything now syncs by itself."
+  return view("Add a device", [Label(qr_text(text), dont_extend_width=True), Label(text, style="bold"), Label("On the other device, press Sync, then scan or enter this code. It works once."), Label(""), Label(lambda: status[0], style="class:muted")], [("Close", None)], waiting=wait) or ""
+
+def join_device(text):
+  """Join with a code from another device, or with a saved sync key."""
+  saved, code = re.match(r"\s*(sync1[a-z\d]{58})(?![a-z\d])(.*)", text, re.I | re.S), CODE.match(text)
+  require(not re.match(r"\s*nsec1", text, re.I), "That is an account key. Choose “Nostr account” to sign in with it.")
+  require(saved or code, "That isn’t a device code. It has 16 letters and digits.")
+  key, rest = key_from("sync", saved[1]) if saved else "", (saved or code)[2].strip()
+  require(key or not saved, "That sync key has a mistake in it.")
+  relay = " ".join(relay_urls(rest)) if rest else sync_settings()["relay"]
+  former = keyring_value("key") if sync_settings()["method"] == "code" and not other_devices(read_memory()) else ""
+  with SYNCING, open_line(relay) as line:
+    if not key:
+      owner = code_owner(re.sub(r"[\s-]", "", code[1]).upper().replace("O", "0").replace("I", "1").replace("L", "1"))
+      event, held = read_code(line, owner), {}
+      with suppress(Exception): held = owner.open(event)
+      key = held.get("key")
+      require(isinstance(key, str) and re.fullmatch("[0-9a-f]{64}", key), "That code was used or is too old. Make a new one.")
+      require(event["created_at"] >= time.time() - (CODE_MINUTES + 1) * 60, "That code is too old, or this device’s clock is wrong.")
+      put_code(line, owner, {}, event)
+      end = time.monotonic() + 60
+      while held.get("wait") and time.monotonic() < end:
+        time.sleep(.5)
+        with suppress(Exception):
+          if owner.open(read_code(line, owner)).get("ready"): break
+    use_key(key)
+    save_sync(method="code", relay=relay)
+    told = sync_text(sync_once(line, True))
+    if former and former != key:
+      with suppress(ValueError, OSError): erase_key(line, former)  # Nobody else had that one.
+    return told
+def sync_text(result): return ("Synced. Sent and received changes." if result[1] else "Synced. Received changes.") if result[0] else "Synced. Sent your changes." if result[1] else "Synced. Nothing new."
+def sync_now():
+  with open_line() as line: return sync_text(sync_once(line, True))
+
+def sign_in(secret, fresh=""):
+  """Your account holds the sync key, encrypted. Its own key is only needed here, and isn't kept."""
+  require(secret, "Enter your account key first.")
+  key = key_from("nsec", secret) or (secret.strip().lower() if re.fullmatch("[0-9a-fA-F]{64}", secret.strip()) else "")
+  require(key, "That isn’t a Nostr account key. It starts with nsec1.")
+  account = Owner(key)
+  with SYNCING, open_line() as line:
+    def read():
+      newest, sure = line.get(account, d=[ACCOUNT_LABEL])
+      event = newest.get(ACCOUNT_LABEL)
+      require(event or sure and line.all(), "Cannot reach every relay.")
+      known = account.open(event).get("key") if event else ""
+      require(not event or isinstance(known, str) and re.fullmatch("[0-9a-f]{64}", known), "The sync key on the relay can’t be read.")
+      return event, known
+    event, known = read()
+    if not known or fresh:
+      known = fresh or keyring_value("key") or new_key()
+      try: line.send(account.seal(ACCOUNT_LABEL, compact({"key": known}), next_stamp(*([event["created_at"]] if event else []))))
+      except ValueError as error:
+        if fresh or not re.search("replaced|newer", str(error)): raise
+      if not fresh:  # Two devices can sign in at the same moment. Both then use the key that stayed.
+        time.sleep(1.5)
+        known = read()[1] or known
+    use_key(known)
+    keyring_value("nostr", remove=True)
+    return sync_text(sync_once(line, True))
+def erase_key(line, key, tell=False):
+  """Delete what the relays hold under a sync key. Devices that still have it are told that it moved."""
+  old = Owner(key)
+  events = list(line.get(old)[0].values())
+  created = next_stamp(*(event["created_at"] for event in events))
+  for start in range(0, len(events), 200): line.send(old.sign(5, "", [["k", "30078"], *(["e", event["id"]] for event in events[start:start + 200])], created))
+  if tell: line.send(old.seal(old.label("moved"), compact({"moved": True}), created + 1, ["t", old.label("rows")]))
+def change_key(secret=""):
+  """For a lost device: everything goes under a new key, and what was under the old one is deleted."""
+  old, key = keyring_value("key"), new_key()
+  with SYNCING, open_line() as line:
+    sync_once(line, True)
+    if sync_settings()["method"] == "code": use_key(key)
+    else: sign_in(secret, key)
+    sync_once(line, True)
+    erase_key(line, old, True)
+  return "New sync key made. Add your other devices again."
+
+def qr_text(text):
+  """A QR code of up to 220 bytes in half blocks: versions 2 to 9, lowest error correction, first mask."""
+  data, checks, splits = text.encode(), (10, 15, 20, 26, 18, 20, 24, 30), (1, 1, 1, 1, 2, 2, 2, 2)
+  marks, room = lambda v: v // 7 + 2, lambda v: ((16 * v + 128) * v + (119 if v < 7 else 83) - (25 * marks(v) - 10) * marks(v)) // 8
+  at = next((i for i in range(8) if len(data) + 2 <= room(i + 2) - checks[i] * splits[i]), None)
+  if at is None: return ''
+  version, size, check, blocks = at + 2, 4 * at + 25, checks[at], splits[at]
+  raw, total = [4, len(data), *data, 0], room(version) - check * blocks
+  words = [(a << 4 | b >> 4) & 255 for a, b in zip(raw, raw[1:])]
+  words += [(236, 17)[i % 2] for i in range(total - len(words))]
+  def times(a, b):
+    result = 0
+    while b:
+      if b & 1: result ^= a
+      a, b = a << 1 ^ (a >> 7) * 285, b >> 1
+    return result
+  divisor, root = [1], 1
+  for _ in range(check): divisor, root = [n ^ (times(divisor[i - 1], root) if i else 0) for i, n in enumerate(divisor + [0])], times(root, 2)
+  rows, extra, start = [], [], 0
+  for i in range(blocks):
+    part = words[start:(start := start + (total + i) // blocks)]
+    rest = part + [0] * check
+    for j in range(len(part)):
+      lead = rest[j]
+      for k, n in enumerate(divisor): rest[j + k] ^= times(n, lead)
+    rows.append(part)
+    extra.append(rest[len(part):])
+  weave = lambda lists: [part[i] for i in range(len(lists[-1])) for part in lists if i < len(part)]
+  stream, grid, end = weave(rows) + weave(extra), [[None] * size for _ in range(size)], size - 7
+  def square(row, column, reach):
+    for r in range(max(0, row - reach), min(size, row + reach + 1)):
+      for c in range(max(0, column - reach), min(size, column + reach + 1)): grid[r][c] = max(abs(r - row), abs(c - column)) not in (reach / 2, 4)
+  for i in range(size): grid[6][i] = grid[i][6] = i % 2 == 0
+  for row, column in ((3, 3), (3, end + 3), (end + 3, 3)): square(row, column, 4)
+  step = -(-(4 * version + 4) // (2 * marks(version) - 2)) * 2
+  spots = [end - (marks(version) - 1 - i) * step if i else 6 for i in range(marks(version))]
+  for r in spots:
+    for c in spots:
+      if (r > 6 or 6 < c < end) and (c > 6 or r < end): square(r, c, 2)
+  for i in range(15): grid[i if i < 6 else i + 1 if i < 8 else size - 15 + i][8] = grid[8][size - 1 - i if i < 8 else 7 if i < 9 else 14 - i] = bool(0x77c4 >> i & 1)  # The level and the mask.
+  grid[size - 8][8] = True
+  if version > 6:
+    code = version
+    for _ in range(12): code = code << 1 ^ (code >> 11) * 0x1f25
+    for i in range(18): grid[size - 11 + i % 3][i // 3] = grid[i // 3][size - 11 + i % 3] = bool((version << 12 | code) >> i & 1)
+  bit = 0
+  for right in [*range(size - 1, 6, -2), *range(5, 0, -2)]:
+    for i in range(size):
+      r = i if right + 1 & 2 else size - 1 - i
+      for c in (right, right - 1):
+        if grid[r][c] is None: grid[r][c], bit = bool((stream[bit >> 3] if bit >> 3 < len(stream) else 0) >> 7 - bit % 8 & 1) != ((r + c) % 2 == 0), bit + 1
+  blank = [False] * (size + 4)
+  grid = [blank, blank, *([False, False, *row, False, False] for row in grid), blank, blank, blank]
+  return '\n'.join(''.join(' ▀▄█'[a + 2 * b] for a, b in zip(*grid[i:i + 2])) for i in range(0, size + 4, 2))
+
+class Syncer(threading.Thread):
+  """Syncs by itself in the background: soon after each change here, and as soon as another device sends something."""
+  def __init__(self):
+    super().__init__(daemon=True)
+    self.stopped, self.error, self.at, self.busy, self.line, self.step = threading.Event(), "", 0, False, None, ("", 0, 0)
+  def on(self): return (settings := sync_settings())["method"] == "link" and bool(settings["file"]) or settings["method"] in ("code", "nostr") and bool(keyring_value("key"))
+  def state(self):
+    files, settings = {}, sync_settings()
+    for path in [*deck_files(), *([Path(settings["file"])] if settings["method"] == "link" and settings["file"] else [])]:
+      with suppress(OSError): files[path] = version_of(path)
+    return files, known_decks(), settings, keyring_value("key")
+  def text(self):
+    if self.busy:
+      text, done, total = self.step
+      return f"{text}…  {bar(done, total)}  {done} of {total}" if total > 8 else "Syncing…"
+    if self.error: return f"Not synced: {self.error.rstrip('.')}. It keeps trying." if self.on() else f"Not synced: {self.error}"
+    return f"Synced {when_ago(self.at)}. Changes sync by themselves." if self.at and self.on() else ""
+  def run(self):
+    done, seen, tries, fresh, since = None, None, 0, True, 0
+    while not self.stopped.is_set():
+      try:
+        if sync_settings()["method"] == "nostr" and not keyring_value("key") and keyring_value("nostr"): sign_in(keyring_value("nostr"))  # Kept by an older version.
+        if not self.on():
+          self.hang_up()
+          done, fresh = None, True
+          self.stopped.wait(1)
+          continue
+        state = self.state()
+        if state != seen: seen, since = state, time.monotonic()
+        link = state[2]["method"] == "link"
+        if not link and (not self.line or not self.line.fit() or done and done[2:] != state[2:]):
+          self.hang_up()
+          self.line, fresh = Line(state[2]["relay"]), True
+        heard = not link and self.line.heard
+        if (heard or fresh or state != done and (done is None or time.monotonic() - since > .8)) and HANDS.acquire(blocking=False):
+          try: self.sync(link, fresh)
+          finally: HANDS.release()
+          done, tries, fresh = self.state(), 0, False
+        elif link: self.stopped.wait(1)
+        else: self.line.wait(.5)
+      except Exception as error:
+        self.error, self.busy = str(error) or type(error).__name__, False
+        self.hang_up()
+        done, fresh = None, True
+        self.stopped.wait(min(60, 10 * 2 ** min(tries, 3)) * (.7 + random.random() * .3))
+        tries += 1
+    self.hang_up()
+  def sync(self, link, fresh):
+    self.busy = True
+    try:
+      if link: received = fold_file(Path(sync_settings()["file"]))
+      else:
+        received = sync_once(self.line, fresh=fresh)[0]
+        if fresh: self.line.listen(Owner(keyring_value("key")), max(0, read_memory()["newest"] - 60))
+      self.error, self.at = "", clock()
+      if received: refresh_home()
+    finally: self.busy = False
+  def hang_up(self):
+    if self.line: self.line.close()
+    self.line = None
+  def finish(self):
+    """Send the last answers before the app closes."""
+    self.stopped.set()
+    self.join(3)
+    with suppress(Exception):
+      if self.on() and HANDS.acquire(timeout=1):
+        if sync_settings()["method"] == "link": fold_file(Path(sync_settings()["file"]))
+        else:
+          with open_line() as line: sync_once(line)
+SYNCER = Syncer()
+def when_ago(at): return "just now" if (minutes := round((clock() - at) / MINUTE)) < 1 else f"{plural(minutes, 'minute')} ago" if minutes < 60 else "on " + local(at)
+
+STYLE = Style.from_dict({'frame.border': '#767676', 'frame.label': 'bold', 'btn': 'bg:#39424f #ffffff', 'primary': 'bg:#0a4fc4 #ffffff bold', 'focus': 'bg:#ffcd00 #000000 bold', 'included': 'bg:#0b6b31 #ffffff', 'excluded': 'bg:#ab1d15 #ffffff', 'radio-selected': 'bg:#ffcd00 #000000 bold', 'muted': '#767676', 'field': 'bg:#dfe6f2 #000000', 'qr': 'bg:#ffffff #000000'})
 
 # Study rules, the same as the web app's. Dates are in milliseconds. A setting is [label, name, lowest, highest] or [label, name, kind].
 STUDY = {'feedback': True, 'exam': '', 'newPerDay': 10, 'maxReviews': 30, 'wrong': {'gap': 5, 'after': '1d'}, 'guess': {'gap': 0, 'after': '1d'}, 'right': ['1d', '3d', '7d', '14d'], 'rightGap': 0,
@@ -874,8 +1523,11 @@ def submit(value=None, event=None):
   elif value is KeyboardInterrupt: get_app().exit(exception=KeyboardInterrupt())
   else: get_app().exit(result=value() if callable(value) else value)
 
+class LiveButton(Button):
+  """A button whose text can be a function."""
+  text = property(lambda self: self.words() if callable(self.words) else self.words, lambda self, words: setattr(self, 'words', words))
 def button(text, value, style='', enabled=True):
-  widget = Button(text, handler=partial(submit, value) if enabled else None, width=max(5, len(text) + 2))
+  widget = LiveButton(text, handler=partial(submit, value) if enabled else None, width=max(5, len(text() if callable(text) else text) + 2))
   widget.window.style = lambda: 'class:muted' if not enabled else 'class:focus' if get_app().layout.has_focus(widget) else style or 'class:btn'
   widget.control.focusable = Condition(lambda: enabled)
   return widget
@@ -892,7 +1544,13 @@ def row(*items):
     return HSplit([VSplit(line, padding=1) for line in lines])
   return DynamicContainer(wrapped)
 
-def view(title, body, actions=(), keys=None, focus=None, header=(), work=None, deadline=None):
+HOME = None  # The home screen while it shows, so that a sync can refresh it.
+def refresh_home():
+  if app := HOME: app.loop.call_soon_threadsafe(lambda: app.is_running and not app.future.done() and app.exit(result='refresh'))
+def view(title, body, actions=(), keys=None, focus=None, header=(), work=None, deadline=None, waiting=None, home=False):
+  # `work` runs while you wait. `waiting` runs too, but closing the screen stops it.
+  global HOME
+  stopped = threading.Event()
   bindings = KeyBindings()
   in_text = Condition(lambda: getattr(get_app().layout.current_control, 'buffer', None) is not None and get_app().layout.current_control.buffer.multiline())
   for key, handler in [('tab', focus_next), ('s-tab', focus_previous)]: bindings.add(key)(handler)
@@ -913,12 +1571,16 @@ def view(title, body, actions=(), keys=None, focus=None, header=(), work=None, d
   content = HSplit([*header, ScrollablePane(HSplit(body), max_available_height=sys.maxsize), *footer], width=Dimension())
   app = Application(layout=Layout(Frame(content, title=title), focused_element=focus), key_bindings=bindings, style=STYLE, refresh_interval=.25, color_depth=ColorDepth.TRUE_COLOR if os.environ.get('COLORTERM') in ('truecolor', '24bit') or 'WT_SESSION' in os.environ else None, after_render=mouse, full_screen=True, erase_when_done=True, mouse_support=True)
   async def run_work():
-    try: submit(await asyncio.to_thread(work))
-    except Exception as error: submit('Sync failed: ' + str(error))
+    try: submit(await asyncio.to_thread(work or partial(waiting, stopped)))
+    except Exception as error: submit('Not synced: ' + str(error))
   async def expire():
     await asyncio.sleep(max(0, deadline - time.monotonic()))
     submit('time')
-  return app.run(pre_run=lambda: app.create_background_task(run_work() if work else expire()) if work or deadline else None)
+  if home: HOME = app
+  try: return app.run(pre_run=lambda: app.create_background_task(run_work() if work or waiting else expire()) if work or waiting or deadline else None)
+  finally:
+    HOME = None
+    stopped.set()
 
 def confirm(text, yes): return view('Are you sure?', [Label(text)], [(yes, True), ('Cancel', None)])
 def notice_line(text): return Label(text, style='class:excluded' if text else '')
@@ -1057,21 +1719,36 @@ def local_manual(url):
   return isinstance(url, str) and bool(re.fullmatch(r'file:///[A-Za-z]:/[^\\"]+\.pdf', url, re.I)) and Path(unquote_to_bytes(url[8:]).decode(errors='replace')).is_file()
 
 def manual_link(manual): return manual and (manual['local'] if local_manual(manual.get('local')) else manual.get('url'))
-def places_of(q): return checks['pointers'] if 'pointers' in (checks := q.get('validation', {})) else [{'page': page} for page in checks.get('pages', [])]
+def places_of(q):
+  """Where an answer is backed up. Highlights come with the question. Some sign questions list every page with signs, so then only the page that has this sign counts."""
+  checks = q.get('validation', {})
+  if 'pointers' in checks: return checks['pointers']
+  quoted, pages, marks = checks.get('quote'), checks.get('pages', []), {int(page): rows for page, rows in (checks.get('marks') or {}).items()}
+  shown = list(marks) if marks and (len(pages) > 4 or any(page != (quoted or {}).get('page') and page not in pages for page in marks)) else pages
+  places = []
+  for page in dict.fromkeys([*([quoted['page']] if quoted else []), *shown]):
+    texts = marks.get(page) or ([[[part], part] for part in (' '.join(part.split()) for part in quoted['text'].split('…')) if part] if quoted and quoted['page'] == page else [])
+    places += [{'page': page, 'text': text, 'ends': ends} for ends, text in texts] or [{'page': page}]
+  return places
+def text_link(place):
+  """The part of a link that highlights words in the browser: from the first words to the last."""
+  words = (place.get('text') or '').split(' ')
+  ends = place.get('ends') or ([' '.join(words[:5]), ' '.join(words[-5:])] if len(words) > 10 else [' '.join(words)])
+  return ':~:text=' + ','.join(quote(text, safe="!'()*").replace('-', '%2D') for text in ends) if place.get('text') else ''
 def manual_pages(data, q):
   """(page, link) for each place that backs up the answer: a page of the manual, or the address set in the editor."""
   manual, places = data['metadata'].get('manual'), places_of(q)
-  pages, links = dict.fromkeys(place['page'] for place in places if 'url' not in place), [(place['url'].split('/')[2] or place['url'].split('#')[0].rsplit('/', 1)[-1], place['url']) for place in places if 'url' in place and (place['url'].startswith('https://') or local_manual(place['url'].split('#')[0]))]
+  pages, links = [place for place in places if 'url' not in place], [(place['url'].split('/')[2] or place['url'].split('#')[0].rsplit('/', 1)[-1], place['url'] + ('' if '#' in place['url'] else '#') * bool(text_link(place)) + text_link(place)) for place in places if 'url' in place and (place['url'].startswith('https://') or local_manual(place['url'].split('#')[0]))]
   if not isinstance(manual, dict) or not str(manual.get('url')).startswith('https://'): return links
   offset = manual['page_offset'] if type(manual.get('page_offset')) in (int, float) else 0
   url = manual_link(manual)
-  return [(f'{page:g}', f'{url}#page={page + offset:g}') for page in pages] + links
+  return [(f"{place['page']:g}", f"{url}#page={place['page'] + offset:g}" + '&navpanes=0&view=FitH' + text_link(place)) for place in pages] + links
 
 def explanation(data, q):
   """The note, the manual quote and the links that back up an answer, one per line."""
   checks = q.get('validation', {})
   quote = [f"“{checks['quote']['text']}” (manual page {checks['quote']['page']:g})"] if checks.get('quote') else []
-  links = [f"{'Manual page ' * page[0].isdigit()}{page}: {url}" for page, url in manual_pages(data, q)] + [str(ref.get('url')) for ref in checks.get('references', []) if str(ref.get('url')).startswith('https://')]
+  links = [f"{'Manual page ' * page[0].isdigit()}{page}: {url}" for page, url in {page: url.split('&navpanes')[0] for page, url in manual_pages(data, q)}.items()] + [str(ref.get('url')) for ref in checks.get('references', []) if str(ref.get('url')).startswith('https://')]
   return [*([plain(q['note'])] if q.get('note') else []), *quote, *links]
 
 def feedback(s, q, answered, right, guess, pictures):
@@ -1084,7 +1761,7 @@ def feedback(s, q, answered, right, guess, pictures):
   if q.get('note'): lines.append(Label(plain(q['note'])))
   quote = q.get('validation', {}).get('quote')
   if quote: lines.append(Label(f"“{quote['text']}”\n  Manual, page {quote['page']:g}"))
-  if pages := manual_pages(s.data, q): lines.append(Label('Manual: page ' + ', '.join(page for page, _ in pages) + '  (6 or m opens it)', style='class:muted'))
+  if pages := manual_pages(s.data, q): lines.append(Label('Manual: page ' + ', '.join(dict.fromkeys(page for page, _ in pages)) + '  (6 or m opens it)', style='class:muted'))
   if answered and key is not None:
     again = s.questions.index(q, s.index + 1) - s.index - 1 if q in s.questions[s.index + 1:] else None
     lines.append(Label((f"Back in {plural(again + 1, 'question')}, then " if again is not None else 'Back ') + when(schedule(s.study, q['id'], s.row(q))[1]) + '.', style='class:muted'))
@@ -1261,11 +1938,11 @@ def history(data):
     tab = action[1] if isinstance(action, tuple) else tab if action in ('clear', 'notes', 'wrong', 'skipped') else None
 
 def options(data, tab='Study'):
-  """Options has a Study tab and a Sync tab, like the web app. Return the open database, which changes when you link a file."""
+  """Options has a Study tab and a Sync tab, like the web app. """
   while tab:
-    if tab == 'Study': tab = options_form(data)
-    else: data, tab = settings(data)
-  return data
+    if tab == 'Study':
+      with HANDS: tab = options_form(data)
+    else: tab = settings()
 
 def score_chart(data):
   scores = read_scores(data.get('exams'))[-30:]
@@ -1342,54 +2019,70 @@ def options_form(data, rules=RULES, title='Options'):
 
 RESERVED_NAMES = {'DB', 'CON', 'PRN', 'AUX', 'NUL', *(f'{port}{n}' for port in ('COM', 'LPT') for n in range(10))}
 def files_folder(): return Path(__file__).resolve().parent
-def deck_name(text): return '' if (name := re.sub(r'[^\w .-]', '', str(text or ''))[:80].strip(' .')).split('.')[0].upper() in RESERVED_NAMES else name
+def deck_name(text):  # As a file name.
+  return '' if (name := re.sub(r'[^\w .-]', '', str(text or ''))[:80].strip(' .')).split('.')[0].upper() in RESERVED_NAMES else name
+FILES = {}  # What each file says about its deck, by version of the file.
+def deck_facts(path):
+  """(ID, name, whether it is the demo) of a deck file. The demo stays on this computer."""
+  version = version_of(path)
+  if FILES.get(path, (None,))[0] != version:
+    facts = None
+    with suppress(json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, AttributeError):
+      raw = read_json(path)
+      metadata = raw['metadata']
+      if isinstance(raw['questions'], list): facts = metadata['deck'] if hex32(metadata.get('deck')) else '', str(metadata.get('title') or ''), metadata.get('demo') is True
+    FILES[path] = version, facts
+  return FILES[path][1]
+def is_demo(path): return path.exists() and bool(facts := deck_facts(path)) and facts[2]
 def deck_files():
-  """Each deck is a database file next to this script. Return each file's deck ID, which is '' for the built-in deck."""
+  """Each deck is a database file next to this script. Return each file's deck ID, or '' without one. A backup of a deck that is here already doesn't count."""
   found = {}
-  for path in sorted(files_folder().glob('*.json')):
-    try: found[path] = identity if hex32(identity := read_json(path)['metadata'].get('deck')) else '' if path.name == 'db.json' else None
-    except PermissionError: raise  # Without this deck, a sync would add it again.
-    except Exception: pass  # This isn't a deck.
+  for path in sorted(files_folder().glob('*.json'), key=lambda path: (path != BANK, path)):
+    if path.name.startswith('practice-') and path != BANK: continue  # Saved copies and linked files.
+    try: facts = deck_facts(path)
+    except FileNotFoundError: continue
+    if facts and not (facts[0] and facts[0] in found.values()): found[path] = facts[0]
   return found
-def known_decks(): return read_ui().get('decks') or {}  # The last change to each deck's name, made here or received.
+def known_decks(): return {identity: deck for identity, deck in (read_ui().get('decks') or {}).items() if hex32(identity) and valid_deck(deck)}  # The last change to each deck's name, made here or received.
 def note_deck(identity, name, **state):
   """Remember a change to a deck, so the next sync makes it everywhere."""
   known = known_decks()
-  if identity is not None: save_ui(decks={**known, identity: {'name': name, 'updated': max(clock(), known.get(identity, {}).get('updated', 0) + 1), **state}})
-def deck_title(path=None): return path.stem if (path := path or BANK).name != 'db.json' else known_decks().get('', {}).get('name') or 'Practice Test'
+  if identity: save_ui(decks={**known, identity: {'name': name, 'updated': max(clock(), known.get(identity, {}).get('updated', 0) + 1), **state}})
+def deck_title(path=None):
+  path = path or BANK
+  identity, title, _ = (path.exists() and deck_facts(path)) or ('', '', False)
+  return known_decks().get(identity, {}).get('name') or title or path.stem
 
-def move_deck(path, name):
-  """Give a deck's file another name. The built-in deck stays db.json and only shows the new name."""
-  global BANK, LOCAL_BANK
-  if path.name == 'db.json': return
-  target = path.with_name(name + '.json')
-  require(not target.exists() or target.samefile(path), 'Another deck has this name.')
-  patiently(Path.replace, path, target)
-  BANK, LOCAL_BANK = (target if bank.resolve() == path.resolve() else bank for bank in (BANK, LOCAL_BANK))
+def rename_deck(path, name):
+  """Give a deck another name. Its file stays where it is."""
+  with locked(path):
+    raw = read_json(path)
+    raw['metadata']['title'] = name
+    write_database(path, Store(raw))
+  note_deck(deck_facts(path)[0], name)
 
 def delete_deck(path):
   require(path.resolve() != BANK.resolve(), 'Open another deck first, then delete this one.')
   title, identity = deck_title(path), deck_files().get(path)
-  if not confirm(f"Delete “{title}” and its progress{'' if identity is None else ' on all devices'}?", 'Delete'): return
+  if not confirm(f"Delete “{title}” and its progress{' on all devices' if identity else ''}?", 'Delete'): return
   note_deck(identity, title, deleted=True)
   patiently(Path.unlink, path)
 
 def restore_deck(path):
-  """Write the built-in deck again. The web app beside this file holds it."""
+  """Write the demo again. The web app beside this file holds it."""
   packed = re.search(r'<script id="data" type="text/plain">(.*?)</script>', path.with_name('index.html').read_text(encoding='utf-8'), re.S)
   require(packed, 'This index.html does not hold the deck.')
-  write_database(path, Store(json.loads(zlib.decompress(base64.b64decode(packed[1]), -15))))
-  note_deck('', '')
+  write_deck(path, json.loads(zlib.decompress(base64.b64decode(packed[1]), -15)))
 
 def open_deck():
-  global BANK, LOCAL_BANK
-  folder, known = files_folder(), deck_files()
-  files, builtin = list(known), folder / 'db.json'
+  global BANK
+  folder, files = files_folder(), list(deck_files())
+  builtin = folder / 'db.json'
   field = text_field()
   picker = choices([deck_title(path) + (' (open)' if path.resolve() == BANK.resolve() else '') for path in files])
   picked = lambda text, action, style='': button(text, lambda: (action, picker.current_value), style)
-  action = view('Decks', [Label('Decks are .json files in this folder. Sync shares them with your other devices.'), Label(''), picker, Label(''), Label('Name for a new or renamed deck'), field],
-    [('Questions', 'edit'), ('Tags', 'tags'), ('Links', 'links'), ('Mock exam', 'exam'), ('New', 'new', 'class:primary'), picked('Rename', 'rename'), picked('Delete', 'delete', 'class:excluded'), *([('Restore Practice Test', 'restore')] if not builtin.exists() and (folder / 'index.html').exists() else []), ('Close', None)], focus=picker)
+  action = view('Decks', [Label('Decks are .json files in this folder. Sync shares them with your other devices, except the demo.'), Label(''), picker, Label(''), Label('Name for a new or renamed deck'), field],
+    [('Questions', 'edit'), ('Tags', 'tags'), ('Links', 'links'), ('Mock exam', 'exam'), ('New', 'new', 'class:primary'), picked('Rename', 'rename'), picked('Delete', 'delete', 'class:excluded'), *([('Bring back the demo', 'restore')] if not builtin.exists() and (folder / 'index.html').exists() else []), ('Close', None)], focus=picker)
   if action is None: return None
   if action in ('edit', 'tags', 'links', 'exam'):
     if action == 'exam': options_form(Store(), EXAM_RULES, 'Mock exam')
@@ -1400,19 +2093,18 @@ def open_deck():
   if isinstance(action, tuple):
     action, path = action[0], files[action[1]]
     if action == 'delete': return delete_deck(path)
-  name = deck_name(field.text)
+  name = field.text.strip()[:80]
   if action in ('new', 'rename'): require(name, 'Enter a new deck name.')
   if action == 'rename':
-    move_deck(path, name)
-    note_deck(known[path], name)
+    rename_deck(path, name)
     return Store()
   if action == 'new':
-    path = folder / (name + '.json')
-    require(not path.exists(), 'Another deck has this name.')
-    write_database(path, {'metadata': {'title': name, 'deck': uuid4().hex}, 'questions': [], **deepcopy(DEFAULT_PROGRESS)})
+    write_deck(path := new_file(name), {'metadata': {'title': name, 'deck': (identity := uuid4().hex)}, 'questions': []})
+    note_deck(identity, name)
   else: path = files[action]
   loaded = read_deck(path)
-  BANK = LOCAL_BANK = path
+  BANK = path
+  save_ui(open=path.name)
   return loaded
 
 SHOWN = {'Unviewed': 'New', 'Correct': 'Right', 'correct': 'right'}  # Shorter names on screen. Saved filters keep the long ones.
@@ -1464,7 +2156,7 @@ HELP = """Deck: the open deck. Decks lists them, makes and renames them, edits q
 Today's session: start here each day. Reviews come first, then new questions.
 Practice all, Mock exam, Boss round: practice everything, sit a mock exam, or replay misses. A question you skipped is a mini boss: one right answer beats it.
 Streak and Ready: your streak and how ready you are.
-History, Options, Sync: past answers and scores, settings, and syncing the way you chose in Options.
+History, Options, Sync: past answers and scores, settings, and syncing. Once a device is added in Options, changes sync by themselves.
 Filters: choose one to include it, again to exclude, again to clear. Unique keeps one question from each overlapping group. The Filters button hides or shows them.
 Clear selection clears your included filters. Reset erases one kind of record on every device.
 In a quiz: the numbers answer, Enter moves on, 5 marks a guess, 6 opens the manual and then its next page, 8 shows the note, o lists overlapping questions, 9 reveals the answer, 0 ends.
@@ -1486,7 +2178,11 @@ def home(data, notice='', work=None):
   bosses, minis, extra = boss_plan(data, study, questions)
   ready = sum(readiness(study, tracking.get(q['id'])) for q in questions if q['id'] in tracking)
   control = lambda text, value, style='', enabled=True: button(text, value, style, enabled and not work)
-  sync_control = Label(lambda: 'Syncing ' + '|/-\\'[int(time.monotonic() * 6) % 4]) if work else control('Sync'.center(12), 'sync')
+  def sync_text():
+    done, total = SYNCER.step[1:]
+    if work or SYNCER.busy: return f'Syncing {100 * done // total}%' if total > 8 else 'Syncing ' + '|/-\\'[int(time.monotonic() * 6) % 4]
+    return 'Not synced' if SYNCER.error and SYNCER.on() else 'Sync'
+  sync_control = Label(sync_text) if work else control(lambda: sync_text().center(12), 'sync')
   if work: sync_control.window.content.focusable = Condition(lambda: True)
   reviews = min(len(due), study['maxReviews'])
   days = round((exam_time(study['exam']) - add_days(clock(), 0)) / DAY) if study['exam'] else -1
@@ -1513,7 +2209,7 @@ def home(data, notice='', work=None):
     if tags: body += [Label(''), Label(f" {title}{' (% viewed)' if title == 'Sources' else ''} ".center(columns, '─'), style='class:muted')]
     for start in range(0, len(tags), across):
       body.append(row(*(control(f"{'✓' if tag in included else '✗' if tag in excluded else ' '} {name if len(name) <= width else name[:width - 1] + '…':<{width}}{f' {100 * viewed[tag] // counts[tag]:>3}%' if title == 'Sources' else ''} {counts[tag]:>5}", ('filter', tag), 'class:included' if tag in included else 'class:excluded' if tag in excluded else '') for tag in tags[start:start + across] for name in [SHOWN.get(tag[1], tag[1]) if tag[0] == 'history' else tag[1]])))
-  return view(deck_title(), body, [] if work else [('Exit', None)], focus=sync_control if work else first if reviews or fresh or more else None, work=work)
+  return view(deck_title(), body, [] if work else [('Exit', None)], focus=sync_control if work else first if reviews or fresh or more else None, work=work, home=not work)
 
 def as_fields(values): return {key: value if isinstance(value, TextArea) else text_field(*(value if isinstance(value, tuple) else [value])) for key, value in values.items()}
 def form(title, fields, actions, notice='', extra=()):
@@ -1669,146 +2365,122 @@ def edit_links():
       except Exception as error: notice = str(error)
   message('No links.', 'Links')
 
-def keyring_value(name, remove=False):
-  try:
-    import keyring
-    value = keyring.get_password('practice', name) or ''
-  except ImportError: return ''
-  except keyring.errors.NoKeyringError: return ''
-  if value and remove: keyring.delete_password('practice', name)
-  return value
+def demo_used():
+  """Whether you have answered or changed anything in the demo. It comes with a few sample answers, all from its first days."""
+  data = Store()
+  return bool(edited(data['metadata'])) or any(event['at'] >= '2026-01-03' for row in data['tracking'].values() for event in (row.get('correct') or []) + (row.get('wrong') or []))
 
-SYNC_METHODS = {'Off': 'Your progress stays on this computer.', 'File': 'Sync saves a copy of this deck with your progress, where you choose. Loading one adds its progress to yours or replaces it.', 'Link': 'Opens a deck file you choose, such as one in a cloud folder, and saves every answer in it.', 'Nostr': 'Use the same Nostr account and relay on every device.'}
-def sync_method(): return 'Link' if BANK != LOCAL_BANK else 'Nostr' if keyring_value('relay') else 'File' if read_ui().get('sync') == 'File' else 'Off'
-def save_copy(data):
-  path = path_dialog('Save', BANK)
-  if path and path.is_dir(): path /= BANK.name
-  if path is None or path != BANK and path.exists() and not confirm(f'Replace {path.name}?', 'Replace'): return ''
-  data.change()
-  if path != BANK:
-    with locked(path): write_database(path, {**data, 'metadata': {**data['metadata'], 'title': deck_title()}})
-  return f'Saved {path.name}.'
-
-def same_deck(data, other):
-  require(other['metadata'].get('deck') == data['metadata'].get('deck') and {q['id'] for q in data.questions} & {q['id'] for q in other.questions}, 'This file belongs to another deck. Put it in this folder and open it in Decks.')
-
-def link_file(data, path):
-  """Keep the deck in another file from now on. It gets the answers and edits it doesn't have yet."""
-  global BANK
-  same_deck(data, read_deck(path))
-  before, BANK = BANK, path
-  try:
-    linked = Store()
-    edits = {key: row for key, row in data.records.items() if 'updated' in row and rank(row) > rank(linked.records.get(key, {}))}
-    if edits: linked.change(edits, imported=True)
-    linked.update(merge_progress(progress_of(linked), progress_of(data)))
-    linked.change(progress=True)
-  except BaseException:
-    BANK = before
-    raise
-  save_ui(link=str(path))
-  return linked
-
-def load_copy(data, replace):
-  """Add a file's progress to this deck, or replace this deck's. The questions stay as they are."""
+SYNC_METHODS = {'Off': ('off', 'Your progress stays on this computer.'), 'Device code': ('code', 'Your devices keep each other up to date. No account needed.'), 'Nostr account': ('nostr', 'The same, but each device signs in with one account.'), 'Linked file': ('link', 'Keeps all your decks and progress in a file you choose, such as one in a cloud folder.')}
+def save_copy():
+  path = path_dialog('Save', files_folder() / 'practice-copy.json')
+  if path and path.is_dir(): path /= 'practice-copy.json'
+  if path is None or path.exists() and not confirm(f'Replace {path.name}?', 'Replace'): return ''
+  require(path not in deck_files(), 'That is one of your decks. Choose another name.')
+  write_file(path, to_json(everything()) + '\n')
+  return f'Saved everything to {path.name}.'
+def load_copy():
   path = path_dialog('Load', files_folder())
   if path is None: return ''
-  loaded, ids = read_deck(path), {q['id'] for q in data.questions}
-  same_deck(data, loaded)
-  own, new = progress_of(data), progress_of(loaded)
-  new['tracking'] = {key: row for key, row in new['tracking'].items() if key in ids}
-  answered = lambda rows: plural(sum(not unanswered(row) for row in rows.values()), 'answered question')
-  replace = replace and sync_method() != 'Nostr'  # The next sync would bring back whatever it replaced.
-  if replace and not confirm(f"Replace your progress ({answered(own['tracking'])}) with this file's ({answered(new['tracking'])})?", 'Replace'): return ''
-  # Loading a file means you want its records back, so an earlier reset that would drop them no longer counts.
-  own['resets'], new['resets'] = {field: [clock(), 0] if any(valid_time(at) and read_time(at) <= before for at in times_of(new, field)) else [made, before] for field, (made, before) in read_resets(own.get('resets')).items()}, {}
-  merged = {**new, 'resets': {}, 'exams': read_scores(new.get('exams'))} if replace else {**merge_progress(own, new), **({'study': own['study']} if own.get('study') else {})}
-  data.update({key: merged[key] for key in ('tracking', 'resets', 'exams', 'study') if key in merged}, filters=new['filters'], filters_updated=clock())
-  data.change(progress=True)
-  return 'Loaded. ' + ('Your progress was replaced.' if replace else 'Its progress was added to yours.')
+  require(path.is_file(), f'There is no file {path.name} there.')
+  how = view('Load a file', [Label(f'Add the progress in {path.name} to yours, or replace yours with it? Decks you don’t have yet are added either way.')], [('Add to mine', 'add', 'class:primary'), ('Replace mine', 'replace'), ('Cancel', None)])
+  with HANDS: return load_file(path, how == 'replace' and sync_settings()['method'] in ('off', 'link')) if how else ''  # Otherwise the next sync would bring back whatever it replaced.
 def times_of(progress, field):
   if field == 'exams': return [row['at'] for row in read_scores(progress.get('exams'))]
   return [event['at'] if isinstance(event, dict) else event for row in progress['tracking'].values() for event in ([row['viewed']] if field == 'viewed' and row.get('viewed') else row.get(field) or [])]
 
-def settings(data):
-  global BANK
-  method = sync_method()
-  relay = text_field(os.environ.get('NOSTR_RELAY') or keyring_value('relay') or 'wss://relay.primal.net')
-  account = text_field(password=True)
-  notice, typed = '', lambda: (method, relay.text, account.text)
-  before = typed()
+def busy_with(title, work):
+  """Do something that takes a moment, and show how far it is."""
+  return view(title, [Label(lambda: SYNCER.text() if SYNCER.busy else f'{SYNCER.step[0]}…  {bar(SYNCER.step[1], SYNCER.step[2])}  {SYNCER.step[1]} of {SYNCER.step[2]}' if SYNCER.step[2] > 8 else 'One moment…')], work=work)
+def settings():
+  """The Sync tab. Each choice counts at once. Returns the tab to show next, if any."""
+  notice, code, account, relay = '', text_field(), text_field(password=True), text_field(sync_settings()['relay'])
   while True:
-    fields = {'relay URL': relay, 'private key (blank keeps the saved account in your OS keyring)': account} if method == 'Nostr' else {}
-    action = form('Options', fields, [('Save', 'save', 'class:primary'), *([('Load and add', 'add'), ('Load and replace', 'replace'), ('Save a copy', 'copy')] if method == 'File' else []), ('Close', None)], notice, [tab_row(('Study', 'Sync'), 'Sync'), row(Label('Sync method:', dont_extend_width=True), *((('✓ ' if name == method else '  ') + name, name, 'class:included' if name == method else '') for name in SYNC_METHODS)), Label(SYNC_METHODS[method])])
-    if action in SYNC_METHODS:
-      method, notice = action, ''
-      continue
-    if (action is None or isinstance(action, tuple)) and not keeps_edits(before, typed()): continue
-    if isinstance(action, tuple): return data, action[1]
-    previous = {}
+    now_, memory = sync_settings(), read_memory()
+    method, on, others = now_['method'], SYNCER.on(), other_devices(memory)
+    status = lambda: SYNCER.text() or (f"Linked to {now_['file']}." if method == 'link' and now_['file'] else {'code': 'Not syncing yet. Add a device here, or enter a code from one that syncs already.', 'nostr': 'Sign in to start syncing.'}.get(method, '') if not on else 'Changes sync by themselves.')
+    body = [Label(next(text for value, text in SYNC_METHODS.values() if value == method), style='class:muted'), Label(status)]
+    if method == 'link': body.append(row(('Choose another file' if now_['file'] else 'Choose a file', 'file', 'class:primary')))
+    if method == 'nostr': body += [Label('Account key (nsec1…), which is not kept'), account, row(('Sign in again' if on else 'Sign in', 'sign'), *([] if on else [('New account', 'account')]))]
+    if method == 'code' or on and method == 'nostr': body.append(row(('Add device', 'add', 'class:primary'), *([('Sync now', 'now')] if on else [])))
+    if method == 'code' and not others: body += [Label('Code from another device, or a saved sync key'), code, row(('Join', 'join'))]
+    if on and method in ('code', 'nostr'): body += [Label(''), Label(f'{device_name()}  (this device)'), *(row(Label(f"{device['name']}  {when_ago(device['at'])}", dont_extend_width=True), ('Remove', ('remove', identity))) for identity, device in others)]
+    if method in ('code', 'nostr'): body += [Label(''), Label('Relays, with spaces between'), relay, *([row(('Show key', 'show'), ('New key', 'fresh', 'class:excluded'))] if on else [])]
+    action = view('Options', [*body, notice_line(notice)], [('Load', 'load'), ('Save', 'save'), ('Close', None)], header=[tab_row(('Study', 'Sync'), 'Sync'), row(Label('Sync method:', dont_extend_width=True), *((('✓ ' if value == method else '  ') + name, ('method', value), 'class:included' if value == method else '') for name, (value, _) in SYNC_METHODS.items()))], home=True)
+    if action == 'refresh': continue
+    notice, typed = '', relay.text.strip()
     try:
-      if action is None: return data, None
-      if action in ('copy', 'add', 'replace'):
-        notice = save_copy(data) if action == 'copy' else load_copy(data, action == 'replace')
-        if notice and sync_method() == 'Off':  # Using a file by hand makes that the sync method.
-          save_ui(sync='File')
-          before = typed()
-        continue
-      if method in ('Off', 'File'): keyring_value('relay', remove=True)
-      elif method == 'Nostr':
-        import keyring
-        from nostr_sdk import Keys
-        url, secret = relay.text.strip(), account.text.strip() or keyring_value('nostr')
-        require(url.startswith('wss://') and len(url) > 6, 'Use a wss:// relay URL.')
-        require(secret, 'Enter a Nostr private key.')
-        Keys.parse(secret)
-        previous = {name: keyring.get_password('practice', name) for name in ('nostr', 'relay')}
-        for name, value in (('nostr', secret), ('relay', url)):
-          keyring.set_password('practice', name, value)
-      else:
-        path = path_dialog('Choose a file', BANK)
-        if path is None: continue
-        linked = link_file(data, path)
-        keyring_value('relay', remove=True)
-        return linked, None
-      save_ui(sync=method, link=None)
-      if BANK != LOCAL_BANK:
-        with locked(LOCAL_BANK): write_database(LOCAL_BANK, data)
-    except BaseException as error:
-      for name, value in previous.items():
-        with suppress(Exception):
-          if value is None:
-            keyring.delete_password('practice', name)
-          else: keyring.set_password('practice', name, value)
-      if not isinstance(error, Exception): raise
-      notice = str(error)
-      continue
-    BANK = LOCAL_BANK
-    return Store(), None
+      if method in ('code', 'nostr') and typed != now_['relay']: save_sync(relay=' '.join(relay_urls(typed)))
+      if action is None: return None
+      if action == 'load': notice = load_copy()
+      elif action == 'save': notice = save_copy()
+      elif action == 'file':
+        path = path_dialog('Choose a file', Path(now_['file']) if now_['file'] else files_folder() / 'practice-sync.json')
+        if path:
+          require(path not in deck_files(), 'That is one of your decks. Choose another name.')
+          if not path.exists(): write_file(path, to_json(everything()) + '\n')
+          with HANDS: fold_file(path)
+          save_sync(file=str(path))
+      elif action == 'add': notice = add_device()
+      elif action == 'join':
+        text = code.text
+        notice = busy_with('Joining', lambda: join_device(text))
+        code.text = ''
+      elif action == 'now': notice = busy_with('Syncing', sync_now)
+      elif action in ('sign', 'account'):
+        secret = account.text
+        if action == 'account':
+          secret = key_text('nsec', new_key())
+          message(f'{qr_text(secret)}\n\n{secret}\n\nSave this key in a password manager, then close this. You need it to sign in on your other devices, and nothing brings it back.', 'Your new account')
+        notice = busy_with('Signing in', lambda: sign_in(secret))
+        account.text = ''
+      elif action == 'show':
+        secret = key_text('sync', keyring_value('key')) + relay_after(now_['relay'])
+        message(f'{qr_text(secret)}\n\n{secret}\n\nAny device can join with this, at any time. Keep it in a password manager: whoever has it can read what you sync.', 'Sync key')
+      elif action == 'fresh':
+        if confirm('Make a new sync key? A lost device can then no longer sync. Your other devices need a new code' + ('' if method == 'code' else ', or to sign in again') + ', and a saved sync key stops working.', 'New key'):
+          secret = account.text
+          notice = busy_with('New key', lambda: change_key(secret))
+      elif action[0] == 'remove':
+        device = memory['devices'][action[1]]
+        if confirm(f"Remove {device['name']}? It stops syncing the next time it connects, and keeps what it has. If you lost it, make a new sync key instead.", 'Remove'):
+          with SYNCING:
+            memory = read_memory()
+            memory['devices'][action[1]] = {'name': device['name'], 'at': clock(), 'out': True}
+            keep_memory(memory)
+          notice = busy_with('Syncing', sync_now)
+      elif action[0] == 'method':
+        save_sync(method=action[1])
+        SYNCER.error = ''
+      elif isinstance(action, tuple): return action[1]
+    except Exception as error: notice = str(error)
 
 def main():
-  global BANK, LOCAL_BANK
+  global BANK
   require(sys.stdin.isatty(), "Run this script in an interactive terminal.")
-  if not BANK.exists(): BANK = LOCAL_BANK = next(iter(deck_files()), BANK)
+  if (last := files_folder() / str(read_ui().get('open'))).is_file(): BANK = last
+  if not BANK.exists(): BANK = next(iter(deck_files()), BANK)
   notice = ''
-  if link := read_ui().get('link'):
-    try: read_deck(Path(link))
-    except (OSError, ValueError) as error: notice = f"{error} This is the copy on this computer. Link the file again in Options."
-    else: BANK = Path(link)
   try: data = Store()
   except (OSError, ValueError) as error: raise SystemExit(f'Cannot read {BANK.name}: {error}') from None
+  SYNCER.start()
   with suppress(KeyboardInterrupt):
-    while (action := home(data, notice)) is not None:
+    while True:
+      if is_demo(BANK) and not demo_used() and (real := [path for path, identity in deck_files().items() if identity]):  # A deck of your own takes the place of a demo that nobody used.
+        BANK = max(real, key=lambda path: path.stat().st_size)
+        save_ui(open=BANK.name)
+      if data.version != version_of(BANK): data = Store()  # A sync may have changed it.
+      if (action := home(data, notice)) is None: break
+      if action == 'refresh': continue
       notice = ''
       try:
         if action in ('today', 'practice', 'exam', 'boss'):
           while test(data, action) == 'start': pass
-        elif action == 'sync' and sync_method() == 'File': notice = save_copy(data)
-        elif action == 'options' or action == 'sync' and (BANK != LOCAL_BANK or not keyring_value('relay')): data = options(data, 'Study' if action == 'options' else 'Sync')
-        elif action == 'sync': notice = home(data, work=lambda: sync_all(data))
+        elif action == 'sync' and SYNCER.on(): notice = home(data, work=lambda: fold_file(Path(sync_settings()['file'])) and '' or 'Up to date with the linked file.' if sync_settings()['method'] == 'link' else sync_now())
+        elif action in ('options', 'sync'): options(data, 'Study' if action == 'options' else 'Sync')
         elif action == 'history': history(data)
         elif action == 'ready': message(ready_text(data, read_study(data)), 'Readiness')
-        elif action == 'decks': data = open_deck() or data
+        elif action == 'decks':
+          with HANDS: data = open_deck() or data  # Nothing changes under your hands.
         elif action == 'help': message(HELP, 'Help')
         elif action == 'fold': save_ui(filters_open=not filters_open())
         elif action[0] == 'reset':
@@ -1830,5 +2502,7 @@ def main():
             if target is not None: target.add(tag)
           save_filters(data, included, excluded)
       except Exception as error: notice = str(error)
+  if SYNCER.on(): print('Syncing…')
+  SYNCER.finish()
 
 if __name__ == "__main__": main()
