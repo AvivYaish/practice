@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'; manifest-src data:">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme:light)">
@@ -81,20 +81,21 @@ form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fi
 @media(width<=52em){.reading{--dock-b:clamp(180px,var(--manual-h,50vh),max(180px,100vh - 160px))}#manual{inset:auto 0 0;width:auto;height:var(--dock-b);border-left:0;border-top:1.5px solid var(--border)}#manualGrip{inset:-8px 0 auto;width:auto;height:16px;cursor:row-resize}#manualGrip::after{left:calc(50% - 28px);top:5px;width:56px;height:6px}}
 #dropHint{display:none;position:fixed;inset:12px;z-index:30;place-items:center;padding:20px;text-align:center;border:3px dashed var(--accent);border-radius:16px;background:var(--surface);font-size:1.375rem;font-weight:700;pointer-events:none}body.dragging #dropHint{display:grid}
 #historyDialog:has(#scoresTab[aria-selected=true]) :is(#explainAll,#historyFilter),#historyDialog:has(#answersTab[aria-selected=true]) #clearScores{display:none}#historyFilter{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#historyFilter button{min-height:44px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter .icon{display:none}}#tour{position:fixed;z-index:15;width:max-content;max-width:min(20rem,calc(100vw - 24px));padding:12px 14px;background:var(--surface);border:2px solid var(--accent);border-radius:10px;box-shadow:0 6px 24px #0004}#tour::before{content:"";position:absolute;left:var(--caret);top:-9px;width:14px;height:14px;margin-left:-7px;background:inherit;border:solid var(--accent);border-width:2px 0 0 2px;transform:rotate(45deg)}#tour.above::before{top:auto;bottom:-9px;border-width:0 2px 2px 0}#tour.loose::before{display:none}#tour p{margin:0 0 10px;font-weight:600}#tour div{display:flex;align-items:center;gap:8px}#tour span{margin-right:auto;color:var(--muted)}#tour button{min-width:44px;min-height:44px;padding:0 14px}.touring{outline:3px solid var(--gold);outline-offset:6px;border-radius:10px;scroll-margin:120px 0 240px}
-#notice{position:fixed;z-index:20;inset:max(12px,env(safe-area-inset-top)) 12px auto;max-width:30rem;margin:auto;padding:14px 18px;pointer-events:none;background:var(--ink);color:var(--page);border-radius:10px;font-weight:600;text-align:center;overflow-wrap:anywhere}#notice[data-error=true]{background:var(--bad)}#notice button{display:inline;min-height:0;padding:4px 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}#notice a{color:inherit;pointer-events:auto}
+#notice{position:fixed;z-index:20;inset:max(12px,env(safe-area-inset-top)) 12px auto;max-width:30rem;margin:auto;padding:14px 18px;pointer-events:none;background:var(--ink);color:var(--page);border-radius:10px;font-weight:600;text-align:center;overflow-wrap:anywhere}#notice[data-error=true]{background:var(--bad)}#notice button{display:inline;min-height:0;padding:11px 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}#notice a{color:inherit;pointer-events:auto}
 #syncProgress{display:flex;align-items:center;gap:12px;color:var(--muted)}#syncProgress progress:not([value]){animation:pulse 1.6s ease-in-out infinite}#syncProgress progress:not([value])::-webkit-progress-bar{background:var(--accent)}#syncProgress progress:not([value])::-moz-progress-bar{width:100%}#syncNow{position:relative;overflow:hidden}#syncNow::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--done,0);height:4px;background:var(--accent)}#syncNow.busy .icon{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#syncNow.busy .icon{animation-duration:3s}}
-.item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none;max-width:40%;text-align:right}
-legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-height:44px;width:44px;margin-block:-6px}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 48px 48px;gap:8px;margin-bottom:8px}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}.pointer p{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0;font-size:.875rem}.pointer p:empty{display:none}.pointer p button{flex:none}.pointer+.pointer{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
-.pager{display:flex;align-items:center;gap:6px}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:8px;white-space:nowrap}.pager input{width:3.5em;padding-inline:4px;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{border-top:1px solid var(--border)}.rule+.entry,.entry:first-child{border:0}.entry summary{grid-template-columns:24px 1fr 20px;font-weight:400}.entry summary>.icon{width:20px;height:20px;color:var(--muted)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:56px}.entry-more{padding:0 0 14px 32px;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:10px}.entry-more .picture img{max-height:min(50vh,320px);margin:0}.choice-row{display:flex;align-items:center;gap:10px}label.choice-row{min-height:44px}.choice-row>label{display:grid;place-content:center;width:44px;height:44px;margin:0 -10px}#choices p,.event div>p{margin:4px 0}#editChoiceRows{display:grid;row-gap:8px}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(64px,120px) 1fr 48px;align-items:start;gap:8px;margin-bottom:12px}.picture-row span{position:relative}.picture-row b{position:absolute;top:4px;left:4px;min-width:24px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:.875rem;line-height:24px;text-align:center}.picture-row img{width:100%;height:96px;object-fit:contain}.picture-row>div{display:grid;gap:8px}.button:focus-within{outline:3px solid var(--accent);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}dialog .cue.down{border-radius:0 0 16px 16px}@media(width<=40em){dialog{--top:10px}.tabs button{flex:1;padding-inline:4px;white-space:nowrap}.dialog-bar h2{padding-left:4px;font-size:1rem}.pager{gap:4px}.pager label{gap:4px}.pager input{width:3em}.pager .square{width:44px}@media(width<=24em){.bar-tools>[id$=Pager]{order:1}#historyDialog h2,#historyDialog .tabs .icon{display:none}#historyPager{order:0;margin-right:auto}.bar-tools input[type=search]{min-width:70px}}.picture-row{grid-template-columns:52px 1fr 48px}.picture-row img{height:52px}.pointer{grid-template-columns:1fr 48px 48px}.pointer input:first-child{grid-column:1/-1}.pointer textarea{grid-area:3/1/4/4}}
+.item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none;min-width:min-content;max-width:40%;text-align:right}
+legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-height:44px;width:44px;margin-block:-6px}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 48px 48px;gap:8px;margin-bottom:8px}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}.pointer p{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:.875rem}.pointer p:empty{display:none}.pointer p button{flex:none}.pointer+.pointer{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
+.pager{display:flex;align-items:center;gap:6px}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:8px;white-space:nowrap}.pager input{width:3.5em;padding-inline:4px;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{border-top:1px solid var(--border)}.rule+.entry,.entry:first-child{border:0}.entry summary{grid-template-columns:24px 1fr 20px;font-weight:400}.entry summary>.icon{width:20px;height:20px;color:var(--muted)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:56px}.entry-more{padding:0 0 14px 32px;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:10px}.entry-more .picture img{max-height:min(50vh,320px);margin:0}.choice-row{display:flex;align-items:center;gap:10px}label.choice-row{min-height:44px}.choice-row>label{display:grid;place-content:center;width:44px;height:44px;margin:0 -10px}#choices p,.event div>p{margin:4px 0}#editChoiceRows{display:grid;row-gap:8px}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(64px,120px) 1fr 48px;align-items:start;gap:8px;margin-bottom:12px}.picture-row span{position:relative}.picture-row b{position:absolute;top:4px;left:4px;min-width:24px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:.875rem;line-height:24px;text-align:center}.picture-row img{width:100%;height:96px;object-fit:contain}.picture-row>div{display:grid;gap:8px}.button:focus-within{outline:3px solid var(--accent);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}dialog .cue.down{border-radius:0 0 16px 16px}@media(width<=40em){dialog{--top:10px}.tabs button{flex:1;padding-inline:4px;white-space:nowrap}.dialog-bar h2{padding-left:4px;font-size:1rem}.pager{gap:4px}.pager label{gap:4px}.pager input{width:3em}.pager .square{width:44px}@media(width<=24em){.bar-tools>[id$=Pager]{order:1}#historyDialog h2,#historyDialog .tabs .icon{display:none}#historyPager{order:0;margin-right:auto}.bar-tools input[type=search]{min-width:70px}}.picture-row{grid-template-columns:52px 1fr 48px}.picture-row img{height:52px}.pointer{grid-template-columns:4.5em 1fr 48px 48px}.pointer input:first-child{grid-column:1/-1}.pointer input:nth-child(2){grid-column:1/3}.pointer .square:has(+.square){grid-column:3}.pointer textarea{grid-area:3/1/4/5}}
 .cue{position:fixed;z-index:3;height:40px;display:grid;place-items:end center;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(transparent,var(--page) 85%);color:var(--muted)}.cue.shown{opacity:1}.cue .icon{width:20px;height:20px}.cue.up{place-items:start center;background:linear-gradient(var(--page) 15%,transparent)}.cue.up .icon{transform:rotate(180deg)}
 @media(width>47em){.chips:not(:has(>:nth-child(5))){--n:4}}
 @media(width<=40em){[for=deckSelect]{font-size:0;margin-right:-10px}.chips{--n:2}.five{--n:3}.chip,.tools button{font-size:.8125rem}.tools{gap:8px}#reset{grid-template-columns:repeat(4,1fr)}#clearFilters{grid-column:1/-1}#filterLegend{flex-direction:column;align-items:center}#reset button{padding-inline:1px;font-size:min(.875rem,3.9vw)}#filterBody{padding:12px 8px}:is(#todayStart,.tools) kbd{display:none}.tile{padding-inline:3px;font-size:1rem}.tile small{font-size:.875rem}#stats>*{padding-inline:8px}#stats .stat{font-size:.9375rem}.event{padding:10px 0}.chip i{width:16px;height:16px}}
 /* Phones, upright or sideways: the same parts, closer together, so there is less to scroll. */
-@media(width<=40em),(height<=31.25em){main{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}#home{padding-top:0}#home-controls{gap:12px;margin-top:12px}#todayStart{min-height:72px;padding-block:10px}.tile{gap:6px;padding-block:12px}.chips{--g:6px}#reset{gap:6px}.chip{gap:5px;min-height:44px;padding:3px 7px}#reset button,.fields input,.fields select{min-height:44px;padding-block:6px}#tagOptions .rule{margin:12px 0 6px}#filterLegend{margin:10px 0 0}#choices{gap:8px}#choices button{min-height:52px;padding-block:8px}#choices button:disabled{min-height:0;padding-block:4px}.toolbar+*+#prompt{margin:10px 0}.quiz-tools{margin-top:8px;padding-top:12px;gap:4px}.rule{margin:20px 0 10px}dialog .rule{margin:18px 0 6px}.fields{gap:8px}.fields label{margin-top:4px}fieldset{gap:6px;padding:8px 12px 12px}.dialog-bar{margin-bottom:12px;padding-block:6px}form{gap:8px}}
+@media(width<=40em),(height<=31.25em){main{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}html{scroll-padding:54px 0 calc(58px + var(--dock-b))}dialog{--top:6px}#home{padding-top:0}#home-controls{gap:10px;margin-top:10px}hr{display:none}#todayStart{min-height:64px;padding-block:6px}.tile{gap:4px;padding-block:10px}.tile .icon,#todayStart .icon{width:28px;height:28px}#filterToggle{min-height:48px}.chips{--g:6px}#reset{gap:6px}.chip{gap:5px;min-height:44px;padding:3px 7px}#reset button,.fields input,.fields select{min-height:44px;padding-block:6px}#tagOptions .rule{margin:12px 0 6px}#filterLegend{margin:10px 0 0}.toolbar{padding:0}#prompt,.toolbar+*+#prompt{margin:8px 0;font-size:1.25rem;line-height:1.3}.picture{margin-bottom:8px}.picture img{max-height:min(220px,23svh)}#choices{gap:6px}#choices button{min-height:44px;padding-block:6px}#quiz:has(#feedback:not([hidden])) :is(#picture img,#choices .choice-picture){max-height:88px}#choices button:disabled{gap:10px;min-height:0;padding-block:3px}#choices button:disabled .number{width:24px;height:24px}#feedback{margin-top:8px;padding:2px 12px;font-size:.9375rem}#feedback :is(p,.note,.quote,.picture){margin-block:6px}#feedback .line p{margin-block:3px}#feedback .line:first-child{display:block;margin-block:4px}#feedback .line:first-child p{display:inline;margin-right:10px}#feedback .refs{margin-block:0}.line{gap:0 14px}.past{gap:0 5px}#answerActions{margin-top:4px;padding-top:4px}#answerActions button{min-height:44px;padding-block:6px}.quiz-tools{margin-top:0;padding-top:4px;gap:4px;border:0}.quiz-tools button{min-height:44px;padding:4px 0;gap:0;font-size:.75rem}.quiz-tools .icon{width:20px;height:20px}#tag{margin-top:6px}.rule{margin:20px 0 10px}dialog .rule{margin:18px 0 6px}.fields{gap:6px}.fields label{margin-top:2px}form details[open]{padding-bottom:4px}dialog{padding-bottom:12px}.actions{gap:8px;margin-top:8px}fieldset{gap:6px;padding:8px 12px 12px}.dialog-bar{margin-bottom:12px;padding-block:6px}form{gap:8px}}
+@media(21.25em<width<=40em){.pointer input:has(~.done):nth-child(2){grid-column:1}.pointer .done{grid-area:2/2}.done .icon{display:none}}
 @media(width<=21.25em){.deck>div{display:grid;grid-template-columns:repeat(3,1fr)}.deck>div>.square{width:auto}.dialog-bar,.deck>div{gap:4px}#editor h2{font-size:.8125rem;overflow-wrap:normal}.toolbar{gap:4px;font-size:.875rem}.toolbar .square{flex:none}progress{min-width:0}#stats,.tiles{gap:6px}.stat .icon{display:none}.tile{font-size:.875rem}.tile small{font-size:.75rem}.tools{gap:4px}.tools button,.chip,.chip small{font-size:.75rem}.chip{padding-inline:4px}.fields .wide{grid-template-columns:minmax(0,1fr) 156px}.five{--n:2}}
 @media(height>31.25em) and (height<=50em) and (width>40em){#home{padding-top:0}#home-controls{gap:14px;margin-top:14px}}
 @media(width<=47em){.bar-tools>:not([id$=Pager],.top),.find>*{order:1}.bar-tools:has([type=search])::before{content:'';order:1;flex:0 0 100%;margin-bottom:-8px}.tabs{flex:1 0 calc(100% - 56px)}}@media(width<=24.5em){#studyDialog h2{font-size:0}}
-@media(height<=31.25em) and (orientation:landscape){hr{display:none}.tile .icon,#todayStart .icon{width:28px;height:28px}#todayStart{min-height:60px}.tile{gap:4px;padding-block:8px}.picture img{max-height:34vh}#prompt{font-size:1.25rem;margin:8px 0}.picture{margin-bottom:10px}}
+@media(height<=31.25em) and (orientation:landscape){#todayStart{min-height:60px}.tile{padding-block:8px}.picture img{max-height:34vh}#prompt{font-size:1.25rem;margin:8px 0}.picture{margin-bottom:10px}}
 @media(height<=31.25em) and (width>35em){#choices{grid-template-columns:1fr 1fr}#feedback{display:flow-root}#feedback>.picture{float:right;width:50%;margin:0 0 10px 16px}#home-controls{grid-template-columns:7fr 4fr}.tools button{justify-content:center}#home-controls>:not(#stats,.tools){grid-column:1/-1}}
 @media(width<=16em){.tabs{flex-wrap:wrap}#historyDialog h2{display:block}#historyPager{order:1}.item{flex-direction:column;align-items:start}#editor h2{font-size:.75rem}.tiles{grid-template-columns:1fr}.chips{--n:1}.fields label,.fields .wide{grid-template-columns:1fr}.toolbar{flex-wrap:wrap}}
 @media(width>=137.5em){main,dialog,body>#notice{zoom:1.25}dialog #tour{zoom:.8}dialog{--tall:calc(80dvh - 10px - var(--top) - var(--dock-b)/1.25)}}
@@ -445,12 +446,8 @@ function textOnce(make) {
   }
 }
 // Browsers keep only 5 MB for a page, so questions are stored compressed.
-function pack(text) {
-  const bytes = Packer.deflateSync(new TextEncoder().encode(text)), parts = []
-  for (let i = 0; i < bytes.length; i += 32768) parts.push(String.fromCharCode(...bytes.subarray(i,i+32768)))
-  return btoa(parts.join(''))
-}
-const unpack = text => new TextDecoder().decode(Packer.inflateSync(Uint8Array.from(atob(text),c => c.charCodeAt())))
+const pack = text => toBase64(Packer.deflateSync(new TextEncoder().encode(text)))
+const unpack = text => new TextDecoder().decode(Packer.inflateSync(fromBase64(text)))
 const questionsInFile = textOnce(questions => JSON.stringify(packPictures({questions}),null,2)), storedQuestions = questions => JSON.stringify({packed:pack(JSON.stringify(packPictures({questions})))}), questionsInStorage = textOnce(storedQuestions)
 function deckText(deck,title,questionsText=questions => JSON.stringify(packPictures({questions}),null,2).slice(1)) {
   const {questions,...rest} = deck
@@ -1053,17 +1050,19 @@ async function keepSource(bytes,id) {
 }
 let copiesOf = ''
 const filesNow = () => JSON.stringify(data.metadata.manual?.files)
-async function openCopies() {
+let copiesRead = Promise.resolve() // One at a time.
+const openCopies = () => copiesRead = copiesRead.then(readCopies)
+async function readCopies() {
   copiesOf = filesNow()
   const own = sourcesOf(data)
-  for (const [link,{id}] of copies) if (id && !own.some(([address,source]) => address === link && source.id === id)) copies.delete(link)
+  for (const [link,{id,url}] of copies) if (id && !own.some(([address,source]) => address === link && source.id === id)) { copies.delete(link); URL.revokeObjectURL(url) }
   for (const [link,{id}] of own) {
     const blob = copies.get(link)?.id !== id && await readSource(id)
     if (blob) copies.set(link,{id,url:URL.createObjectURL(blob)})
   }
   // `practice.py --web` serves the manual's local copy under the same file name as the online one.
   const {url} = data.metadata.manual || {}
-  if (url && !copies.has(url) && /^http/.test(location.protocol)) try {
+  if (url && !copies.has(url) && location.protocol === 'http:') try {
     const copy = new URL(new URL(url).pathname.split('/').pop(),location.href).href, reply = await fetch(copy,{method:'HEAD'})
     if (reply.ok && /pdf/.test(reply.headers.get('content-type'))) copies.set(url,{url:copy})
   } catch {}
@@ -1077,17 +1076,17 @@ async function dropSources() {
   for (const key of kept) if (key.startsWith('source ') && !used.has(key) && Date.now()-(await onDisk(store => store.get(key))).at > 864e5) await onDisk(store => store.delete(key),'readwrite')
 }
 // In a file they are gzipped text, by ID.
-async function sourceTexts(deck) {
+async function sourceTexts(deck,missing) {
   const texts = []
-  for (const id of new Set(sourcesOf(deck).map(([,{id}]) => id))) {
+  for (const {id,name} of new Map(sourcesOf(deck).map(([,source]) => [source.id,source])).values()) {
     const blob = await readSource(id)
     const zipped = blob && await through(blob,new CompressionStream('gzip')).blob()
-    if (blob) texts.push(`"${id}":"${await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = () => reject(reader.error); reader.readAsDataURL(zipped) })}"`)
+    if (blob) texts.push(`"${id}":"${await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = () => reject(reader.error); reader.readAsDataURL(zipped) })}"`); else missing.push(name)
   }
   return texts.join(',')
 }
 async function unzipSource(text) {
-  const bytes = Uint8Array.from(atob(text),c => c.charCodeAt()), parts = []
+  const bytes = fromBase64(text), parts = []
   if (bytes[0] !== 0x1f) return bytes // Not gzipped.
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   for (let size = 0, part; (part = await reader.read()).value;) {
@@ -1173,7 +1172,7 @@ document.addEventListener('click',e => {
   if (link && missesCopy(link.getAttribute('href').split('#')[0])) {
     e.preventDefault()
     // The web version opens only if you ask for it.
-    return void openCopies().then(() => link.href.startsWith('blob:') ? link.click() : notice((pdfStatus() || 'This deck’s PDF isn’t on this device. Load the deck file that has it, or turn on sync.')+' ',false,Object.assign(document.createElement('button'),{textContent:'Open the web version',onclick:() => open(link.href,'_blank','noopener')})))
+    return void openCopies().then(() => link.href.startsWith('blob:') ? link.click() : notice((pdfStatus() || 'This PDF isn’t on this device. Load the deck file that has it, or turn on sync.')+' ',false,Object.assign(document.createElement('button'),{textContent:'Open the web version',onclick:() => open(link.href,'_blank','noopener')})))
   }
   if (!link?.dataset.manual || !framesPDF || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
   e.preventDefault(); openManual(link)
@@ -1342,7 +1341,9 @@ function onDisk(act,mode='readonly') {
     request.onupgradeneeded = () => request.result.createObjectStore('file')
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
-      const db = request.result, tx = db.transaction('file',mode), result = act(tx.objectStore('file'))
+      const db = request.result, tx = db.transaction('file',mode)
+      let result
+      try { result = act(tx.objectStore('file')) } catch (error) { db.close(); return reject(error) }
       tx.oncomplete = () => { db.close(); resolve(result.result) }
       tx.onabort = tx.onerror = () => { db.close(); reject(tx.error || Error('This browser can’t keep files.')) }
     }
@@ -1775,7 +1776,7 @@ const storedLink = typed => { const path = typed.trim().replace(/^["']|["']$/g,'
 const manualLink = () => { const manual = data.metadata.manual; return manual && (localManual.test(manual.local) ? manual.local : manual.url) }
 const isPDF = url => /\.pdf($|[?#])/i.test(url), splitPage = url => { const [,link,page] = /^(.*\.pdf(?:\?[^#]*)?)#page=(\d+)$/i.exec(url) || [,url,'']; return {link,page} }
 // The PDF in the deck for a link. The manual's copy on this computer and its web address share one.
-const sourceKey = link => { const {local,url} = data.metadata.manual || {}; return url && link === local ? url : link }, sourceOf = link => data.metadata.manual?.files?.[sourceKey(link)]
+const sourceKey = link => { const {local,url} = data.metadata.manual || {}; return url && link === local ? url : link }, sourceOf = link => { const source = data.metadata.manual?.files?.[sourceKey(link)]; return validSource(source) ? source : undefined }
 function addPointer({page,url,text}={},focus=false) {
   const place = url ? splitPage(url) : {link:page === undefined ? '' : manualLink(),page}
   $('editPointers').insertAdjacentHTML('beforeend',`<div class="pointer"><input list="knownLinks" aria-label="Link" placeholder="https://… or C:\\…" value="${escapeHTML(readableLink(place.link))}"><input inputmode="decimal" aria-label="Page" placeholder="Page" value="${escapeHTML(place.page)}"><textarea rows="1" aria-label="Words to highlight" placeholder="Words to highlight">${escapeHTML(text)}</textarea>${squareButton('eye','Show in the sidebar','onclick="showPointer(this.parentElement)"')}${squareButton('close','Remove source','onclick="this.parentElement.remove()"')}<p class="muted"></p></div>`)
@@ -1785,7 +1786,7 @@ function addPointer({page,url,text}={},focus=false) {
 // Under each source: whether its PDF is in the deck, or a button to put it there.
 function showEmbedding(row) {
   const link = storedLink(row.firstElementChild.value), source = link && sourceOf(link)
-  row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet.' : `${icon('check')} Embedded. Opens without internet.` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
+  row.lastElementChild.className = `muted${source && !missesCopy(link) ? ' done' : ''}`; row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet.' : `${icon('check')} Embedded` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
 }
 $('editPointers').addEventListener('input',e => { if (e.target.matches('[list]')) showEmbedding(e.target.parentElement) })
 const embedInRow = row => embedPDF(storedLink(row.firstElementChild.value),link => {
@@ -2327,15 +2328,16 @@ function saveAs(name,text) {
 }
 async function download() {
   save()
-  const skipped = [], resets = unsaved?.resetHelps, sources = {}
-  for (const id of usedDecks(readDecks().decks)) if (readable(id)) sources[id] = await sourceTexts(readable(id))
+  const skipped = [], missing = [], resets = unsaved?.resetHelps, sources = {}
+  for (const id of usedDecks(readDecks().decks)) if (readable(id)) sources[id] = await sourceTexts(readable(id),missing)
   saveAs('db.json',everythingText(skipped,sources)); unsaved = null
-  notice(`Saved everything to db.json.${skipped.length ? ` Left out, because it can’t be read: ${skipped.join(', ')}.` : ''}${resets ? ' Now [Reset app], then load it again.' : ''}`,!!skipped.length)
+  notice(`Saved everything to db.json.${skipped.length ? ` Left out, because it can’t be read: ${skipped.join(', ')}.` : ''}${without(missing)}${resets ? ' Now [Reset app], then load it again.' : ''}`,skipped.length+missing.length > 0)
 }
+const without = missing => missing.length ? ` Without ${unique(missing).join(', ')}, which isn’t on this device yet.` : ''
 async function exportDeck() {
   save()
-  const name = (deckTitle().replace(/[^\p{L}\p{N} ._-]/gu,'').trim() || 'deck')+'.json'
-  saveAs(name,withSources(deckText(data,deckTitle(),questionsInFile),await sourceTexts(data))+'\n'); notice(`Saved ${name}.`)
+  const missing = [], name = (deckTitle().replace(/[^\p{L}\p{N} ._-]/gu,'').trim() || 'deck')+'.json'
+  saveAs(name,withSources(deckText(data,deckTitle(),questionsInFile),await sourceTexts(data,missing))+'\n'); notice(`Saved ${name}.${without(missing)}`,missing.length > 0)
 }
 document.addEventListener('keydown',e => {
   if (syncBusy || $('editor').open || e.repeat || !shortcut(e)) return
@@ -2486,7 +2488,7 @@ function updateDecks() {
   const {decks} = readDecks(), ids = Object.keys(decks).filter(id => !decks[id].deleted)
   $('deckSelect').innerHTML = ids.map(id => `<option value="${id}">${escapeHTML(deckTitle(id,decks))}</option>`).join(''); $('deckSelect').value = deckId
   document.title = $('pageTitle').textContent = deckTitle()
-  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-act="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-act="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-act="link" aria-label="Links and PDFs" title="Embed PDFs in the deck, or replace links">${icon('link')}<span>Links, PDFs</span></button><button data-act="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${squareButton('edit','Rename','data-act="rename"')}${squareButton('reset','Delete','data-act="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-act="restore" title="Restore the original deck">Bring back</button></div>` : '')
+  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-act="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-act="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-act="link" aria-label="Links, PDFs" title="Embed PDFs in the deck, or replace links">${icon('link')}<span>Links, PDFs</span></button><button data-act="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${squareButton('edit','Rename','data-act="rename"')}${squareButton('reset','Delete','data-act="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-act="restore" title="Restore the original deck">Bring back</button></div>` : '')
 }
 function openDecks() { updateDecks(); openDialog('deckDialog'); seen() }
 // A linked file may just be being read. That takes a moment.
@@ -3280,14 +3282,15 @@ async function meet(id,call) {
   if (theirs) await peer.setRemoteDescription({type:'answer',sdp:theirs}); else link.drop()
 }
 // Get the open deck's missing PDFs from any device that has them, in small pieces. They come directly where devices are linked. Where a network blocks that, they go through the relay, encrypted like all else, in messages that it passes on and doesn't keep.
-const pdfKind = 20078, pieceSize = 29000, piecesAtOnce = 8
-let wanted = null, giving = {}
+const pdfKind = 20078, pieceSize = 29000, piecesAtOnce = 8, gotParts = new Map(), refused = new Map() // What came so far, and what this device can't keep, by ID.
+let wanted = null, unheard = 0, giving = {}
 const pieceCount = size => Math.ceil(size/pieceSize)
-function askSource() {
-  const found = syncOn() && sourcesOf(data).find(([link]) => missesCopy(link)), id = found && found[1].id
-  if (wanted && wanted.id === id && wanted.from) return
-  clearTimeout(wanted?.timer)
-  wanted = found ? {parts:new Map(),...(wanted?.id === id && wanted),...found[1],from:'',missed:0,direct:true} : null
+function askSource(next=false) {
+  const missing = syncOn() ? sourcesOf(data).filter(([link,{id}]) => missesCopy(link) && !refused.has(id)).map(([,source]) => source) : [], at = missing.findIndex(({id}) => id === wanted?.id)
+  if (at >= 0 && wanted.from && !next) return
+  clearTimeout(wanted?.timer); if (!next) unheard = 0
+  const source = missing[next ? (at+1)%missing.length : Math.max(at,0)]
+  wanted = source ? {...source,parts:gotParts.get(source.id) || gotParts.set(source.id,new Map()).get(source.id),from:'',direct:true} : null
   askPieces()
 }
 function askPieces() {
@@ -3296,14 +3299,14 @@ function askPieces() {
   for (let n = 0; n < pieceCount(now.size) && pieces.length < piecesAtOnce; n++) if (!now.parts.has(n)) pieces.push(n)
   now.asked = new Set(pieces); passPDF({to:now.from,need:now.id,pieces},now.direct); awaitPieces(); syncShow()
 }
-// Without an answer it tries the other way, and then any other device.
+// Direct links get a moment to open. Without an answer it tries the other way, then any other device and the next PDF, ever more slowly.
 function awaitPieces() {
   const now = wanted
-  clearTimeout(now.timer); now.timer = setTimeout(() => { if (now !== wanted) return; now.direct = !now.direct; if (++now.missed > 1) now.from = ''; askPieces() },Math.min(60000,5000*2**Math.max(0,now.missed-2)))
+  clearTimeout(now.timer); now.timer = setTimeout(() => { if (now === wanted) if (++unheard%2) { now.direct = !now.direct; askPieces() } else askSource(true) },Math.min(60000,5000*2**Math.max(0,unheard-2)))
 }
 async function passPDF(message,direct) {
-  const value = {pdf:{from:memory.device,...message}}, open = [...links].filter(([id,{channel}]) => channel?.readyState === 'open' && (!message.to || id === message.to))
-  if (direct && open.length) for (const [,{channel}] of open) say(channel,JSON.stringify(value))
+  const value = {pdf:{from:memory.device,...message}}
+  if (direct) { for (const [id,{channel}] of links) if (channel?.readyState === 'open' && (!message.to || id === message.to)) say(channel,JSON.stringify(value)) }
   else if (syncOn() && line) { const owner = keyOwner(syncSecret); await line.send(await sealEvent(owner,owner.label('pdf'),value,nextStamp(),[],pdfKind)).catch(() => {}) }
 }
 async function hearPDF({from,to,need,pieces,id,n,part},direct) {
@@ -3314,21 +3317,21 @@ async function hearPDF({from,to,need,pieces,id,n,part},direct) {
     if (!blob) return void (giving = {})
     for (const n of pieces.slice(0,piecesAtOnce)) if (whole(n,0,pieceCount(blob.size)-1)) {
       const bytes = new Uint8Array(await blob.slice(n*pieceSize,(n+1)*pieceSize).arrayBuffer())
-      void passPDF({to:from,id:need,n,part:btoa(Array.from(bytes,b => String.fromCharCode(b)).join(''))},direct)
+      void passPDF({to:from,id:need,n,part:toBase64(bytes)},direct)
     }
   } else if (wanted?.id === id && whole(n,0,pieceCount(wanted.size)-1) && string(part) && part.length < 40000) {
     const now = wanted
-    now.parts.set(n,Uint8Array.from(atob(part),c => c.charCodeAt())); now.asked.delete(n)
+    now.parts.set(n,fromBase64(part)); now.asked.delete(n)
     if (!now.from) { now.from = from; now.direct = direct }
-    now.missed = 0
+    unheard = 0
     if (now.asked.size) return awaitPieces()
     if (now.parts.size < pieceCount(now.size)) return askPieces()
     clearTimeout(now.timer)
-    try { await keepSource(await new Blob([...now.parts].sort(([a],[b]) => a-b).map(([,bytes]) => bytes)).arrayBuffer(),now.id) } catch { now.parts.clear(); now.from = ''; return awaitPieces() }
-    wanted = null; await openCopies(); syncShow(); notice('This deck’s PDF has arrived.')
+    try { await keepSource(await new Blob([...now.parts].sort(([a],[b]) => a-b).map(([,bytes]) => bytes)).arrayBuffer(),now.id); notice(`${now.name} has arrived.`) } catch (error) { refused.set(now.id,`${now.name} can’t be kept here: ${storageProblems[error?.name] || why(error)}`); notice(refused.get(now.id),true) }
+    gotParts.delete(now.id); await openCopies(); syncShow()
   }
 }
-const pdfStatus = () => !wanted ? '' : wanted.parts.size ? `Getting this deck’s PDF from another device: ${Math.floor(100*wanted.parts.size/pieceCount(wanted.size))}%.` : 'This deck’s PDF isn’t on this device yet. Keep the app open on a device that has it.'
+const pdfStatus = () => !wanted ? [...refused.values()].join(' ') : wanted.parts.size ? `Getting ${wanted.name} from another device: ${Math.floor(100*wanted.parts.size/pieceCount(wanted.size))}%.` : `${wanted.name} isn’t on this device yet. Keep the app open on a device that has it.`
 // Long messages go in pieces.
 function say(channel,text) { for (let i = 0; i < text.length; i += 15000) try { channel.send((i+15000 < text.length ? '+' : '.')+text.slice(i,i+15000)) } catch { break } }
 // Tell linked devices what changed since they were last told. A whole new deck goes by the relay.
@@ -3594,12 +3597,18 @@ document.addEventListener('visibilitychange',() => { tick(); if (state === 'quiz
 <script>
 const $ = id => document.getElementById(id)
 const through = (data,stream) => new Response(new Blob([data]).stream().pipeThrough(stream))
-const compress = async text => btoa(Array.from(new Uint8Array(await through(text,new CompressionStream('gzip')).arrayBuffer()),b => String.fromCharCode(b)).join(''))
-function decompress(text,format='gzip') {
+function toBase64(bytes) {
+  const parts = []
+  for (let i = 0; i < bytes.length; i += 32768) parts.push(String.fromCharCode(...bytes.subarray(i,i+32768)))
+  return btoa(parts.join(''))
+}
+function fromBase64(text) {
   const packed = atob(text), bytes = new Uint8Array(packed.length)
   for (let i = 0; i < packed.length; i++) bytes[i] = packed.charCodeAt(i)
-  return through(bytes,new DecompressionStream(format)).text()
+  return bytes
 }
+const compress = async text => toBase64(new Uint8Array(await through(text,new CompressionStream('gzip')).arrayBuffer()))
+const decompress = (text,format='gzip') => through(fromBase64(text),new DecompressionStream(format)).text()
 // Scripts kept as text run only when they are needed: the app once its questions are unpacked, the sync code at the first sync.
 const run = id => document.body.append(Object.assign(document.createElement('script'),{textContent:$(id).textContent}))
 const storageWorks = () => { try { localStorage.setItem('practice-test',''); localStorage.removeItem('practice-test'); return true } catch (error) { return error.name === 'QuotaExceededError' } } // Full storage still works.
@@ -3617,6 +3626,11 @@ function leaves() {
   const next = moved ? location.hash === '#moved' && !known && '#damaged' : opened && location.hash !== '#damaged' && !storageWorks() && '#moved'
   if (next) toOtherAddress(next)
   return next
+}
+// Installed from the browser's menu, the app opens in a window of its own, without address bar or tabs.
+if (isSecureContext && location.protocol !== 'file:') {
+  const start = location.origin+location.pathname
+  document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:document.title,short_name:document.title,id:start,start_url:start,scope:new URL('.',start),display:'standalone',background_color:'#ffffff',theme_color:'#ffffff',icons:[{src:document.querySelector('link[rel=icon]').href,sizes:'192x192',type:'image/png',purpose:'any'}]}))}))
 }
 // The questions travel compressed, so the page is a third of the size. The app starts once they are unpacked.
 let packed
