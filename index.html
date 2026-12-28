@@ -83,8 +83,8 @@ form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fi
 #historyDialog:has(#scoresTab[aria-selected=true]) :is(#explainAll,#historyFilter),#historyDialog:has(#answersTab[aria-selected=true]) #clearScores{display:none}#historyFilter{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#historyFilter button{min-height:44px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter .icon{display:none}}#tour{position:fixed;z-index:15;width:max-content;max-width:min(20rem,calc(100vw - 24px));padding:12px 14px;background:var(--surface);border:2px solid var(--accent);border-radius:10px;box-shadow:0 6px 24px #0004}#tour::before{content:"";position:absolute;left:var(--caret);top:-9px;width:14px;height:14px;margin-left:-7px;background:inherit;border:solid var(--accent);border-width:2px 0 0 2px;transform:rotate(45deg)}#tour.above::before{top:auto;bottom:-9px;border-width:0 2px 2px 0}#tour.loose::before{display:none}#tour p{margin:0 0 10px;font-weight:600}#tour div{display:flex;align-items:center;gap:8px}#tour span{margin-right:auto;color:var(--muted)}#tour button{min-width:44px;min-height:44px;padding:0 14px}.touring{outline:3px solid var(--gold);outline-offset:6px;border-radius:10px;scroll-margin:120px 0 240px}
 #notice{position:fixed;z-index:20;inset:max(12px,env(safe-area-inset-top)) 12px auto;max-width:30rem;margin:auto;padding:14px 18px;pointer-events:none;background:var(--ink);color:var(--page);border-radius:10px;font-weight:600;text-align:center;overflow-wrap:anywhere}#notice[data-error=true]{background:var(--bad)}#notice button{display:inline;min-height:0;padding:4px 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}#notice a{color:inherit;pointer-events:auto}
 #syncProgress{display:flex;align-items:center;gap:12px;color:var(--muted)}#syncProgress progress:not([value]){animation:pulse 1.6s ease-in-out infinite}#syncProgress progress:not([value])::-webkit-progress-bar{background:var(--accent)}#syncProgress progress:not([value])::-moz-progress-bar{width:100%}#syncNow{position:relative;overflow:hidden}#syncNow::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--done,0);height:4px;background:var(--accent)}#syncNow.busy .icon{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#syncNow.busy .icon{animation-duration:3s}}
-.item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none}
-legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-height:44px;width:44px;margin-block:-6px}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 48px 48px;gap:8px;margin-bottom:8px}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}
+.item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none;max-width:40%;text-align:right}
+legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-height:44px;width:44px;margin-block:-6px}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 48px 48px;gap:8px;margin-bottom:8px}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}.pointer p{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0;font-size:.875rem}.pointer p:empty{display:none}.pointer p button{flex:none}.pointer+.pointer{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
 .pager{display:flex;align-items:center;gap:6px}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:8px;white-space:nowrap}.pager input{width:3.5em;padding-inline:4px;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{border-top:1px solid var(--border)}.rule+.entry,.entry:first-child{border:0}.entry summary{grid-template-columns:24px 1fr 20px;font-weight:400}.entry summary>.icon{width:20px;height:20px;color:var(--muted)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:56px}.entry-more{padding:0 0 14px 32px;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:10px}.entry-more .picture img{max-height:min(50vh,320px);margin:0}.choice-row{display:flex;align-items:center;gap:10px}label.choice-row{min-height:44px}.choice-row>label{display:grid;place-content:center;width:44px;height:44px;margin:0 -10px}#choices p,.event div>p{margin:4px 0}#editChoiceRows{display:grid;row-gap:8px}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(64px,120px) 1fr 48px;align-items:start;gap:8px;margin-bottom:12px}.picture-row span{position:relative}.picture-row b{position:absolute;top:4px;left:4px;min-width:24px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:.875rem;line-height:24px;text-align:center}.picture-row img{width:100%;height:96px;object-fit:contain}.picture-row>div{display:grid;gap:8px}.button:focus-within{outline:3px solid var(--accent);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}dialog .cue.down{border-radius:0 0 16px 16px}@media(width<=40em){dialog{--top:10px}.tabs button{flex:1;padding-inline:4px;white-space:nowrap}.dialog-bar h2{padding-left:4px;font-size:1rem}.pager{gap:4px}.pager label{gap:4px}.pager input{width:3em}.pager .square{width:44px}@media(width<=24em){.bar-tools>[id$=Pager]{order:1}#historyDialog h2,#historyDialog .tabs .icon{display:none}#historyPager{order:0;margin-right:auto}.bar-tools input[type=search]{min-width:70px}}.picture-row{grid-template-columns:52px 1fr 48px}.picture-row img{height:52px}.pointer{grid-template-columns:1fr 48px 48px}.pointer input:first-child{grid-column:1/-1}.pointer textarea{grid-area:3/1/4/4}}
 .cue{position:fixed;z-index:3;height:40px;display:grid;place-items:end center;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(transparent,var(--page) 85%);color:var(--muted)}.cue.shown{opacity:1}.cue .icon{width:20px;height:20px}.cue.up{place-items:start center;background:linear-gradient(var(--page) 15%,transparent)}.cue.up .icon{transform:rotate(180deg)}
 @media(width>47em){.chips:not(:has(>:nth-child(5))){--n:4}}
@@ -233,7 +233,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
       <p id="linkUse" class="muted"></p>
       <button class="primary" data-icon="sync">Replace all</button>
       <p id="linkFile" class="muted"></p>
-      <div class="actions"><button type="button" id="embed" data-icon="plus">Embed a PDF</button><button type="button" id="unembed" class="danger" data-icon="reset">Remove PDF</button></div>
+      <div class="actions"><button type="button" id="embed" data-icon="plus">Embed this PDF</button><button type="button" id="unembed" class="danger" data-icon="reset">Remove PDF</button></div>
     </form>
   </div>
   <div id="questionPanel">
@@ -495,7 +495,7 @@ for (const panel of dialogs) {
   const editor = panel.id === 'editor', back = editor || panel.id === 'examDialog', tools = panel.querySelector('.bar-tools')
   panel.addEventListener('close',() => { for (const form of panel.querySelectorAll('form')) formStart.delete(form); if (panel.contains($('tour'))) { $('tour').hidden = true; tour(-1) } hostManual() })
   panel.addEventListener('cancel',e => { if (e.target !== panel) return; e.preventDefault(); if (back) editBack(); else shut(panel) })
-  panel.insertAdjacentHTML('afterbegin',`<div class="dialog-bar">${back ? squareButton('back','Back to decks',`${editor ? 'id="editBack" ' : ''}onclick="editBack()"`) : ''}${editor ? squareButton('reset','Delete','id="editDelete" onclick="({question:removeQuestion,tag:removeTag})[editKind()]()"','danger') : ''}<h2>${panel.ariaLabel}</h2>${['deckDialog','studyDialog'].includes(panel.id) ? squareButton('help','Show me around','onclick="tour(0)"','tour-open') : ''}${panel.id === 'deckDialog' ? squareButton('plus','New deck','onclick="newDeck()"','primary') : ''}${editor ? squareButton('plus','New','id="editNew" onclick="editItem(editKind())"','primary') : ''}${panel.querySelector('form') ? squareButton('check','Save','type="submit"','save primary') : ''}${squareButton('close','Close',`onclick="shut($('${panel.id}'))"`)}</div>`)
+  panel.insertAdjacentHTML('afterbegin',`<div class="dialog-bar">${back ? squareButton('back','Back to decks',`${editor ? 'id="editBack" ' : ''}onclick="editBack()"`) : ''}${editor ? squareButton('reset','Delete','id="editDelete" onclick="({question:removeQuestion,tag:removeTag})[editKind()]()"','danger') : ''}<h2>${panel.ariaLabel}</h2>${['deckDialog','studyDialog'].includes(panel.id) ? squareButton('help','Show me around','onclick="tour(0)"','tour-open') : ''}${panel.id === 'deckDialog' ? squareButton('plus','New deck','onclick="newDeck()"','primary') : ''}${editor ? squareButton('plus','New','id="editNew" onclick="editKind() === \'link\' ? embedPDF(\'\',link => editItem(\'link\',link)) : editItem(editKind())"','primary') : ''}${panel.querySelector('form') ? squareButton('check','Save','type="submit"','save primary') : ''}${squareButton('close','Close',`onclick="shut($('${panel.id}'))"`)}</div>`)
   if (tools) panel.querySelector('h2').after(tools)
   panel.onclick = e => {
     const r = panel.getBoundingClientRect()
@@ -1034,7 +1034,8 @@ const manualSize = {...recall(manualKey)}
 // A deck can bring a PDF for any of its links. `manual.files` says which: {link:{id,name,size}}, with an ID made from what is in it. The PDF itself is in this browser's database.
 // Saved decks hold it too. It never goes through a relay: devices that are open at the same time pass it on directly.
 const copies = new Map() // The ID and address of a copy, by link.
-const copyOf = link => framesPDF || !navigator.onLine ? copies.get(link)?.url : undefined
+const noWeb = link => link.startsWith(ownPDF) || localManual.test(link), opensCopy = link => framesPDF || !navigator.onLine || noWeb(link)
+const copyOf = link => opensCopy(link) ? copies.get(link)?.url : undefined
 const validSource = source => object(source) && /^[0-9a-f]{32}$/.test(source.id) && string(source.name) && whole(source.size,1,maxSource), maxSource = 100e6
 const sourcesOf = deck => entriesOf(deck.metadata.manual?.files).filter(([link,source]) => validLink(link) && validSource(source))
 const readSource = id => onDisk(store => store.get('source '+id)).then(found => found && new Blob([found.bytes],{type:'application/pdf'})).catch(() => {})
@@ -1049,8 +1050,8 @@ async function keepSource(bytes,id) {
 async function openCopies() {
   const own = sourcesOf(data)
   for (const [link,{id}] of copies) if (id && !own.some(([address,source]) => address === link && source.id === id)) copies.delete(link)
-  if (framesPDF || !navigator.onLine) for (const [link,{id}] of own) {
-    const blob = copies.get(link)?.id !== id && await readSource(id)
+  for (const [link,{id}] of own) {
+    const blob = opensCopy(link) && copies.get(link)?.id !== id && await readSource(id)
     if (blob) copies.set(link,{id,url:URL.createObjectURL(blob)})
   }
   // `practice.py --web` serves the manual's local copy under the same file name as the online one.
@@ -1116,12 +1117,13 @@ function pointersOf(q) {
 function pointerURL({page,url,text,ends}) {
   const manual = data.metadata.manual, [link,part = ''] = (url || (manual && manualURL(manual) || '')).split('#'), base = copyOf(link) || link, pdf = !url || /\.pdf($|\?)/i.test(link)
   const at = url ? /page=(\d+)/.exec(part)?.[1] : page+(manual?.page_offset || 0), words = text?.split(' ') || [], encode = text => encodeURIComponent(text).replace(/-/g,'%2D')
+  if (link.startsWith(ownPDF) && base === link) return '' // Not on this device yet.
   if (!text && !pdf) return url
   if (pdf && firefox) return `${base}#${at ? `page=${at}&` : ''}zoom=page-width&pagemode=none${text ? `&search=${encodeURIComponent(text)}&phrase=true` : ''}`
   return `${base}#${pdf ? `${at ? `page=${at}&` : ''}navpanes=0&view=FitH` : part}${text ? `:~:text=${(ends || (words.length > 10 ? [words.slice(0,5).join(' '),words.slice(-5).join(' ')] : [text])).map(encode).join(',')}` : ''}`
 }
 const linkHTML = (url,text,extra='') => /^(https?:\/\/|blob:)/.test(url) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
-const placeName = ({page,url}) => { const at = url && splitPage(url).page; return url ? (new URL(url).hostname.replace(/^www\./,'') || decodeURIComponent(splitPage(url).link).split('/').pop())+(at ? `, page ${at}` : '') : `page ${page}` }
+const placeName = ({page,url}) => { const at = url && splitPage(url).page; return url ? (url.startsWith(ownPDF) ? readableLink(splitPage(url).link).replace(/\.pdf$/i,'') : new URL(url).hostname.replace(/^www\./,'') || decodeURIComponent(splitPage(url).link).split('/').pop())+(at ? `, page ${at}` : '') : `page ${page}` }
 const pointerLink = (pointer,text) => linkHTML(pointerURL(pointer),text,` data-manual="${escapeHTML(placeName(pointer))}" title="Opens beside the question (6 or M)"`)
 function sizeManual(change=0) {
   const [key,name,room,side] = narrow.matches ? ['h','--manual-h',innerHeight,'height'] : ['w','--manual-w',innerWidth,'width']
@@ -1729,19 +1731,19 @@ const editors = {
     for (const [field,value] of Object.entries({Question:q?.question,Topic:q?.topic,Tags:q?.tags?.join(', '),Note:q?.note})) $('edit'+field).value = value ?? ''
     $('editQuestionId').value = id; $('questionForm').querySelector('[name=answer][value=""]').checked = q?.answer === null; $('editChoiceRows').innerHTML = ''
     for (const [i,text] of (q?.choices || ['','','','']).entries()) addChoice(false,text,i === q?.answer)
-    $('knownLinks').innerHTML = unique([manualLink(),...bank.flatMap(q => q.validation?.pointers || []).map(({url}) => url && splitPage(url).link)].filter(Boolean)).map(link => `<option value="${escapeHTML(readableLink(link))}">`).join('')
+    $('knownLinks').innerHTML = editors.link.rows().map(([,name]) => `<option value="${escapeHTML(name)}">`).join('')
     setEditPictures(q ? picturesOf(q) : []); $('editPointers').innerHTML = ''; if (q) pointersOf(q).forEach(addPointer)
   }},
   // Every link the sidebar can open, with how many questions use it. Replacing one replaces it everywhere.
   link:{rows:() => {
-    const used = new Map(manualLink() ? [[manualLink(),0]] : []), files = data.metadata.manual?.files || {}
+    const used = new Map([manualLink(),...Object.keys(data.metadata.manual?.files || {}).filter(link => link !== data.metadata.manual.url)].filter(Boolean).map(link => [link,0]))
     for (const q of bank) for (const link of new Set(pointersOf(q).map(({url}) => url ? splitPage(url).link : manualLink()))) if (link) countUp(used,link)
-    return [...used].sort((a,b) => b[1]-a[1]).map(([link,count]) => [link,readableLink(link),plural(count,'question')+(files[link] ? ', embedded' : '')])
+    return [...used].sort((a,b) => b[1]-a[1]).map(([link,count]) => [link,readableLink(link),plural(count,'question')+(sourceOf(link) ? ', embedded' : '')])
   },fill:link => {
-    const source = data.metadata.manual?.files?.[link], linked = /^https:/.test(link) && isPDF(link)
+    const source = sourceOf(link), own = noWeb(link)
     $('editLink').value = readableLink(link); $('linkUse').textContent = `Used by ${editors.link.rows().find(row => row[0] === link)?.[2].split(',')[0] || 'no questions'}. Pages and highlights stay.`
-    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. It opens instead of the link, also without internet.` : 'Embed a PDF to keep a copy in this deck. It then opens instead of the link, also without internet.'
-    $('linkFile').hidden = $('embed').hidden = !linked; $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed a PDF'
+    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. ${own ? 'It is part of this deck' : 'It opens instead of the link'}, also without internet.` : 'Pick your copy of this PDF on this device. It becomes part of the deck and opens instead of the link, also without internet.'
+    $('linkFile').hidden = $('embed').hidden = !isPDF(link); $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed this PDF'
   }},
   tag:{rows:() => tagNames().map(tag => [tag,tag,plural(bank.filter(q => questionTags(q).includes(tag)).length,'question')]),fill:tag => { $('editTagName').value = tag; $('editTagDescription').value = tagDescription(tag) }}
 }
@@ -1753,20 +1755,37 @@ for (const kind of Object.keys(editors)) {
 }
 // Every source is a link, a page if it's a PDF, and the words to highlight. A page of the deck's own manual is stored as just its number.
 // A PDF on this computer is typed as C:\folder\file.pdf and stored as a file:/// address.
-const readableLink = link => localManual.test(link) ? decodeURIComponent(link.slice(8)).replaceAll('/','\\') : link || ''
-const storedLink = typed => { const path = typed.trim().replace(/^["']|["']$/g,''); return /^[A-Za-z]:[\\/]/.test(path) ? 'file:///'+encodeURI(path.replaceAll('\\','/')).replace(/[#?]/g,encodeURIComponent) : path }
+// A PDF without a web address goes by its file name. It's stored under an address that never leads anywhere, so it's a link like any other.
+const ownPDF = 'https://embedded.invalid/', decoded = text => { try { return decodeURIComponent(text) } catch { return text } }
+const readableLink = link => localManual.test(link) ? decoded(link.slice(8)).replaceAll('/','\\') : link?.startsWith(ownPDF) ? decoded(link.slice(ownPDF.length)) : link || ''
+const storedLink = typed => { const path = typed.trim().replace(/^["']|["']$/g,''); return /^[A-Za-z]:[\\/]/.test(path) ? 'file:///'+encodeURI(path.replaceAll('\\','/')).replace(/[#?]/g,encodeURIComponent) : /^[^\\/:]+\.pdf$/i.test(path) ? ownPDF+encodeURIComponent(path) : path }
 const manualLink = () => { const manual = data.metadata.manual; return manual && (localManual.test(manual.local) ? manual.local : manual.url) }
 const isPDF = url => /\.pdf($|[?#])/i.test(url), splitPage = url => { const [,link,page] = /^(.*\.pdf(?:\?[^#]*)?)#page=(\d+)$/i.exec(url) || [,url,'']; return {link,page} }
+// The PDF in the deck for a link. The manual's copy on this computer and its web address share one.
+const sourceKey = link => { const {local,url} = data.metadata.manual || {}; return url && link === local ? url : link }, sourceOf = link => data.metadata.manual?.files?.[sourceKey(link)]
 function addPointer({page,url,text}={},focus=false) {
   const place = url ? splitPage(url) : {link:page === undefined ? '' : manualLink(),page}
-  $('editPointers').insertAdjacentHTML('beforeend',`<div class="pointer"><input list="knownLinks" aria-label="Link" placeholder="https://… or C:\\…" value="${escapeHTML(readableLink(place.link))}"><input inputmode="decimal" aria-label="Page" placeholder="Page" value="${escapeHTML(place.page)}"><textarea rows="1" aria-label="Words to highlight" placeholder="Words to highlight">${escapeHTML(text)}</textarea>${squareButton('eye','Show in the sidebar','onclick="showPointer(this.parentElement)"')}${squareButton('close','Remove source','onclick="this.parentElement.remove()"')}</div>`)
+  $('editPointers').insertAdjacentHTML('beforeend',`<div class="pointer"><input list="knownLinks" aria-label="Link" placeholder="https://… or C:\\…" value="${escapeHTML(readableLink(place.link))}"><input inputmode="decimal" aria-label="Page" placeholder="Page" value="${escapeHTML(place.page)}"><textarea rows="1" aria-label="Words to highlight" placeholder="Words to highlight">${escapeHTML(text)}</textarea>${squareButton('eye','Show in the sidebar','onclick="showPointer(this.parentElement)"')}${squareButton('close','Remove source','onclick="this.parentElement.remove()"')}<p class="muted"></p></div>`)
+  showEmbedding($('editPointers').lastElementChild)
   if (focus) $('editPointers').lastElementChild.firstElementChild.focus()
 }
+// Under each source: whether its PDF is in the deck, or a button to put it there.
+function showEmbedding(row) {
+  const link = storedLink(row.firstElementChild.value), source = link && sourceOf(link)
+  row.lastElementChild.innerHTML = source ? `${icon('check')} Embedded. Opens without internet.` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
+}
+$('editPointers').addEventListener('input',e => { if (e.target.matches('[list]')) showEmbedding(e.target.parentElement) })
+const embedInRow = row => embedPDF(storedLink(row.firstElementChild.value),link => {
+  row.firstElementChild.value = readableLink(link); $('knownLinks').append(new Option('',readableLink(link)))
+  for (const other of $('editPointers').children) showEmbedding(other)
+  row.children[1].focus()
+})
 // Read one row of the editor. An empty row counts as nothing.
 function readPointer(row) {
   const [typed,page,text] = [...row.children].map(field => field.value?.trim().replace(/\s+/g,' ')), manual = manualLink(), link = typed ? storedLink(typed) : page && manual, extra = text ? {text} : {}
   if (!typed && !page && !text) return null
   if (!link || !validLink(link)) throw Error(linkHint)
+  if (link.startsWith(ownPDF) && !sourceOf(link) && ![...$('knownLinks').options].some(({value}) => value === typed)) throw Error(`${typed} is not in this deck. Embed it first.`)
   if (!page) return {url:link,...extra}
   if (!/^\d+(\.\d+)?$/.test(page) || !isPDF(link)) throw Error('A page has to be a number, and only works for a PDF.')
   return link === manual || link === data.metadata.manual?.url ? {page:Number(page),...extra} : {url:`${link.split('#')[0]}#page=${page}`,...extra}
@@ -1776,7 +1795,7 @@ function showPointer(row) {
     const pointer = readPointer(row), holder = document.createElement('div')
     if (!pointer) return
     holder.innerHTML = pointerLink(pointer,'Show')
-    if (!holder.firstChild) throw Error('This file only opens on the computer it is on.')
+    if (!holder.firstChild) throw Error('This PDF isn’t on this device.')
     if (framesPDF) openManual(holder.firstChild); else holder.firstChild.click()
   } catch (error) { notice(error.message,true) }
 }
@@ -1798,9 +1817,9 @@ function editItem(kind,id='') {
 function editView(kind,form) {
   for (const other of Object.keys(editors)) $(other+'Tools').hidden = other !== kind || form
   $(kind+'List').hidden = form; $(kind+'Form').hidden = !form
-  const name = {question:'Question',link:'Link',tag:'Tag'}[kind], from = form ? `Back to all ${kind}s` : 'Back to decks'
-  if (!$(kind+'Panel').hidden) $('editor').querySelector('h2').textContent = $('editor').ariaLabel = !form ? name+'s' : `${editId ? 'Edit' : 'New'} ${kind}`
-  $('editBack').title = $('editBack').ariaLabel = from; $('editDelete').hidden = !form || kind === 'link' || !editId; $('editNew').hidden = form || kind === 'link'; $('editNew').title = $('editNew').ariaLabel = `New ${kind}`; updateSave($('editor'))
+  const names = {question:'Questions',link:'Links, PDFs',tag:'Tags'}[kind], from = form ? `Back to all ${kind}s` : 'Back to decks'
+  if (!$(kind+'Panel').hidden) $('editor').querySelector('h2').textContent = $('editor').ariaLabel = !form ? names : `${editId ? 'Edit' : 'New'} ${kind}`
+  $('editBack').title = $('editBack').ariaLabel = from; $('editDelete').hidden = !form || kind === 'link' || !editId; $('editNew').hidden = form; $('editNew').title = $('editNew').ariaLabel = kind === 'link' ? 'Embed a PDF' : `New ${kind}`; updateSave($('editor'))
 }
 const editKind = () => Object.keys(editors).find(kind => !$(kind+'Panel').hidden)
 function editBack() {
@@ -1854,21 +1873,29 @@ $('questionForm').onsubmit = e => {
   markEdit('questions',[editId,id]); editDone('Saved.')
 }
 const megabytes = size => `${(size/1e6).toFixed(1)} MB`
-$('embed').onclick = () => Object.assign(document.createElement('input'),{type:'file',accept:'.pdf,application/pdf',onchange:async ({target:{files:[picked]}}) => {
-  const link = editId
+// Pick a PDF and put it in the deck, for a link or under its own name.
+const embedPDF = (link,done) => Object.assign(document.createElement('input'),{type:'file',accept:'.pdf,application/pdf',onchange:async ({target:{files:[picked]}}) => {
   try {
     if (picked.size > maxSource) throw Error(`That file is too large. A deck can hold PDFs up to ${megabytes(maxSource)}.`)
-    setSource(link,{id:await keepSource(await picked.arrayBuffer()),name:picked.name.slice(0,100),size:picked.size})
-    editItem('link',link); notice(`Embedded ${picked.name}. Saved copies of this deck hold it too.`)
+    const id = await keepSource(await picked.arrayBuffer()), name = picked.name.replace(/\.pdf$/i,'').replace(/[\\/:|\s]+/g,' ').trim().slice(0,90) || 'Source'
+    for (let n = 1; !link || n > 1 && sourceOf(link) && sourceOf(link).id !== id; n++) link = storedLink(`${name}${n > 1 ? ' '+n : ''}.pdf`)
+    setSource(sourceKey(link),{id,name:name+'.pdf',size:picked.size})
+    done(link); notice(`Embedded ${picked.name}. Saved copies of this deck hold it too.`)
   } catch (error) { notice('Not embedded: '+why(error),true) }
 }}).click()
-$('unembed').onclick = () => { if (confirm('Remove the PDF from this deck on all devices? Its links then open online.')) { setSource(editId); editItem('link',editId) } }
+$('embed').onclick = () => embedPDF(editId,link => editItem('link',link))
+$('unembed').onclick = () => {
+  if (!confirm(`Remove the PDF from this deck on all devices? ${noWeb(editId) ? 'Questions that show it then have nothing to open.' : 'Its links then open online.'}`)) return
+  setSource(sourceKey(editId)); editList('link')
+}
 $('linkForm').onsubmit = e => {
   e.preventDefault()
   const old = editId, next = storedLink(editValue('Link')), uses = q => (q.validation?.pointers || []).filter(({url}) => url && splitPage(url).link === old), users = bank.filter(q => uses(q).length)
   if (!validLink(next)) return notice(linkHint,true)
+  if (next.startsWith(ownPDF) && !sourceOf(next) && !sourceOf(old)) return notice(`${readableLink(next)} is not in this deck. Embed it first.`,true)
   if (next === old) return editDone('Nothing changed.')
   if (!isPDF(next) && (old === manualLink() || users.some(q => uses(q).some(({url}) => splitPage(url).page)))) return notice('Questions point at pages of this link, so the new one has to be a PDF.',true)
+  const key = sourceKey(old), source = sourceOf(old)
   if (old === manualLink()) {
     // A copy on this computer opens where it can. Other devices keep using the online one.
     const {url,page_offset,files} = data.metadata.manual
@@ -1879,8 +1906,7 @@ $('linkForm').onsubmit = e => {
     const {page} = splitPage(pointer.url), {url,...rest} = pointer
     return page && next === manualLink() ? {page:Number(page),...rest} : {url:next+(page ? `#page=${page}` : ''),...rest}
   })}})
-  const source = data.metadata.manual?.files?.[old]
-  if (source) { setSource(old); if (isPDF(next)) setSource(next,source) }
+  if (source && sourceKey(next) !== key) { setSource(key); if (isPDF(next) && !sourceOf(next)) setSource(next,source) }
   markEdit('questions',users.map(q => q.id)); editDone('Replaced.')
 }
 function removeQuestion() {
@@ -2033,7 +2059,7 @@ const tours = {
     ['stats','Your streak and how ready you are.'],['.tools','History, options and sync.'],['reset','Clear your filters, or erase records on every device.'],['tagOptions','Tap a filter to include it, again to exclude, again to clear.']]},
   quiz:{root:'#quiz',steps:[['choices','Tap an answer, or press its number.'],['guess','Not sure? It comes back sooner.'],['skip','Leave this question.'],['.quiz-tools','Go back, or see the note, the answer, similar questions and your misses.'],['end','End the quiz here. Your answers are kept.']]},
   decks:{root:'#deckDialog',steps:[['#deckList .deck','Each deck is its own set of questions, with its own progress.'],['#deckList [data-act=open]','Switch to this deck.'],['#deckList [data-act=question]','Add, change or delete questions.'],['#deckList [data-act=tag]','Name and describe the tags you filter by.'],
-    ['#deckList [data-act=link]','Replace a sidebar link in all questions at once.'],['#deckList [data-act=exam]','Set the rules of the mock exam.'],['#deckList [data-act=rename]','Rename the deck.'],['#deckList [data-act=delete]','Delete the deck and its progress on every device.'],['#deckDialog .primary[aria-label^=New]','Start an empty deck.'],['#deckDialog .actions','Make a deck from a file, or save only this deck.']]},
+    ['#deckList [data-act=link]','Embed a PDF, such as a manual, so it opens without internet. Or replace a link in all questions at once.'],['#deckList [data-act=exam]','Set the rules of the mock exam.'],['#deckList [data-act=rename]','Rename the deck.'],['#deckList [data-act=delete]','Delete the deck and its progress on every device.'],['#deckDialog .primary[aria-label^=New]','Start an empty deck.'],['#deckDialog .actions','Make a deck from a file, or save only this deck.']]},
   sync:{root:'#studyDialog',steps:[['syncMethod','Device code: your devices keep each other up to date, no account needed. Nostr account: the same, but each device signs in. Linked file: one file with everything in it.'],['addButton','On a device you already use, press this to get a code for the next one.'],['joinCode','On the next device, type or scan that code here. That’s all.'],['accountSettings','Sign in the same way on each device. No account yet? Make one here.'],['syncMore','Several relays, or a copy of your sync key for the day you lose your devices.'],['link','Pick the file to keep everything in.'],['loadFile','Load decks, progress and settings from a file. You choose whether they add to yours or replace them.'],['saveFile','Save everything to one file, whichever way you sync.']]}
 }
 let tourStep = -1
@@ -2447,7 +2473,7 @@ function updateDecks() {
   const {decks} = readDecks(), ids = Object.keys(decks).filter(id => !decks[id].deleted)
   $('deckSelect').innerHTML = ids.map(id => `<option value="${id}">${escapeHTML(deckTitle(id,decks))}</option>`).join(''); $('deckSelect').value = deckId
   document.title = $('pageTitle').textContent = deckTitle()
-  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-act="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-act="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-act="link" aria-label="Links" title="Replace sidebar links">${icon('link')}<span>Links</span></button><button data-act="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${squareButton('edit','Rename','data-act="rename"')}${squareButton('reset','Delete','data-act="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-act="restore" title="Restore the original deck">Bring back</button></div>` : '')
+  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-act="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-act="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-act="link" aria-label="Links and PDFs" title="Embed PDFs in the deck, or replace links">${icon('link')}<span>Links, PDFs</span></button><button data-act="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${squareButton('edit','Rename','data-act="rename"')}${squareButton('reset','Delete','data-act="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-act="restore" title="Restore the original deck">Bring back</button></div>` : '')
 }
 function openDecks() { updateDecks(); openDialog('deckDialog'); seen() }
 // A linked file may just be being read. That takes a moment.
@@ -3241,8 +3267,8 @@ async function meet(id,call) {
 // Get the open deck's missing source files from a linked device, one at a time.
 let sourceWanted = null
 function askSource() {
-  if (sourceWanted || !framesPDF) return
-  for (const [address,source] of sourcesOf(data)) if (copies.get(address)?.id !== source.id) for (const link of links.values()) if (link.channel?.readyState === 'open' && !link.lacks.has(source.id)) {
+  if (sourceWanted) return
+  for (const [address,source] of sourcesOf(data)) if ((framesPDF || noWeb(address)) && copies.get(address)?.id !== source.id) for (const link of links.values()) if (link.channel?.readyState === 'open' && !link.lacks.has(source.id)) {
     sourceWanted = {...source,link,parts:[],got:0}; waitSource()
     return link.channel.send('.'+JSON.stringify({need:source.id}))
   }
