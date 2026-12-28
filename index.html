@@ -65,12 +65,12 @@ header{display:flex;align-items:center;gap:10px}header label{font-size:1.125rem;
 .event{display:grid;grid-template-columns:24px 1fr auto;gap:4px 8px;padding:14px 0;border-top:1px solid var(--border);font-size:.9375rem}.rule+.event,.event:first-child{border:0}.event div{min-width:0;overflow-wrap:anywhere}.event time{float:right;margin-left:8px;color:var(--muted);font-variant-numeric:tabular-nums}
 .deck+.deck{border-top:1px solid var(--border)}
 /* On a narrow window, the open deck has its name on one line and its editors on the next. */
-.dialog-bar h2{overflow-wrap:break-word}.topic{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:6px 12px;padding:7px 0;font-size:.9375rem;line-height:1.3}.topic .meter{grid-column:1/-1;margin:0}@media(width>40em){.topic{grid-template-columns:12em 1fr 4.5em;align-items:center}.topic .meter{grid-area:1/2}}.topic>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#readySummary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px;margin-bottom:12px}#readySummary .key{margin:0;font-weight:600}.count{text-align:right;font-variant-numeric:tabular-nums}.key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:.875rem}.key i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:5px;border:1px solid var(--border);background:var(--accent);vertical-align:-1px}.key .unseen{background:var(--soft)}
-.chart svg{display:block;width:100%;touch-action:pan-y}.chart text{font:.8125rem system-ui,sans-serif;fill:var(--muted)}.readout{min-height:24px;font-weight:600}.scores{width:100%;table-layout:fixed;overflow-wrap:break-word;border-collapse:collapse;font-size:.9375rem;font-variant-numeric:tabular-nums}.scores th,.scores td{padding:9px 6px;text-align:left;border-top:1px solid var(--border)}
+.dialog-bar h2{overflow-wrap:break-word}.topic{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:6px 12px;padding:7px 0;font-size:.9375rem;line-height:1.3}.topic .meter{grid-column:1/-1;margin:0}@media(width>40em){.topic{grid-template-columns:14em 1fr 4.5em;align-items:center}.topic .meter{grid-area:1/2}}.topic>span:first-child{overflow-wrap:anywhere}#readySummary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 16px;margin-bottom:12px}#readySummary .key{margin:0;font-weight:600}.count{text-align:right;font-variant-numeric:tabular-nums}.key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:.875rem}.key i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:5px;border:1px solid var(--border);background:var(--accent);vertical-align:-1px}.key .unseen{background:var(--soft)}
+.chart svg{display:block;width:100%;touch-action:pan-y}.chart text{font:.8125rem system-ui,sans-serif;fill:var(--muted)}.readout{min-height:24px;font-weight:600}.scores{width:100%;overflow-wrap:break-word;border-collapse:collapse;font-size:.9375rem;font-variant-numeric:tabular-nums}.scores th,.scores td{padding:9px 4px;text-align:left;border-top:1px solid var(--border)}@media(width<=40em){.scores{font-size:.8125rem}.scores th,.scores td{padding-inline:2px}}
 dialog{scroll-padding:84px 0 96px;overscroll-behavior:contain;--top:max(10px,min(6dvh - 10px,40px));--tall:calc(100dvh - 10px - var(--top) - var(--dock-b));inset:0 0 auto;margin:var(--top) auto 0;width:min(760px,calc(100% - 20px));max-width:none;max-height:var(--tall);padding:0 20px 20px;overflow:auto;color:inherit;background:var(--surface);border:1.5px solid var(--border);border-radius:16px}#editor,#historyDialog,#readyDialog{max-height:min(var(--tall),820px)}#editor,#historyDialog{height:100dvh;scrollbar-gutter:stable}dialog .rule{margin:34px 0 14px}dialog .rule:first-child{margin-top:0}dialog::backdrop{background:#000a}
 .dialog-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:2;margin:0 -20px 16px;padding:12px;background:var(--surface);border-bottom:1.5px solid var(--border)}.bar-tools,.find{display:contents}.bar-tools input[type=search]{flex:3 1 0;min-width:110px}.dialog-bar>button{flex:none}.dialog-bar h2{flex:1 1 0;min-width:min-content;margin:0;padding-left:8px;font-size:1.25rem}
-.deck{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 0}.deck>span{flex:1;min-width:5em;font-weight:600;overflow-wrap:break-word}.deck>div{display:flex;gap:6px;margin-left:auto}.deck button:not(.square){gap:6px;padding-inline:8px}@media(width<=47em){.deck>:has([data-act=question]){flex:1 0 100%}.deck>div>button{flex:1 0 auto}}@media(width<=40em){.deck>div>button{flex:1 1 0;min-width:0}.deck button:not(.square){padding:0}.deck [data-act=open]{min-width:64px}.deck button>span{display:none}}
-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fields{display:grid;gap:8px}#studyDialog:has(#studyTab[aria-selected=true]) .tour-open{display:none}:is(#nostrSettings,#accountSettings):not([hidden]),#codePanel{--qr:min(100%,15rem,32dvh);display:grid;gap:14px}#codeDialog{width:min(380px,calc(100% - 20px))}#codePanel p{text-align:center;text-wrap:balance}#codeStatus{color:var(--muted);font-size:.875rem}#codeStatus.good{color:var(--good);font-weight:600}#codeStatus.bad{color:var(--bad)}#codeStatus:not([class$=d])::before{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}@media(height<=30em) and (width>=40em){#codeDialog{width:640px}#codePanel{--qr:min(14rem,55dvh);grid-template-columns:var(--qr) minmax(0,1fr);align-items:center}#codePicture{grid-row:1/span 5}}:is(#syncForm,#codeDialog) p{margin:0}#codePicture video{display:block;width:100%;max-height:50dvh;object-fit:cover;border-radius:10px;background:#000}#codePicture svg{display:block;width:var(--qr);margin:auto;border-radius:10px}#nostrSettings .actions{margin:0}#nostrSettings p{color:var(--muted)}#syncNow.failed{color:var(--bad);border-color:var(--bad)}.joined{display:grid;grid-template-columns:1fr auto auto;gap:8px}@media(width<=40em){.joined{grid-template-columns:1fr 1fr}#joinCode{grid-column:1/-1;padding-inline:8px}}#deviceList:empty{display:none}.device{display:flex;align-items:center;gap:12px;min-height:44px}.device span{flex:1}.device .square{border:0}.device small{color:var(--muted)}.device .online{color:var(--good);font-weight:600}.online::before,#codeStatus::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%;background:currentColor}#syncMore>:not(summary){margin-bottom:14px}#syncForm .actions:not(:has(>:not([hidden]))){display:none}#codeText{padding-inline:4px;font-size:min(1.125rem,4.7vw);font-weight:700;text-align:center;field-sizing:fixed;resize:none}form details{padding:0 14px;border:1.5px solid var(--border);border-radius:10px}form details[open]{padding-bottom:14px}.fields label{margin-top:8px}form summary{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;min-height:46px}.page{display:flex;flex-direction:column}.page>:not(h3){flex:1 0 auto}.page>.center{flex:none}.fields input[type=checkbox]{justify-self:end;width:24px;height:24px;min-height:0;padding:0}.fields label{grid-template-columns:minmax(0,1fr) min(50%,7.25em);align-items:center;gap:10px}.fields .wide{grid-template-columns:minmax(0,1fr) min(60%,11em)}.fields label>small{grid-column:1/-1;font-weight:400}.fields label:has([type=checkbox]){min-height:44px;grid-template-columns:minmax(0,1fr) auto}fieldset{display:grid;gap:8px;align-content:start;min-width:0;margin:0;padding:14px 16px 18px;border:1.5px solid var(--border);border-radius:10px}legend{padding:0 6px;font-weight:700}#editDetails{display:grid;gap:inherit}@media(width<=40em){#editDetails label{grid-template-columns:7em minmax(0,1fr);align-items:center;gap:10px}}
+.deck{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 0}.deck>span{flex:1;min-width:5em;font-weight:600;overflow-wrap:break-word}.deck>div{display:flex;gap:6px;margin-left:auto}.deck button:not(.square){gap:6px;padding-inline:8px}@media(width<=47em){.deck>:has([data-act=question]){flex:1 0 100%}.deck>div>button{flex:1 0 auto}}@media(width<=40em){.deck>div>button{flex:1 1 0;min-width:0}.deck button:not(.square,[data-act=open],[data-act=restore]){padding:0}.deck [data-act=open]{min-width:64px}.deck button>span{display:none}}
+form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fields{display:grid;gap:8px}#studyDialog:has(#studyTab[aria-selected=true]) .tour-open{display:none}:is(#nostrSettings,#accountSettings):not([hidden]),#codePanel{--qr:min(100%,15rem,32dvh);display:grid;gap:14px}#codeDialog{width:min(380px,calc(100% - 20px))}#codePanel p{text-align:center;text-wrap:balance}#codeStatus{color:var(--muted);font-size:.875rem}#codeStatus.good{color:var(--good);font-weight:600}#codeStatus.bad{color:var(--bad)}#codeStatus:not([class$=d])::before{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}@media(height<=30em) and (width>=40em){#codeDialog{width:640px}#codePanel{--qr:min(14rem,55dvh);grid-template-columns:var(--qr) minmax(0,1fr);align-items:center}#codePicture{grid-row:1/span 5}}:is(#syncForm,#codeDialog) p{margin:0}#codePicture video{display:block;width:100%;max-height:50dvh;object-fit:cover;border-radius:10px;background:#000}#codePicture svg{display:block;width:var(--qr);margin:auto;border-radius:10px}#nostrSettings .actions{margin:0}#nostrSettings p{color:var(--muted)}#syncNow.failed{color:var(--bad);border-color:var(--bad)}.joined{display:grid;grid-template-columns:1fr auto auto;gap:8px}@media(width<=40em){.joined{grid-template-columns:1fr 1fr}#joinCode{grid-column:1/-1;padding-inline:8px}}#deviceList:empty{display:none}.device{display:flex;align-items:center;gap:12px;min-height:44px}.device span{flex:1}.device .square{border:0}.device small{color:var(--muted)}.device .online{color:var(--good);font-weight:600}.online::before,#codeStatus::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%;background:currentColor}#syncMore>:not(summary){margin-bottom:14px}#syncForm .actions:not(:has(>:not([hidden]))){display:none}#codeText{padding-inline:4px;font-size:min(1.125rem,4.7vw);font-weight:700;text-align:center;field-sizing:fixed;resize:none}form details{padding:0 14px;border:1.5px solid var(--border);border-radius:10px}form details[open]{padding-bottom:14px}.fields label{margin-top:8px}form summary{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;min-height:46px}.page{display:flex;flex-direction:column}.page>:not(h3){flex:1 0 auto}.page>.center{flex:none}.fields input[type=checkbox]{justify-self:end;width:24px;height:24px;min-height:0;padding:0}.fields label{grid-template-columns:minmax(0,1fr) min(50%,7.25em);align-items:center;gap:10px}.fields .wide{grid-template-columns:minmax(0,1fr) min(60%,11em)}label>small{grid-column:1/-1;font-weight:400}.fields label:has([type=checkbox]){min-height:44px;grid-template-columns:minmax(0,1fr) auto}fieldset{display:grid;gap:8px;align-content:start;min-width:0;margin:0;padding:14px 16px 18px;border:1.5px solid var(--border);border-radius:10px}legend{padding:0 6px;font-weight:700}#editDetails{display:grid;gap:inherit}@media(width<=40em){#editDetails label{grid-template-columns:7em minmax(0,1fr);align-items:center;gap:10px}}
 /* Where there is room, forms use two or three columns. */
 @media(width>40em){.fields details>div,#editChoiceRows{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.fields label:has(>small){grid-column:1/-1}#editDetails{grid-template-columns:repeat(3,1fr);column-gap:16px}}
 .tabs{display:flex;gap:4px;margin-right:auto}@media(width>47em){.dialog-bar h2:has(+.bar-tools .tabs){flex:none;margin-right:12px}}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding-inline:10px;background:none;color:var(--muted)}.tabs [aria-selected=true]{border-color:var(--accent);color:var(--accent)}.tabs .icon{width:20px;height:20px}a:not(.button){color:var(--accent)}
@@ -80,7 +80,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fi
 #manualGrip{position:absolute;z-index:1;inset:0 auto 0 -8px;width:16px;cursor:col-resize;touch-action:none}#manualGrip::after{content:"";position:absolute;left:5px;top:calc(50% - 28px);width:6px;height:56px;border-radius:5px;background:var(--border)}#manualGrip:hover::after,.resizing #manualGrip::after{background:var(--accent)}
 @media(width<=52em){.reading{--dock-b:clamp(180px,var(--manual-h,50vh),max(180px,100vh - 160px))}#manual{inset:auto 0 0;width:auto;height:var(--dock-b);border-left:0;border-top:1.5px solid var(--border)}#manualGrip{inset:-8px 0 auto;width:auto;height:16px;cursor:row-resize}#manualGrip::after{left:calc(50% - 28px);top:5px;width:56px;height:6px}}
 #dropHint{display:none;position:fixed;inset:12px;z-index:30;place-items:center;padding:20px;text-align:center;border:3px dashed var(--accent);border-radius:16px;background:var(--surface);font-size:1.375rem;font-weight:700;pointer-events:none}body.dragging #dropHint{display:grid}
-#historyDialog:has(#scoresTab[aria-selected=true]) :is(#explainAll,#historyPager){visibility:hidden}#historyDialog:has(#scoresTab[aria-selected=true]) #historyFilter{display:none}#historyFilter{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#historyFilter button{min-height:44px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter .icon{display:none}}#tour{position:fixed;z-index:15;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:12px 14px;background:var(--surface);border:2px solid var(--accent);border-radius:10px;box-shadow:0 6px 24px #0004}#tour::before{content:"";position:absolute;left:var(--caret);top:-9px;width:14px;height:14px;margin-left:-7px;background:inherit;border:solid var(--accent);border-width:2px 0 0 2px;transform:rotate(45deg)}#tour.above::before{top:auto;bottom:-9px;border-width:0 2px 2px 0}#tour.loose::before{display:none}#tour p{margin:0 0 10px;font-weight:600}#tour div{display:flex;align-items:center;gap:8px}#tour span{margin-right:auto;color:var(--muted)}#tour button{min-width:44px;min-height:44px;padding:0 14px}.touring{outline:3px solid var(--gold);outline-offset:6px;border-radius:10px;scroll-margin:120px 0 240px}
+#historyDialog:has(#scoresTab[aria-selected=true]) :is(#explainAll,#historyFilter),#historyDialog:has(#answersTab[aria-selected=true]) #clearScores{display:none}#historyFilter{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#historyFilter button{min-height:44px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter .icon{display:none}}#tour{position:fixed;z-index:15;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:12px 14px;background:var(--surface);border:2px solid var(--accent);border-radius:10px;box-shadow:0 6px 24px #0004}#tour::before{content:"";position:absolute;left:var(--caret);top:-9px;width:14px;height:14px;margin-left:-7px;background:inherit;border:solid var(--accent);border-width:2px 0 0 2px;transform:rotate(45deg)}#tour.above::before{top:auto;bottom:-9px;border-width:0 2px 2px 0}#tour.loose::before{display:none}#tour p{margin:0 0 10px;font-weight:600}#tour div{display:flex;align-items:center;gap:8px}#tour span{margin-right:auto;color:var(--muted)}#tour button{min-width:44px;min-height:44px;padding:0 14px}.touring{outline:3px solid var(--gold);outline-offset:6px;border-radius:10px;scroll-margin:120px 0 240px}
 #notice{position:fixed;z-index:20;inset:max(12px,env(safe-area-inset-top)) 12px auto;max-width:480px;margin:auto;padding:14px 18px;pointer-events:none;background:var(--ink);color:var(--page);border-radius:10px;font-weight:600;text-align:center;overflow-wrap:anywhere}#notice[data-error=true]{background:var(--bad)}#notice button{display:inline;min-height:0;padding:4px 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}#notice a{color:inherit;pointer-events:auto}
 #syncProgress{display:flex;align-items:center;gap:12px;color:var(--muted)}#syncProgress progress:not([value]){animation:pulse 1.6s ease-in-out infinite}#syncProgress progress:not([value])::-webkit-progress-bar{background:var(--accent)}#syncProgress progress:not([value])::-moz-progress-bar{width:100%}#syncNow{position:relative;overflow:hidden}#syncNow::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--done,0);height:4px;background:var(--accent)}#syncNow.busy .icon{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#syncNow.busy .icon{animation-duration:3s}}
 .item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none}
@@ -159,7 +159,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
 </dialog>
 <input id="import" type="file" accept=".json,application/json,image/*" multiple aria-label="Load files" hidden>
 <dialog id="historyDialog" aria-label="History">
-  <div class="bar-tools"><div class="tabs" role="tablist"><button id="answersTab" role="tab" aria-controls="historyBody" onclick="showTab(this)" data-icon="list">Answers</button><button id="scoresTab" role="tab" aria-controls="scoresBody" onclick="showScores()" data-icon="exam">Mock exams</button></div><button id="explainAll" aria-pressed="false" aria-label="Explain all answers" title="Explain all answers" onclick="explainAll(!historyNotes)" class="square" data-icon="note"></button><div id="historyPager"></div></div>
+  <div class="bar-tools"><div class="tabs" role="tablist"><button id="answersTab" role="tab" aria-controls="historyBody" onclick="openHistory()" data-icon="list">Answers</button><button id="scoresTab" role="tab" aria-controls="scoresBody" onclick="showScores()" data-icon="exam">Mock exams</button></div><button id="explainAll" aria-pressed="false" aria-label="Explain all answers" title="Explain all answers" onclick="explainAll(!historyNotes)" class="square" data-icon="note"></button><button id="clearScores" onclick="clearScores()" class="square danger" aria-label="Clear scores" title="Erase scores on every device" data-icon="reset"></button><div id="historyPager"></div></div>
   <div id="historyFilter" role="group" aria-label="Show only"><button aria-pressed="false" title="Show only wrong answers" onclick="filterHistory(this,'wrong')" data-icon="close"><span>Wrong</span></button><button aria-pressed="false" title="Show only skipped questions" onclick="filterHistory(this,'skipped')" data-icon="skip"><span>Skipped</span></button></div>
   <div id="historyBody"></div>
   <div id="scoresBody"><div id="scoresChart"></div><div id="scoresTable"></div></div>
@@ -393,6 +393,7 @@ const same = (a,b) => JSON.stringify(a) === JSON.stringify(b)
 const nonempty = v => string(v) && v.trim(), timestamp = v => Number.isSafeInteger(v) && v >= 0
 const array = (v,test) => v === undefined || Array.isArray(v) && v.every(test)
 // Small things this browser remembers. Private windows can refuse storage, so reading and writing never fail.
+const pause = ms => new Promise(resolve => setTimeout(resolve,ms))
 const recall = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
 // Some browser errors, such as Firefox's storage ones, have a name but no message.
 const why = error => error?.message || error?.name || 'unknown error'
@@ -862,11 +863,11 @@ function updateReady(pool) {
   $('mockText').textContent = plural(size,study.mock.tailor ? 'tailored question' : 'question'); $('mockStart').disabled = !size
 }
 // Long lists come in pages with as many rows as the window has room for, judged by the first ones. The bar has Previous and Next, and you can type a page number to jump to it.
-const pages = {}, goToPage = (name,page) => name === 'history' ? openHistory(page) : name === 'ready' ? openReady(page) : editList(name,page)
+const pages = {}, goToPage = (name,page) => name === 'history' ? openHistory(page) : name === 'scores' ? showScores(page) : name === 'ready' ? openReady(page) : editList(name,page)
 const roomFor = box => { const panel = box.closest('dialog'); return parseFloat(getComputedStyle(panel).maxHeight)-(box.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop)-24 }
 function showPager(name,page,count) {
   const turn = (to,label,sign) => squareButton(sign,label+' page',`data-page="${to}"${to < 1 || to > count ? ' disabled' : ''}`)
-  $(name+'Pager').innerHTML = `<nav class="pager" data-pager="${name}" aria-label="Pages">${turn(page-1,'Previous','back')}<label><input type="number" inputmode="numeric" min="1" max="${count}" value="${page}" aria-label="Page" title="Type a page number"> of ${count}</label>${turn(page+1,'Next','next')}</nav>`
+  $((name === 'scores' ? 'history' : name)+'Pager').innerHTML = `<nav class="pager" data-pager="${name}" aria-label="Pages">${turn(page-1,'Previous','back')}<label><input type="number" inputmode="numeric" min="1" max="${count}" value="${page}" aria-label="Page" title="Type a page number"> of ${count}</label>${turn(page+1,'Next','next')}</nav>`
 }
 function showPage(name,rows,wanted,box,render) {
   const last = pages[name], screen = innerWidth+'x'+innerHeight, sample = rows.slice(0,20)
@@ -912,7 +913,7 @@ function openReady(page=1) {
   openDialog('readyDialog')
   $('readySummary').innerHTML = `<p class="key">${count('',ready,'ready')}${count('started',all.total-fresh-ready,'in progress')}${count('unseen',fresh,'new')}</p><small>Ready: right on ${plural(study.readyDays,'day')}, no miss since.${study.readyDays > 1 ? ` Each day counts 1/${study.readyDays}.` : ''}</small>`
   const rows = [...groupBy(pool,q => nameOf(q).toLowerCase()).values()].map(pool => ({name:nameOf(pool[0]),...readyCounts(pool)})).sort((a,b) => (b.total-b.score)-(a.total-a.score) || a.name.localeCompare(b.name))
-  showPage('ready',rows,page,$('readyBody'),rows => rows.map(row => `<div class="topic"><span title="${escapeHTML(row.name)}">${escapeHTML(row.name)}</span><span class="count">${readyNumber(row.score)}/${row.total}</span><div class="meter" aria-hidden="true">${meterHTML(row)}</div></div>`).join(''))
+  showPage('ready',rows,page,$('readyBody'),rows => rows.map(row => `<div class="topic"><span>${escapeHTML(row.name)}</span><span class="count">${readyNumber(row.score)}/${row.total}</span><div class="meter" aria-hidden="true">${meterHTML(row)}</div></div>`).join(''))
 }
 const clockText = seconds => `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`
 const validScore = e => object(e) && string(e.at) && Number.isFinite(Date.parse(e.at)) && whole(e.total,1,500) && whole(e.right,0,e.total) && whole(e.pass,1,100) && timestamp(e.seconds)
@@ -923,8 +924,8 @@ const percent = e => Math.floor(100*e.right/e.total)
 const scoreText = e => `${dateTime(e.at)}: ${e.right} of ${e.total} (${percent(e)}%), ${passed(e) ? 'passed' : 'not passed'}`
 function drawScores(box) {
   const scores = readScores(data.exams).slice(-30)
-  if (!scores.length) { box.innerHTML = '<p class="center">No mock exams yet.</p>'; return }
-  const width = Math.max(280,box.clientWidth), height = 200, left = 40, right = width-16, top = 14, bottom = height-26
+  if (!scores.length) return void (box.innerHTML = '')
+  const width = Math.max(280,box.clientWidth), height = innerHeight < 700 ? 130 : 200, left = 40, right = width-16, top = 14, bottom = height-26
   const x = i => scores.length === 1 ? (left+right)/2 : left+12+(right-left-24)*i/(scores.length-1), y = value => bottom-(bottom-top)*value/100
   const day = e => escapeHTML(new Date(e.at).toLocaleDateString([],{day:'numeric',month:'short'})), last = scores.length-1, value = e => 100*e.right/e.total
   // The pass mark can differ from exam to exam, so it's drawn as a step line.
@@ -946,11 +947,10 @@ function drawScores(box) {
     pick(scores.reduce((best,_,i) => Math.abs(x(i)-at) < Math.abs(x(best)-at) ? i : best,0))
   }
 }
-function showScores() {
-  showTab($('scoresTab'))
-  drawScores($('scoresChart'))
+function showScores(page=1) {
   const scores = readScores(data.exams).reverse()
-  $('scoresTable').innerHTML = scores.length ? `<table class="scores"><tr><th>Date</th><th>Score</th><th>Result</th><th>Time</th></tr>`+scores.map(e => `<tr><td>${escapeHTML(dateTime(e.at))}</td><td>${e.right}/${e.total} (${percent(e)}%)</td><td>${passed(e) ? 'Passed' : 'Not passed'}${e.tailored ? ', tailored' : ''}</td><td>${clockText(e.seconds)}</td></tr>`).join('')+'</table><div class="actions"><button class="danger" onclick="clearScores()" title="Erase scores on every device">Clear scores</button></div>' : ''
+  showTab($('scoresTab')); drawScores($('scoresChart')); $('clearScores').disabled = !scores.length
+  showPage('scores',scores,page,$('scoresTable'),rows => rows.length && `<table class="scores"><tr><th>Date</th><th>Score</th><th>Result</th><th>Time</th></tr>${rows.map(e => `<tr><td>${escapeHTML(dateTime(e.at))}</td><td>${e.right}/${e.total} (${percent(e)}%)</td><td>${passed(e) ? 'Passed' : 'Not passed'}${e.tailored ? ', tailored' : ''}</td><td>${clockText(e.seconds)}</td></tr>`).join('')}</table>`)
 }
 function clearScores() {
   if (!confirm('Clear scores on all devices?')) return
@@ -1158,7 +1158,7 @@ function openHistory(page=1) {
   // Each day also shows the running total: every answer up to and including that day.
   const totals = new Map(); let allRight = 0, all = 0
   for (const [day,[right,total]] of [...days].reverse()) totals.set(day,`${allRight += right}/${all += total}`)
-  if (!$('historyDialog').open) showTab($('answersTab'))
+  showTab($('answersTab'))
   openDialog('historyDialog')
   showPage('history',historyKinds.size ? rows.filter(e => historyKinds.has(e.result)) : rows,page,$('historyBody'),rows => rows.map((event,i) => {
     const day = addDays(event.at,0), head = i && day === addDays(rows[i-1].at,0) ? '' : `<h3 class="rule" title="Right answers that day, and of all answers so far">${escapeHTML(new Date(day).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}))}${days.has(day) ? `: ${days.get(day).join('/')}, total&nbsp;${totals.get(day)}` : ''}</h3>`
@@ -2367,7 +2367,7 @@ function updateDecks() {
 }
 function openDecks() { updateDecks(); openDialog('deckDialog'); seen() }
 // A linked file may just be being read. That takes a moment.
-const fileRead = async () => { while (fileBusy) await new Promise(resolve => setTimeout(resolve,50)) }
+const fileRead = async () => { while (fileBusy) await pause(50) }
 async function openDeck(id) {
   if (id === deckId) return
   await fileRead()
@@ -2593,7 +2593,7 @@ async function pairAmber(relay) {
       codeState('Waiting for Amber…')
       const remote = await Promise.race([closed,NostrSync.BunkerSigner.fromURI(key,link,{pool,skipSwitchRelays:true},stop.signal).catch(() => {})])
       if (remote) return {key:Array.from(key),bunker:{pubkey:remote.bp.pubkey,relays}}
-      if (panel.open) { codeState('Cannot reach the relay. Trying again…','bad'); await Promise.race([closed,new Promise(resolve => setTimeout(resolve,2000))]) }
+      if (panel.open) { codeState('Cannot reach the relay. Trying again…','bad'); await Promise.race([closed,pause(2000)]) }
     }
   } finally { panel.close(); pool.destroy() }
 }
@@ -2691,11 +2691,12 @@ function groupRows(rows) {
 }
 const sumOf = rows => rows?.size ? checksum([...rows].map(([key,value]) => rowSum(key,value)).join('\n')).join('.') : ''
 // A row from another version of the app may be something this one can't use. It stays on the relay as it is.
+const validEdit = (value,test) => Array.isArray(value) && (value[0] === null || validVersion(value[0])) && (value[1] === null || test(value[1]))
 const rowTests = {
   deck:(value,id) => !!cleanDecks({[id]:value})[id],
-  question:(value,id,key) => Array.isArray(value) && (value[0] === null || validVersion(value[0])) && (value[1] === null || validQuestion(mapPictures(value[1],image => String(image.src)[0] === '#' ? {...image,src:'data:image/png;,'} : image)) && value[1].id === key),
+  question:(value,id,key) => validEdit(value,q => validQuestion(mapPictures(q,image => String(image.src)[0] === '#' ? {...image,src:'data:image/png;,'} : image)) && q.id === key),
   picture:value => string(value) && validPicture({src:value}),
-  tag:value => Array.isArray(value) && (value[0] === null || validVersion(value[0])) && (value[1] === null || string(value[1])),
+  tag:value => validEdit(value,string),
   answers:value => object(value) && (value.viewed === undefined || string(value.viewed)) && Object.entries(eventTests).every(([field,test]) => array(value[field],test)),
   info:value => object(value) && validFilters(value.filters) && (value.study === undefined || object(value.study)) && (value.extras === undefined || object(value.extras)) && (value.manual === undefined || object(value.manual)),
   device:(value,id) => validAddress(id) && object(value) && string(value.name) && timestamp(value.at)
@@ -2811,7 +2812,7 @@ async function connect(urls,spare,ms) {
     try { await inTime(server.publish(event),30000,'The relay is too slow') }
     catch (error) {
       if (tries > 4 || !/rate|slow down|too (fast|many)/i.test(why(error))) throw Error(/created_at|future|timestamp/i.test(why(error)) ? 'This device’s clock is wrong' : 'The relay refused: '+why(error))
-      lanes = Math.max(4,lanes>>1); await new Promise(resolve => setTimeout(resolve,1000<<tries)); await put(server,event,tries+1)
+      lanes = Math.max(4,lanes>>1); await pause(1000<<tries); await put(server,event,tries+1)
     }
   }
   const there = () => relays.filter(server => server.connected), up = () => there().length > 0, gone = () => Error('The relay disconnected')
@@ -2850,6 +2851,7 @@ async function readEvent(owner,event) {
   return value
 }
 const nextStamp = (...others) => Math.max(Math.floor(Date.now()/1000),...others.map(at => (at || 0)+1))
+const endsIn = seconds => ['expiration',String(nextStamp()+seconds)]
 async function sealEvent(owner,label,value,created_at,tags=[]) {
   const payload = await compress(JSON.stringify({...value,at:created_at}))
   if (payload.length > 65535) throw Object.assign(Error('Something is too large to sync. Shorten its text or remove a picture.'),{large:true})
@@ -2898,8 +2900,8 @@ async function syncOnce(asked) {
   let received = false, sent = 0, full = !memory.newest || Date.now()-memory.checked > 6048e5 || memory.partly && now.all()
   if (now.spare && full && !memory.newest) throw Error('Cannot reach the relay') // The others don't have it all.
   sayDevice(216e5) // Four times a day, or when there is something to send anyway.
-  // An open connection has told of everything already.
-  if (full || asked || now !== open || !now.heard) {
+  // An open connection has told of everything already, unless it was quiet for a while. Then it may be dead, or have missed something.
+  if (full || asked || now !== open || !now.heard || Date.now()-syncedAt > 3e5) {
     let {newest,sure} = await now.get({...from,...(!full && {since:memory.newest-600})},true)
     if (!full && !newest.size && !now.spare) { full = true; ({newest,sure} = await now.get(from,true)) } // Not even the last one is there, so the relay lost things.
     // What a relay lost is sent again.
@@ -2943,7 +2945,7 @@ async function syncOnce(asked) {
         if (differs) {
           if (!count) { sayDevice(6e5); syncStep('Sending',0,due.length); syncRoom-- }
           together = new Map([...stays,...mine])
-          try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/50),(memory.seen[label]?.[1] || 0)+1),[['t',mark],...(now.spare ? [['expiration',String(Math.floor(Date.now()/1000)+604800)]] : [])]) }
+          try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/50),(memory.seen[label]?.[1] || 0)+1),[['t',mark],...(now.spare ? [endsIn(604800)] : [])]) }
           catch (error) {
             if (!error.large) throw error
             if (mine.size > 1) { memory.groups *= 2; break }
@@ -2961,7 +2963,7 @@ async function syncOnce(asked) {
   if (memory.spared && now.all() && !memory.partly) emptyBackups()
   if (!now.heard) {
     now.heard = true
-    now.listen({authors:[owner.pubkey],'#d':greetings.map(name => owner.label(name)),since:Math.floor(Date.now()/1000)-30},hearGreeting); greetedAt = 0; setTimeout(sayHello,300)
+    now.listen({authors:[owner.pubkey],'#d':greetings.map(name => owner.label(name)),since:nextStamp()-30},hearGreeting); greetedAt = 0; setTimeout(sayHello,300)
     now.listen({...from,since:Math.max(0,memory.newest-60)},event => {
       if (memory.seen[tagOf(event,'d')]?.[0] === event.id || sentIds.has(event.id)) return
       heardOf.set(event.id,event); syncSoon(Date.now()-syncedAt < 1000 ? 300 : 20,true)
@@ -3025,7 +3027,7 @@ async function inTurn(job) {
       })
     } catch (error) { if (error.name !== 'AbortError') throw error } // Another tab took over. What this one began still ends well.
     if (work) return work
-    await new Promise(resolve => setTimeout(resolve,500))
+    await pause(500)
   }
 }
 const ago = at => { const minutes = Math.round((Date.now()-at)/6e4); return minutes < 1 ? 'just now' : minutes < 60 ? plural(minutes,'minute')+' ago' : dateTime(at) }
@@ -3066,7 +3068,7 @@ function syncShow() {
   $('deviceList').innerHTML = !syncOn() ? '' : `<div class="device"><span>${escapeHTML(deviceName())}</span><small>This device</small></div>`+others.map(([id,{name,at}]) => `<div class="device"><span>${escapeHTML(name)}</span><small${online(id) ? ' class="online">Open now' : '>'+ago(at)}</small>${squareButton('close','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" onclick="removeDevice(this.dataset.id)"`)}</div>`).join('')
   $('addButton').hidden = !syncOn() && syncBy !== 'code'; $('joinRow').hidden = syncBy !== 'code' || syncOn() && !!others.length; $('keyButtons').hidden = $('syncAsk').hidden = !syncOn(); $('signIn').textContent = syncOn() ? 'Sign in again' : 'Sign in'
 }
-let hiddenAt = 0
+let hiddenAt = Date.now()
 document.addEventListener('visibilitychange',() => {
   if (document.hidden) { hiddenAt = Date.now(); if (syncDue) syncNow() }
   else if (syncOn()) {
@@ -3075,7 +3077,11 @@ document.addEventListener('visibilitychange',() => {
   }
 })
 addEventListener('online',() => { hangUp(); syncSoon(500) })
-setInterval(() => { if (!document.hidden && $('syncStatus').checkVisibility()) { sayHello(); syncShow() } },15000)
+setInterval(() => {
+  if (document.hidden) return
+  if ($('syncStatus').checkVisibility()) { sayHello(); syncShow() }
+  if (syncedAt && Date.now()-syncedAt > 3e5 && !syncError) syncNow()
+},15000)
 
 // ---- Devices open at the same time ----
 // They connect to each other directly, so a change arrives at once, also when the relay is slow or gone. The relay introduces them.
@@ -3089,7 +3095,7 @@ async function serverAnswers(address) {
     peer = new RTCPeerConnection({iceServers:outside(address)}); peer.createDataChannel('test')
     const seen = new Promise(resolve => { peer.onicecandidate = ({candidate}) => { if (candidate?.type === 'srflx') resolve(true) } })
     await peer.setLocalDescription()
-    return await Promise.race([seen,new Promise(resolve => setTimeout(resolve,1500))])
+    return await Promise.race([seen,pause(1500)])
   } catch {} finally { peer?.close() }
 }
 async function findServer() { for (const address of outsideServers) if (await serverAnswers(address)) return outside(address); return [] }
@@ -3138,7 +3144,7 @@ async function meet(id,call) {
   if (call) { peer.ondatachannel = e => use(e.channel); await peer.setRemoteDescription({type:'offer',sdp:call.offer}) } else use(peer.createDataChannel('sync'))
   peer.setConfiguration?.({iceServers:await serverNow()}) // It takes the slot above first, so no second call begins meanwhile.
   await peer.setLocalDescription()
-  await Promise.race([new Promise(resolve => { const check = () => { if (peer.iceGatheringState === 'complete') resolve() }; peer.onicegatheringstatechange = check; check() }),new Promise(resolve => setTimeout(resolve,1500))])
+  await Promise.race([new Promise(resolve => { const check = () => { if (peer.iceGatheringState === 'complete') resolve() }; peer.onicegatheringstatechange = check; check() }),pause(1500)])
   const {sdp} = peer.localDescription
   if (call) return greet({to:id,answer:call.call,sdp})
   const key = newAddress(), answer = new Promise(resolve => { calls.set(key,resolve); setTimeout(resolve,15000) })
@@ -3206,13 +3212,13 @@ const makeAccount = () => setUp(async () => {
   await signIn(); await syncNow(true)
 })
 const readCode = async (server,owner) => (await server.get({authors:[owner.pubkey],'#d':[owner.label('key')]})).newest.get(owner.label('key'))
-const putCode = async (server,owner,value,previous) => server.send(await sealEvent(owner,owner.label('key'),value,nextStamp(previous?.created_at),[['expiration',String(Math.floor(Date.now()/1000)+codeMinutes*60)]]))
+const putCode = async (server,owner,value,previous) => server.send(await sealEvent(owner,owner.label('key'),value,nextStamp(previous?.created_at),[endsIn(codeMinutes*60)]))
 async function addDevice() {
   const panel = $('codeDialog')
   await setUp(async () => {
     const code = Array.from(crypto.getRandomValues(new Uint8Array(16)),byte => codeLetters[byte&31]).join(''), owner = codeOwner(code), text = codeText(code), end = Date.now()+codeMinutes*6e4, link = /^https:/.test(location.protocol) ? location.href.split('#')[0]+'#join='+encodeURIComponent(text) : ''
     showCode({title:'Add a device',how:'On the other device, press Sync, then scan or enter this code. It works once.',code:text,qr:link || text,label:'Device code',link})
-    const closed = new Promise(resolve => panel.addEventListener('close',resolve,{once:true})), pause = ms => Promise.race([closed,new Promise(resolve => setTimeout(resolve,ms))])
+    const closed = new Promise(resolve => panel.addEventListener('close',resolve,{once:true})), rest = ms => Promise.race([closed,pause(ms)])
     let posted, used = false, taken
     const step = async () => {
       try {
@@ -3225,7 +3231,7 @@ async function addDevice() {
     const first = alone = !syncSecret
     if (first) useKey(newKey())
     try {
-      while (panel.open && !used && Date.now() < end) { await Promise.race([closed,step()]); if (!used) await pause(1000) }
+      while (panel.open && !used && Date.now() < end) { await Promise.race([closed,step()]); if (!used) await rest(1000) }
       if (!used && posted) { await step(); if (!used) await putCode(await openLine(),owner,{},taken).catch(() => {}) }
       if (!used && first) useKey('')
     } finally { alone = false }
@@ -3234,7 +3240,7 @@ async function addDevice() {
     // The first time, the other device waits until everything is there.
     const done = syncNow()
     if (first) done.then(async () => { if (!syncError) await putCode(await openLine(),owner,{ready:true},taken) }).catch(() => {})
-    await pause(1500); panel.close(); notice('Device added. Everything now syncs by itself.')
+    await rest(1500); panel.close(); notice('Device added. Everything now syncs by itself.')
   })
 }
 // A code can come as it is, with a relay after it, or in a link to this app.
@@ -3270,7 +3276,7 @@ async function scanCode() {
     for (let small = false; panel.open && !code; small = !small) {
       const text = video.videoWidth ? readQR(video,video.videoWidth,video.videoHeight,small ? 450 : 900) : ''
       if (text && [codePattern,keyPattern].some(pattern => pattern.test(codeIn(text)))) code = text
-      else { if (text) codeState('That is another kind of code.','bad'); await Promise.race([closed,new Promise(resolve => setTimeout(resolve,150))]) }
+      else { if (text) codeState('That is another kind of code.','bad'); await Promise.race([closed,pause(150)]) }
     }
     if (code) { panel.close(); enterCode(code) }
   } catch (error) { codeState(notAllowed(error) ? 'The camera isn’t allowed. Allow it in the browser, or enter the code.' : error.name === 'NotFoundError' ? 'No camera found. Enter the code instead.' : 'The camera doesn’t start: '+why(error),'bad') }
@@ -3292,7 +3298,7 @@ async function joinDevice(text=$('joinCode').value) {
         if (old) throw Error('That code is too old, or this device’s clock is wrong.')
         await putCode(server,owner,{},event)
         if (wait) for (let end = Date.now()+6e4, ready; !ready && Date.now() < end;) {
-          syncStep('Waiting for the other device'); await new Promise(resolve => setTimeout(resolve,500))
+          syncStep('Waiting for the other device'); await pause(500)
           try { const news = await readCode(await openLine(),owner); ready = news && (await readEvent(owner,news)).ready } catch {}
         }
       }
@@ -3322,7 +3328,7 @@ async function signIn(fresh) {
       key = fresh || syncSecret || newKey()
       // Two devices can sign in at the same moment. Both then use the key that stayed.
       await server.send(await sealEvent(account,accountLabel,{key},nextStamp(event?.created_at))).catch(error => { if (fresh || !/replaced|newer/i.test(error.message)) throw error })
-      if (!fresh) { await new Promise(resolve => setTimeout(resolve,1500)); key = (await read()).key || key }
+      if (!fresh) { await pause(1500); key = (await read()).key || key }
     }
     useKey(key); $('accountKey').value = '' // Not needed any more.
   } finally { signer.close() }

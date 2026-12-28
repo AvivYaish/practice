@@ -230,8 +230,6 @@ class Store(dict):
   @property
   def definitions(self): return {key: value for key, value in self.get("metadata", {}).get("tag_definitions", {}).items() if value is not None}
   @property
-  def deleted(self): return edited(self["metadata"]).keys() - {q["id"] for q in self.questions}
-  @property
   def records(self):
     metadata = self["metadata"]
     versions = metadata.get("sync_edits", {})
@@ -710,7 +708,7 @@ class Line:
       more = False
       for socket in list(self.sockets):
         try:
-          self.packet(socket, 0 if self.heard else seconds / len(self.sockets) / 4)
+          self.packet(socket, 0 if self.heard else seconds / len(self.sockets))
           more = True
         except TimeoutError: pass
         except Exception: self.drop(socket)
@@ -1237,6 +1235,7 @@ class Syncer(threading.Thread):
           self.hang_up()
           self.line, fresh = reach(state[2]["relay"], failed=tries == 1 and has_backups(state[2]["relay"])), True
         heard = not link and self.line.heard
+        fresh |= not link and clock() - self.at > 5 * MINUTE  # A connection that was quiet for so long may have missed something.
         if (heard or fresh or state != done) and HANDS.acquire(blocking=False):
           try: self.sync(link, fresh)
           finally: HANDS.release()
