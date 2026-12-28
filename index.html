@@ -37,7 +37,7 @@ header{display:flex;align-items:center;gap:10px}header label{font-size:1.125rem;
 /* Filters is one box: its heading opens and closes it. */
 #tags{border:1.5px solid var(--border);border-radius:10px}.filter-head{margin:0;line-height:1.2}#filterBody{padding:20px 16px 18px;border-top:1.5px solid var(--border)}#filterLegend{flex-wrap:wrap;justify-content:center;gap:4px 20px;margin:24px 0 -8px;font-weight:400;color:var(--muted)}#filterLegend [data-state]{font-weight:600}
 #filterToggle{position:relative;width:100%;min-height:56px;border:0;border-radius:8.5px;background:color-mix(in srgb,var(--soft) 35%,var(--page));font-size:1.25rem;font-weight:700}#filterToggle[aria-expanded=true]{border-radius:8.5px 8.5px 0 0}#filterToggle .icon{position:absolute;right:18px;transform:rotate(180deg)}#filterToggle[aria-expanded=false] .icon{transform:none}
-#tagOptions .rule{justify-content:center;color:var(--muted);font-size:.9375rem}#tagOptions .rule::before,#tagOptions .rule::after{flex:0 1 32px;border-top-width:1px}#reset{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}#reset button{min-width:0;padding-inline:4px;overflow-wrap:anywhere}.legend{display:flex;gap:16px;font-size:.875rem;font-weight:600}.legend span{display:flex;align-items:center;gap:6px}
+#tagOptions .rule{justify-content:center;color:var(--muted);font-size:.9375rem}#sourcesToggle{flex:1;justify-content:space-between;color:var(--ink);font-size:1rem}#sourcesToggle small{margin-left:6px;color:var(--muted);font-weight:400}#sourcesToggle[aria-expanded=true] .icon{transform:rotate(180deg)}#tagOptions .rule:has(button)::before,#tagOptions .rule:has(button)::after{display:none}#tagOptions .rule::before,#tagOptions .rule::after{flex:0 1 32px;border-top-width:1px}#reset{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}#reset button{min-width:0;padding-inline:4px;overflow-wrap:anywhere}.legend{display:flex;gap:16px;font-size:.875rem;font-weight:600}.legend span{display:flex;align-items:center;gap:6px}
 /* --n chips on a line, and the last line is centered. */
 .chips{--n:3;--g:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}.five{--n:5}.chip{flex:0 0 calc((100% - (var(--n) - 1)*var(--g))/var(--n) - .1px);justify-content:flex-start;gap:8px;min-width:5.5em;min-height:56px;padding:7px 12px;font-size:.875rem;font-weight:500;line-height:1.35;text-align:left}.chip>span{flex:1;min-width:0;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.chip small{color:inherit;font-weight:700;font-variant-numeric:tabular-nums}
 .chip i,.legend i{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--tone,var(--border));border-radius:5px;background:var(--tone,none);color:var(--page)}.chip i .icon,.legend i .icon{width:14px;height:14px;stroke-width:4}[data-state=include],.correct{--tone:var(--good);--tone-bg:var(--good-bg)}[data-state=exclude],.wrong{--tone:var(--bad);--tone-bg:var(--bad-bg)}.chip{background-color:var(--tone-bg,var(--surface));color:var(--tone,inherit);border-color:var(--tone,var(--border))}.legend [data-state]{color:var(--tone)}
@@ -506,15 +506,20 @@ const formText = form => JSON.stringify([[...form.querySelectorAll('input:not([t
 const changed = panel => [...panel.querySelectorAll('form')].some(form => formStart.has(form) && formText(form) !== formStart.get(form)), keepsEdits = panel => !changed(panel) || confirm('Leave without saving?')
 const shut = panel => { if (keepsEdits(panel)) panel.close() }
 // The browser's Back does what the screen's own button does: close what is on top, end the quiz, go home. For that there is one more step in the browser's history while anything but the bare home screen shows.
-let stepped = !!history.state?.open, stepsBack = false, stepTimeout
+let stepped = !!history.state?.open, stepsBack = false, reloading = false, stepTimeout
 const awayFromHome = () => state !== 'home' || tourStep >= 0 || !!openedDialog() || !$('manual').hidden
 function stepSoon() {
   clearTimeout(stepTimeout)
   stepTimeout = setTimeout(() => {
-    if (stepsBack || awayFromHome() === stepped) return
+    if (reloading || stepsBack || awayFromHome() === stepped) return
     stepped = !stepped
     if (stepped) history.pushState({open:true},''); else { stepsBack = true; history.back(); setTimeout(() => stepsBack = false,1000) }
   })
+}
+// A step back in the history would cancel a reload, so that one goes first.
+function reloadApp() {
+  reloading = true; clearTimeout(stepTimeout)
+  if (stepsBack) setTimeout(() => location.reload(),500); else location.reload()
 }
 function goBack() {
   const panel = openedDialog()
@@ -525,6 +530,7 @@ function goBack() {
   else if (state === 'results') home()
 }
 addEventListener('popstate',() => {
+  if (reloading) return location.reload()
   const back = !stepsBack && stepped && !history.state?.open
   stepsBack = false; stepped = !!history.state?.open
   if (back) goBack()
@@ -1436,7 +1442,7 @@ function setQuestion(questions,id,question) {
 }
 const contentOf = async handle => (await handle.getFile()).text()
 // One file holds everything: the first deck at the top, so it is also a deck file, then the other decks, the deck list and settings. Nostr keys stay in this browser.
-const settingKey = key => /^practice-(filters-open|manual-size|relay|tour-[a-z]+)$/.test(key), liveDecks = decks => Object.keys(decks).filter(id => !decks[id].deleted)
+const settingKey = key => /^practice-(filters-open|sources-open|manual-size|relay|tour-[a-z]+)$/.test(key), liveDecks = decks => Object.keys(decks).filter(id => !decks[id].deleted)
 const closedDecks = new Map()
 // The demo counts once you've answered or changed something in it, or when there is no other deck.
 const demoUsed = () => { const deck = readable(''); return !!deck && (answersText(deck.tracking) !== answersText(JSON.parse(demoTracking)) || Object.values(editVersions(deck)).some(rows => Object.keys(rows).length > 0)) }
@@ -1667,11 +1673,16 @@ function updateTags() {
     return `<button class="chip${seen === null ? '"' : ` seen" style="--seen:${seen}%"`} data-key="${escapeHTML(tag)}" data-state="${use}"${tag === uniqueKey ? ' title="One question from each overlapping group"' : ''}><i>${use ? icon(use === 'include' ? 'check' : 'close') : ''}</i><span title="${escapeHTML(label)}${seen === null ? '' : `: ${viewed.get(tag) || 0} of ${count} viewed (${seen}%)`}">${escapeHTML(isHistory(tag) ? shownName(label) : label)}</span><small>${count}<span class="sr">${use && `, ${use}d`}${seen === null ? '' : `, ${seen}% viewed`}</span></small></button>`
   }
   const groups = [['Progress',historyTags],['Tags',tagKeys('tag',orderTags(unique([...tagNames(),...(repeats ? ['Unique'] : [])])))],['Sources',unique(bank.flatMap(tagsOf).filter(isSource)).sort()]]
-  $('tagOptions').innerHTML = groups.filter(([,tags]) => tags.length).map(([name,tags]) => `<h3 class="rule" title="${{Progress:'How you answered questions from the sources you picked',Tags:'Labels on questions from the sources you picked',Sources:'Where questions came from'}[name]}">${name}${name === 'Sources' ? '<small class="seen-key"><i></i>viewed</small>' : ''}</h3><div class="chips${name === 'Progress' ? ' five' : ''}">${tags.map(chip).join('')}</div>`).join('')
+  // On a phone a long list of sources starts folded, and says which are picked.
+  const sources = groups[2][1], folds = compact.matches && sources.length > 6, open = !folds || recall(sourcesKey) === 1, uses = set => sources.filter(tag => set.has(tag)).length, out = uses(excludedTags)
+  const picked = uses(includedTags) ? `${uses(includedTags)} of ${sources.length}${out ? `, ${out} excluded` : ''}` : out ? `all but ${out}` : `all ${sources.length}`
+  $('tagOptions').innerHTML = groups.filter(([,tags]) => tags.length).map(([name,tags]) => `<h3 class="rule" title="${{Progress:'How you answered questions from the sources you picked',Tags:'Labels on questions from the sources you picked',Sources:'Where questions came from'}[name]}">${name === 'Sources' && folds ? `<button id="sourcesToggle" aria-expanded="${open}" aria-controls="sourceChips" onclick="foldSources(${open})"><span>Sources <small>${picked}</small></span>${icon('chevron')}</button>` : name}${name === 'Sources' && open ? '<small class="seen-key"><i></i>viewed</small>' : ''}</h3><div class="chips${name === 'Progress' ? ' five' : ''}"${name === 'Sources' ? ` id="sourceChips"${open ? '' : ' hidden'}` : ''}>${tags.map(chip).join('')}</div>`).join('')
 }
 function clearFilters() { includedTags.clear(); save() }
 // The Filters section folds away. Each browser remembers how you left it. It starts folded on a phone, and open elsewhere.
-const filtersKey = 'practice-filters-open'
+const filtersKey = 'practice-filters-open', sourcesKey = 'practice-sources-open', compact = matchMedia('(width<=40em),(height<=31.25em)')
+compact.onchange = () => updateTags()
+function foldSources(closed) { remember(sourcesKey,closed ? 0 : 1); updateTags(); $('sourcesToggle').focus({preventScroll:true}) }
 function foldFilters(closed,store=true) {
   $('filterToggle').setAttribute('aria-expanded',String(!closed)); $('filterBody').hidden = closed
   if (!store) return
@@ -2563,7 +2574,7 @@ async function openDeck(id) {
   if (id === deckId) return
   await fileRead()
   await fileQueue
-  writeDecks({...readDecks(),active:id}); location.reload()
+  writeDecks({...readDecks(),active:id}); reloadApp()
 }
 function createDeck(name,input) {
   const state = readDecks(), owner = input?.questions.length ? ownerOf(input) : '', id = owner && (!state.decks[owner] || state.decks[owner].deleted) ? owner : newAddress()
@@ -2573,7 +2584,7 @@ function createDeck(name,input) {
     leaveDemo(state)
     writeDecks({active:id,decks:{...state.decks,[id]:{name,updated:newer(state.decks[id]?.updated)}}})
   } catch (error) { forgetDeck(id); notice(why(error),true); return }
-  location.reload()
+  reloadApp()
 }
 function newDeck() { const name = deckName(prompt('Deck name:')); if (name) createDeck(name) }
 function forgetDeck(id) {
@@ -2627,7 +2638,7 @@ try {
 }
 restoreFilters(data.filters); data.filters = currentFilters(); editVersions(); refreshDemo(); study = readStudy(data.study); savedProgress = progressText(); savedMetadata = structuredClone(data.metadata)
 updateDecks(); document.querySelector('main').hidden = false; updateTags(); linkState(); setTimeout(takeOldAnswers); setTimeout(openCopies); setTimeout(() => dropSources().catch(() => {}),5000)
-foldFilters(!(recall(filtersKey) ?? !matchMedia('(width<=40em),(height<=31.25em)').matches),false)
+foldFilters(!(recall(filtersKey) ?? !compact.matches),false)
 seen(); addEventListener('resize',() => { if (tourStep >= 0) tour(tourStep) }); document.addEventListener('scroll',placeTour,{capture:true,passive:true})
 function readSyncSettings() {
   const settings = recall(syncKey) || recall(syncKey+'-'+deckId)
@@ -2662,7 +2673,7 @@ async function resetApp() {
   restart()
 }
 // Start again without saving, so nothing that was just erased comes back.
-function restart() { leaving = true; location.reload() }
+function restart() { leaving = true; reloadApp() }
 const syncMethod = () => relay ? syncBy === 'code' ? 'code' : 'nostr' : file ? 'link' : 'off'
 // The key stays, so turning sync on again carries on with the same devices.
 function clearSync() { relay = ''; clearTimeout(syncTimer); syncDue = false; unlinkAll(); hangUp(); saveSyncSettings(); syncShow() }
