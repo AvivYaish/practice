@@ -194,6 +194,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
       <div id="deviceList"></div>
       <details id="syncMore"><summary data-icon="chevron">Relay and sync key</summary>
         <label>Relays, with spaces between<small>If the usual one is down, backups stand in and are emptied afterwards. Your own relay has none.</small><input id="syncRelay" autocomplete="off" spellcheck="false" inputmode="url"></label>
+        <div class="fields"><label>Connect directly across networks<input id="syncDirect" type="checkbox"><small class="muted">Faster than through the relay. A public server then sees your IP address, but nothing you sync.</small></label></div>
         <div id="keyButtons" class="actions"><button type="button" onclick="showKey()">Show key</button><button id="newKey" class="danger" type="button" onclick="changeKey()">New key</button></div>
       </details>
     </div>
@@ -817,7 +818,7 @@ function openExam() {
 }
 function openStudy(tab='studyTab',method=syncMethod()) {
   fillStudy($('studyForm'),study)
-  $('syncMethod').value = method; $('syncRelay').value = relayAddress; $('syncMore').open = false; syncView()
+  $('syncMethod').value = method; $('syncRelay').value = relayAddress; $('syncDirect').checked = recall(directKey) ?? true; $('syncMore').open = false; syncView()
   formStart.set($('studyForm'),formText($('studyForm')))
   openGroups('studyFields'); showTab($(tab)); openDialog('studyDialog'); seen()
 }
@@ -1302,6 +1303,7 @@ $('syncRelay').onchange = e => {
   try { relay = relayAddress = relayURLs(e.target.value).join(' ') } catch (error) { return notice(why(error),true) }
   e.target.value = relayAddress; memory = {...memory,newest:0,seen:{}}; keepMemory(); saveSyncSettings(); syncNow(true)
 }
+$('syncDirect').onchange = e => { remember(directKey,e.target.checked); outsideServer = null; unlinkAll(); for (const id in missedLinks) delete missedLinks[id]; greetedAt = 0; sayHello() }
 $('joinCode').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); joinDevice() } }
 $('syncBunker').onchange = e => { if (e.target.value.trim()) connectBunker(e.target.value.trim()) }
 function linkState(busy=fileBusy) {
@@ -3076,7 +3078,26 @@ addEventListener('online',() => { hangUp(); syncSoon(500) })
 setInterval(() => { if (!document.hidden && $('syncStatus').checkVisibility()) { sayHello(); syncShow() } },15000)
 
 // ---- Devices open at the same time ----
-// On the same network they connect to each other directly, so a change arrives at once, also when the relay is slow or gone. The relay introduces them. No other server is asked for anything.
+// They connect to each other directly, so a change arrives at once, also when the relay is slow or gone. The relay introduces them.
+// On another network they also need the address they are seen at from outside, which a public (STUN) server tells. Only one that answers is asked, and remembered for ten minutes.
+const directKey = 'practice-direct', outsideServers = ['stun.cloudflare.com:3478','stun.nextcloud.com:443','global.stun.twilio.com:3478','stun.l.google.com:19302']
+let outsideServer = null
+const outside = address => [{urls:'stun:'+address}]
+async function serverAnswers(address) {
+  let peer
+  try {
+    peer = new RTCPeerConnection({iceServers:outside(address)}); peer.createDataChannel('test')
+    const seen = new Promise(resolve => { peer.onicecandidate = ({candidate}) => { if (candidate?.type === 'srflx') resolve(true) } })
+    await peer.setLocalDescription()
+    return await Promise.race([seen,new Promise(resolve => setTimeout(resolve,1500))])
+  } catch {} finally { peer?.close() }
+}
+async function findServer() { for (const address of outsideServers) if (await serverAnswers(address)) return outside(address); return [] }
+function serverNow() {
+  if (recall(directKey) === false) return []
+  if (!(outsideServer?.until > Date.now())) outsideServer = {until:Date.now()+6e5,found:findServer()}
+  return outsideServer.found
+}
 const links = new Map(), heardAt = {}, calls = new Map(), missedLinks = {}, greetings = Array.from({length:8},(_,n) => 'hello '+n) // A few names for all devices, so they don't tell how many there are.
 let told = null, tellTimer, greetedAt = 0
 const linked = id => links.get(id)?.channel?.readyState === 'open', online = id => linked(id) || Date.now()-heardAt[id] < 45000
@@ -3115,6 +3136,7 @@ async function meet(id,call) {
   }
   peer.onconnectionstatechange = () => { if (peer.connectionState === 'failed') link.drop() }
   if (call) { peer.ondatachannel = e => use(e.channel); await peer.setRemoteDescription({type:'offer',sdp:call.offer}) } else use(peer.createDataChannel('sync'))
+  peer.setConfiguration?.({iceServers:await serverNow()}) // It takes the slot above first, so no second call begins meanwhile.
   await peer.setLocalDescription()
   await Promise.race([new Promise(resolve => { const check = () => { if (peer.iceGatheringState === 'complete') resolve() }; peer.onicegatheringstatechange = check; check() }),new Promise(resolve => setTimeout(resolve,1500))])
   const {sdp} = peer.localDescription
