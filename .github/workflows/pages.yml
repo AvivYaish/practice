@@ -28,3 +28,5 @@ jobs:
           path: .
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          reporting_interval: 1000
