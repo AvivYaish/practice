@@ -19,6 +19,10 @@ from concurrent.futures import ThreadPoolExecutor
 import asyncio, base64, gzip, hashlib, hmac, html, io, json, os, platform, random, re, secrets, shutil, sys, textwrap, threading, time, webbrowser, zlib
 from pathlib import Path
 
+def source_name(source):
+  """The name of a deck's embedded PDF in this folder. The end of it says what is in the file."""
+  return re.sub(r"[^\w.-]+", "-", str(source["name"]))[:60].removesuffix(".pdf").strip("-.") + f"-{source['id'][:8]}.pdf"
+
 if __name__ == "__main__":
   from argparse import ArgumentParser
   parser = ArgumentParser(description="Practice questions in the terminal or browser.")
@@ -27,18 +31,22 @@ if __name__ == "__main__":
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
     host = "127.0.0.1:8765"
     url = f"http://{host}/index.html"
-    folder, served = Path(__file__).resolve().parent, "/manual.pdf"
-    manual = folder / "manual.pdf"
-    with suppress(Exception):  # The deck names its manual, and can name a local copy in another folder.
-      named = json.loads((folder / "db.json").read_text(encoding="utf-8-sig"))["metadata"]["manual"]
-      name = named["url"].split("?")[0].rsplit("/", 1)[-1]
-      if name.lower().endswith(".pdf"): manual, served = folder / name, "/" + name  # Never serve any other file.
-      copy = Path(unquote_to_bytes(named["local"].removeprefix("file:///")).decode())
-      if copy.suffix.lower() == ".pdf" and copy.is_file(): manual = copy
+    folder = Path(__file__).resolve().parent
+    manuals = {"/manual.pdf": folder / "manual.pdf"}
+    for deck in folder.glob("*.json"):  # Each deck names its manual, and can name a local copy in another folder.
+      with suppress(Exception):
+        named = json.loads(deck.read_text(encoding="utf-8-sig"))["metadata"]["manual"]
+        for link, source in named.get("files", {}).items():
+          if (copy := folder / source_name(source)).is_file(): manuals["/" + link.split("?")[0].rsplit("/", 1)[-1]] = copy
+        served = "/" + named["url"].split("?")[0].rsplit("/", 1)[-1]
+        if served.lower().endswith(".pdf"): manuals.setdefault(served, folder / served[1:])  # Never serve any other file.
+        else: served = "/manual.pdf"
+        copy = Path(unquote_to_bytes(named["local"].removeprefix("file:///")).decode())
+        if copy.suffix.lower() == ".pdf" and copy.is_file(): manuals[served] = copy
     class Handler(SimpleHTTPRequestHandler):
       def send_head(self):
-        """Serve the web app and its manual and nothing else, and only to pages on this address."""
-        if self.path.split("?")[0] in ("/", "/index.html", served) and self.headers.get("Host") == host: return super().send_head()
+        """Serve the web app and its manuals and nothing else, and only to pages on this address."""
+        if self.path.split("?")[0] in ("/", "/index.html", *manuals) and self.headers.get("Host") == host: return super().send_head()
         self.send_error(404)
       def do_POST(self):
         """The app's Reset button: have the browser erase what it keeps for this address, even if its storage is damaged."""
@@ -52,7 +60,7 @@ if __name__ == "__main__":
         for name, value in (("Cache-Control", "no-cache"), ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "SAMEORIGIN")): self.send_header(name, value)
         super().end_headers()
       def translate_path(self, path):
-        return str(manual) if path.split("?")[0] == served else super().translate_path(path)
+        return str(manuals.get(path.split("?")[0]) or super().translate_path(path))
     ThreadingHTTPServer.allow_reuse_address = os.name != "nt"  # Windows would let a second server take over the address.
     try:
       server = ThreadingHTTPServer(("127.0.0.1", 8765), partial(Handler, directory=str(folder)))
@@ -153,11 +161,12 @@ def write_database(path, data):
     packed = pack_pictures(data)
     written = mine = data["questions"], to_json({key: packed[key] for key in ("pictures", "questions")})
   write_file(path, to_json({key: value for key, value in data.items() if key not in ("questions", "pictures")})[:-2] + "," + mine[1][1:] + "\n")
-def write_file(path, text):
+def write_file(path, text): write_bytes(path, text.encode("utf-8").replace(b"\n", os.linesep.encode()))
+def write_bytes(path, data):
   """Replace a file in one step, so a crash never leaves half of it."""
   temporary = path.with_suffix(f".{threading.get_ident()}.tmp")
-  with temporary.open("w", encoding="utf-8") as file:
-    file.write(text)
+  with temporary.open("wb") as file:
+    file.write(data)
     file.flush()
     os.fsync(file.fileno())
   patiently(temporary.replace, path)
@@ -498,7 +507,8 @@ def join_deck(own, part):
       if content is None: rows.pop(key, None)
       else: rows[key] = content
     elif content is not None and key not in stamps and (key not in rows or rows[key] != content and not wins(rows[key], content)): rows[key] = content
-  mine, theirs = extras_of(metadata), part["info"].get("extras") or {}
+  mine, theirs = extras_of(metadata), {**(part["info"].get("extras") or {})}
+  if (metadata.get("manual") or {}).get("edited"): theirs.pop("manual", None)
   if theirs and not (mine and wins(mine, theirs)): metadata = {**{key: value for key, value in metadata.items() if key not in mine}, **theirs}
   manual = part["info"].get("manual") or {}
   if (manual.get("edited") or 0) > ((metadata.get("manual") or {}).get("edited") or 0): metadata["manual"] = manual
@@ -810,7 +820,7 @@ def sync_rows(line, owner, memory, fresh):
     received = join_events(owner, [(label_of(event), event) for event in sorted(events, key=lambda event: event["created_at"])], memory)
   settle_id()
   for attempt in range(8):
-    require(attempt < 7, "Other devices are syncing a lot. Trying again soon")
+    require(sent or attempt < 7, "Other devices are syncing a lot. Trying again soon")
     known = what_is_known()
     for label, then in list(memory["waiting"].items()):
       if then != known:
@@ -875,13 +885,14 @@ def sync_rows(line, owner, memory, fresh):
     with suppress(ValueError, OSError), closing(Line(BACKUP_RELAYS, True)) as spare: erase_key(spare, owner.secret.hex())
   return received, sent
 # ---- One file with everything: the first deck at the top, so it is also a deck file, then the other decks, the deck list and settings. ----
-def titled(path):
+def titled(path, sources=False):
   data = read_deck(path)
-  return {**pack_pictures(data), "metadata": {**data["metadata"], "title": deck_title(path)}}
-def everything(kept=None):
+  files = sources and source_texts(data["metadata"])
+  return {**pack_pictures(data), "metadata": {**data["metadata"], "title": deck_title(path)}, **({"files": files} if files else {})}
+def everything(kept=None, sources=False):
   settle_id()
   files = {path: identity for path, identity in deck_files().items() if identity} or {BANK: ""}
-  first, *rest = map(titled, sorted(files, key=lambda path: path != BANK))
+  first, *rest = (titled(path, sources) for path in sorted(files, key=lambda path: path != BANK))
   return {**{key: value for key, value in (kept or {}).items() if key == "settings"}, **first, "decks": rest, "deck_list": {identity: deck for identity, deck in known_decks().items() if identity}}
 def decks_in(raw):
   """Every deck in a file, by ID. One without an ID is known by its questions."""
@@ -889,6 +900,7 @@ def decks_in(raw):
   others, listed = raw.get("decks") if isinstance(raw.get("decks"), list) else [], raw.get("deck_list") if isinstance(raw.get("deck_list"), dict) else {}
   decks = {}
   for part in ([raw] if raw.get("questions") or not others else []) + others:
+    if isinstance(part, dict): keep_sources(part)
     data = Store({key: value for key, value in part.items() if key not in ("decks", "deck_list", "settings")} if isinstance(part, dict) else part)
     identity = data["metadata"].get("deck")
     if data["metadata"].get("demo"): continue
@@ -1762,6 +1774,30 @@ def local_manual(url):
   """Whether the manual's local copy is a PDF on a drive of this computer, and is there."""
   return isinstance(url, str) and bool(re.fullmatch(r'file:///[A-Za-z]:/[^\\"]+\.pdf', url, re.I)) and Path(unquote_to_bytes(url[8:]).decode(errors='replace')).is_file()
 
+MAX_SOURCE = 100_000_000
+def valid_source(source): return isinstance(source, dict) and bool(re.fullmatch("[0-9a-f]{32}", str(source.get("id")))) and isinstance(source.get("name"), str)
+def sources_of(metadata):
+  """The PDFs that a deck brings along, by link. They are files beside the deck, and inside a saved copy."""
+  files = (metadata.get("manual") or {}).get("files")
+  return {link: source for link, source in files.items() if valid_source(source)} if isinstance(files, dict) else {}
+def source_path(source): return files_folder() / source_name(source)
+def source_id(data): return hashlib.sha256(data).hexdigest()[:32]
+def keep_sources(raw):
+  """Take the PDFs out of a loaded deck and put them beside it."""
+  files = raw.pop("files", None)
+  for source in sources_of(raw.get("metadata") or {}).values():
+    if isinstance(files, dict) and isinstance(files.get(source["id"]), str) and not source_path(source).is_file():
+      data = base64.b64decode(files[source["id"]])
+      with suppress(zlib.error):
+        if data[:1] == b"\x1f": data = zlib.decompressobj(31).decompress(data, MAX_SOURCE)
+      require(source_id(data) == source["id"] and data.startswith(b"%PDF-"), f"{source['name']} in this file is damaged.")
+      write_bytes(source_path(source), data)
+def source_texts(metadata): return {source["id"]: base64.b64encode(gzip.compress(path.read_bytes(), mtime=0)).decode() for source in sources_of(metadata).values() if (path := source_path(source)).is_file()}
+def open_copy(manual, link):
+  """The deck's own copy of a link, if it is here."""
+  source = sources_of({"manual": manual}).get(link)
+  return source_path(source).as_uri() if source and source_path(source).is_file() else link
+
 def manual_link(manual): return manual and (manual['local'] if local_manual(manual.get('local')) else manual.get('url'))
 def places_of(q):
   """Where an answer is backed up. Highlights come with the question. Some sign questions list every page with signs, so then only the page that has this sign counts."""
@@ -1782,10 +1818,11 @@ def text_link(place):
 def manual_pages(data, q):
   """(page, link) for each place that backs up the answer: a page of the manual, or the address set in the editor."""
   manual, places = data['metadata'].get('manual'), places_of(q)
-  pages, links = [place for place in places if 'url' not in place], [(place['url'].split('/')[2] or place['url'].split('#')[0].rsplit('/', 1)[-1], place['url'] + ('' if '#' in place['url'] else '#') * bool(text_link(place)) + text_link(place)) for place in places if 'url' in place and (place['url'].startswith('https://') or local_manual(place['url'].split('#')[0]))]
+  opened = lambda url: open_copy(manual, url.split('#')[0]) + url[len(url.split('#')[0]):]
+  pages, links = [place for place in places if 'url' not in place], [(place['url'].split('/')[2] or place['url'].split('#')[0].rsplit('/', 1)[-1], opened(place['url']) + ('' if '#' in place['url'] else '#') * bool(text_link(place)) + text_link(place)) for place in places if 'url' in place and (place['url'].startswith('https://') or local_manual(place['url'].split('#')[0]))]
   if not isinstance(manual, dict) or not str(manual.get('url')).startswith('https://'): return links
   offset = manual['page_offset'] if type(manual.get('page_offset')) in (int, float) else 0
-  url = manual_link(manual)
+  url = open_copy(manual, manual_link(manual))
   return [(f"{place['page']:g}", f"{url}#page={place['page'] + offset:g}" + '&navpanes=0&view=FitH' + text_link(place)) for place in pages] + links
 
 def explanation(data, q):
@@ -2073,6 +2110,11 @@ def deck_facts(path):
     facts = None
     with suppress(json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, AttributeError):
       raw = read_json(path)
+      if raw.get('files'):
+        with suppress(ValueError, OSError), locked(path):  # A saved copy was put here as it is.
+          keep_sources(raw)
+          write_file(path, to_json(raw) + '\n')
+          version = version_of(path)
       metadata = raw['metadata']
       if isinstance(raw['questions'], list): facts = metadata['deck'] if hex32(metadata.get('deck')) else '', str(metadata.get('title') or ''), metadata.get('demo') is True
     FILES[path] = version, facts
@@ -2377,6 +2419,19 @@ def used_links(data):
   used = Counter({main: 0} if main else {})
   for q in data.questions: used.update({split_page(place['url'])[0] if place.get('url') else main for place in places_of(q)} - {None})
   return used
+def is_pdf(url): return bool(re.search(r'\.pdf($|[?#])', url, re.I))
+def set_source(data, link, path=None):
+  """Embed a PDF for a link, or remove it. Saved copies of the deck hold it too."""
+  manual = data['metadata'].get('manual') or {}
+  files = {other: source for other, source in (manual.get('files') or {}).items() if other != link}
+  if path:
+    require(path.is_file(), f'There is no file {path.name} there.')
+    content = path.read_bytes()
+    require(content.startswith(b'%PDF-'), 'That is not a PDF.')
+    require(len(content) <= MAX_SOURCE, 'That file is too large. A deck can hold PDFs up to 100.0 MB.')
+    files[link] = source = {'id': source_id(content), 'name': path.name[:100], 'size': len(content)}
+    write_bytes(source_path(source), content)
+  data.change({}, manual={**manual, 'files': files, 'edited': clock()})
 def replace_link(data, old, typed):
   """Replace a link everywhere. Pages and highlights stay."""
   new, manual = stored_link(typed), data['metadata'].get('manual')
@@ -2384,28 +2439,34 @@ def replace_link(data, old, typed):
   users, main = [q for q in data.questions if any(map(points, q['validation'].get('pointers', [])))], old == manual_link(manual)
   require(valid_link(new), 'Use a link that starts with https://, or a PDF on this computer, such as C:\\folder\\file.pdf.')
   require(new.startswith('https://') or local_manual(new), 'There is no such file on this computer.')
-  require(re.search(r'\.pdf($|[?#])', new, re.I) or not main and not any(points(place) and split_page(place['url'])[1] for q in users for place in q['validation']['pointers']), 'Questions point at pages of this link, so the new one has to be a PDF.')
+  require(is_pdf(new) or not main and not any(points(place) and split_page(place['url'])[1] for q in users for place in q['validation']['pointers']), 'Questions point at pages of this link, so the new one has to be a PDF.')
   if new == old: return
   # A copy on this computer opens where it can. Other devices keep using the online one.
-  if main: manual = {**({**manual, 'local': new} if local_manual(new) else {'url': new, **({'page_offset': manual['page_offset']} if 'page_offset' in manual else {})}), 'edited': clock()}
+  if main: manual = {**({**manual, 'local': new} if local_manual(new) else {'url': new, **{key: manual[key] for key in ('page_offset', 'files') if key in manual}}), 'edited': clock()}
+  if source := sources_of({'manual': manual}).get(old): manual = {**manual, 'files': {**{link: row for link, row in manual['files'].items() if link != old}, **({new: source} if is_pdf(new) else {})}, 'edited': clock()}
   def moved(place):
     if not points(place): return place
     page, rest = split_page(place['url'])[1], {key: value for key, value in place.items() if key != 'url'}
     return {'page': int(page), **rest} if page and new == manual_link(manual) else {'url': new + (f'#page={page}' if page else ''), **rest}
-  data.change({('question', q['id']): {**q, 'validation': {**q['validation'], 'pointers': [*map(moved, q['validation']['pointers'])]}} for q in users}, manual=manual if main else None)
+  data.change({('question', q['id']): {**q, 'validation': {**q['validation'], 'pointers': [*map(moved, q['validation']['pointers'])]}} for q in users}, manual=manual if main or source else None)
 def edit_links():
   data, picked, notice = Store(), 0, ''
   while used := used_links(data).most_common():
     picked = min(picked, len(used) - 1)
     link = used[picked][0]
     picker, fields = choices([f"{readable_link(url)}  {plural(number, 'question')}" for url, number in used], picked), {'link': readable_link(link)}
-    action = form('Links', fields, [('Replace', 'save', 'class:primary'), ('Close', None)], notice, [picker, Label('Replacing a link replaces it in all questions. Pages and highlights stay.')])
+    source = sources_of(data['metadata']).get(link)
+    embeds = [('Replace PDF' if source else 'Embed a PDF', 'embed'), *([('Remove PDF', 'remove', 'class:excluded')] if source else [])] if link.startswith('https://') and is_pdf(link) else []
+    action = form('Links', fields, [('Replace', 'save', 'class:primary'), *embeds, ('Close', None)], notice, [picker, Label('Replacing a link replaces it in all questions. Pages and highlights stay.'), Label(f"Embedded: {source['name']}. It opens instead of the link, also without internet." if source else 'An embedded PDF stays in the deck and opens instead of the link, also without internet.' if embeds else '')])
     if (action is None or isinstance(action, int)) and not keeps_edits(readable_link(link), fields['link'].text): continue
     if action is None: return
     notice = ''
     if isinstance(action, int): picked = action
     else:
-      try: replace_link(data, link, fields['link'].text)
+      try:
+        if action == 'save': replace_link(data, link, fields['link'].text)
+        elif action == 'embed' and (path := path_dialog('Embed a PDF', '')): set_source(data, link, path)
+        elif action == 'remove' and confirm('Remove the PDF from this deck on all devices? Its links then open online.', 'Remove'): set_source(data, link)
       except Exception as error: notice = str(error)
   message('No links.', 'Links')
 
@@ -2420,7 +2481,7 @@ def save_copy():
   if path and path.is_dir(): path /= 'practice-copy.json'
   if path is None or path.exists() and not confirm(f'Replace {path.name}?', 'Replace'): return ''
   require(path not in deck_files(), 'That is one of your decks. Choose another name.')
-  write_file(path, to_json(everything()) + '\n')
+  write_file(path, to_json(everything(sources=True)) + '\n')
   return f'Saved everything to {path.name}.'
 def load_copy():
   path = path_dialog('Load', files_folder())
@@ -2504,8 +2565,12 @@ def main():
   if (last := files_folder() / str(read_ui().get('open'))).is_file(): BANK = last
   if not BANK.exists(): BANK = next(iter(deck_files()), BANK)
   notice = ''
+  deck_files()  # Takes PDFs out of decks that hold them.
   try: data = Store()
   except (OSError, ValueError) as error: raise SystemExit(f'Cannot read {BANK.name}: {error}') from None
+  for path in files_folder().glob("*.*.tmp"):  # Left by a crash while saving.
+    with suppress(OSError):
+      if time.time() - path.stat().st_mtime > 3600: path.unlink()
   SYNCER.start()
   with suppress(KeyboardInterrupt):
     while True:

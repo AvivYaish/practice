@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' file: https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fff" media="(prefers-color-scheme:light)">
@@ -232,6 +232,8 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
       <label>Link<input id="editLink" required></label>
       <p id="linkUse" class="muted"></p>
       <button class="primary" data-icon="sync">Replace all</button>
+      <p id="linkFile" class="muted"></p>
+      <div class="actions"><button type="button" id="embed" data-icon="plus">Embed a PDF</button><button type="button" id="unembed" class="danger" data-icon="reset">Remove PDF</button></div>
     </form>
   </div>
   <div id="questionPanel">
@@ -1023,20 +1025,79 @@ function historyHTML(id) {
 }
 // A page opened from disk on Windows can use the manual's local copy. Everywhere else browsers block that, so the online one is used.
 const localManual = /^file:\/\/\/[A-Za-z]:\/[^\\]+\.pdf$/i, onWindowsDisk = location.protocol === 'file:' && /Windows/.test(navigator.userAgent)
-let manualCopy = '' // Set when the server that sent this page has a copy of the manual too.
-const manualURL = manual => onWindowsDisk && localManual.test(manual.local) ? manual.local : manualCopy || manual.url
+const manualURL = manual => onWindowsDisk && localManual.test(manual.local) ? manual.local : manual.url
 // The manual opens in a panel you can resize and close. Phones and tablets can't show a PDF inside a page, so there it stays a normal link.
 const framesPDF = navigator.pdfViewerEnabled !== false && !mobilePhone && !(navigator.maxTouchPoints > 1 && /Mac|iPad/.test(navigator.platform)), manualKey = 'practice-manual-size'
 const narrow = matchMedia('(width<=52em)')
 const manualSize = {...recall(manualKey)}
-// `practice.py --web` serves the manual's local copy under the same file name as the online one. Look for it once, at the start.
-void (async () => {
-  if (!/^http/.test(location.protocol) || !data.metadata.manual) return
-  try {
-    const copy = new URL(new URL(data.metadata.manual.url).pathname.split('/').pop(),location.href).href, reply = await fetch(copy,{method:'HEAD'})
-    if (reply.ok && /pdf/.test(reply.headers.get('content-type'))) manualCopy = copy
+// ---- Source files in a deck ----
+// A deck can bring a PDF for any of its links. `manual.files` says which: {link:{id,name,size}}, with an ID made from what is in it. The PDF itself is in this browser's database.
+// Saved decks hold it too. It never goes through a relay: devices that are open at the same time pass it on directly.
+const copies = new Map() // The ID and address of a copy, by link.
+const copyOf = link => framesPDF || !navigator.onLine ? copies.get(link)?.url : undefined
+const validSource = source => object(source) && /^[0-9a-f]{32}$/.test(source.id) && string(source.name) && whole(source.size,1,maxSource), maxSource = 100e6
+const sourcesOf = deck => entriesOf(deck.metadata.manual?.files).filter(([link,source]) => validLink(link) && validSource(source))
+const readSource = id => onDisk(store => store.get('source '+id)).then(found => found && new Blob([found.bytes],{type:'application/pdf'})).catch(() => {})
+async function sourceId(bytes) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)).slice(0,16),byte => byte.toString(16).padStart(2,0)).join('') }
+async function keepSource(bytes,id) {
+  const found = await sourceId(bytes)
+  if (new TextDecoder().decode(bytes.slice(0,5)) !== '%PDF-') throw Error('That is not a PDF.')
+  if (id && found !== id) throw Error('That source file is damaged.')
+  await onDisk(store => store.put({bytes,at:Date.now()},'source '+found),'readwrite')
+  return found
+}
+async function openCopies() {
+  const own = sourcesOf(data)
+  for (const [link,{id}] of copies) if (id && !own.some(([address,source]) => address === link && source.id === id)) copies.delete(link)
+  if (framesPDF || !navigator.onLine) for (const [link,{id}] of own) {
+    const blob = copies.get(link)?.id !== id && await readSource(id)
+    if (blob) copies.set(link,{id,url:URL.createObjectURL(blob)})
+  }
+  // `practice.py --web` serves the manual's local copy under the same file name as the online one.
+  const {url} = data.metadata.manual || {}
+  if (url && !copies.has(url) && /^http/.test(location.protocol)) try {
+    const copy = new URL(new URL(url).pathname.split('/').pop(),location.href).href, reply = await fetch(copy,{method:'HEAD'})
+    if (reply.ok && /pdf/.test(reply.headers.get('content-type'))) copies.set(url,{url:copy})
   } catch {}
-})()
+  askSource()
+}
+addEventListener('offline',openCopies)
+// What no deck uses any more is deleted after a day.
+async function dropSources() {
+  const kept = await onDisk(store => store.getAllKeys()), used = new Set(liveDecks(readDecks().decks).flatMap(id => sourcesOf(readDeck(id).deck).map(([,{id}]) => 'source '+id)))
+  for (const key of kept) if (key.startsWith('source ') && !used.has(key) && Date.now()-(await onDisk(store => store.get(key))).at > 864e5) await onDisk(store => store.delete(key),'readwrite')
+}
+// In a file they are gzipped text, by ID.
+async function sourceTexts(deck) {
+  const texts = []
+  for (const id of new Set(sourcesOf(deck).map(([,{id}]) => id))) {
+    const blob = await readSource(id)
+    const zipped = blob && await through(blob,new CompressionStream('gzip')).blob()
+    if (blob) texts.push(`"${id}":"${await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = () => reject(reader.error); reader.readAsDataURL(zipped) })}"`)
+  }
+  return texts.join(',')
+}
+async function unzipSource(text) {
+  const bytes = Uint8Array.from(atob(text),c => c.charCodeAt()), parts = []
+  if (bytes[0] !== 0x1f) return bytes // Not gzipped.
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+  for (let size = 0, part; (part = await reader.read()).value;) {
+    if ((size += part.value.length) > maxSource) throw Error()
+    parts.push(part.value)
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer())
+}
+async function takeSources(input) {
+  for (const deck of [input,...(Array.isArray(input?.decks) ? input.decks : [])]) if (object(deck)) {
+    const files = entriesOf(deck.files); delete deck.files
+    for (const [id,text] of files) await keepSource(await unzipSource(text).catch(() => { throw Error('That source file is damaged.') }),id)
+  }
+}
+function setSource(link,source) {
+  const {[link]:old,...files} = data.metadata.manual?.files || {}
+  data.metadata.manual = {...data.metadata.manual,files:{...files,...(source && {[link]:source})},edited:Date.now()}
+  save(); void openCopies()
+}
 // Which words to highlight in the manual, by question and page. Chrome marks from the first words to the last words. Firefox can only search for one phrase, so a page with several passages gets a link for each.
 const firefox = /Firefox\//.test(navigator.userAgent)
 function highlights(q,number) {
@@ -1053,13 +1114,13 @@ function pointersOf(q) {
   return unique([...(quote ? [quote.page] : []),...shown]).flatMap(page => { const found = highlights(q,page); return found.length ? found.map(([ends,text]) => ({page,text,ends})) : [{page}] })
 }
 function pointerURL({page,url,text,ends}) {
-  const manual = data.metadata.manual, [base,part = ''] = (url || (manual ? manualURL(manual) : '')).split('#'), pdf = !url || /\.pdf($|\?)/i.test(base)
+  const manual = data.metadata.manual, [link,part = ''] = (url || (manual && manualURL(manual) || '')).split('#'), base = copyOf(link) || link, pdf = !url || /\.pdf($|\?)/i.test(link)
   const at = url ? /page=(\d+)/.exec(part)?.[1] : page+(manual?.page_offset || 0), words = text?.split(' ') || [], encode = text => encodeURIComponent(text).replace(/-/g,'%2D')
   if (!text && !pdf) return url
   if (pdf && firefox) return `${base}#${at ? `page=${at}&` : ''}zoom=page-width&pagemode=none${text ? `&search=${encodeURIComponent(text)}&phrase=true` : ''}`
   return `${base}#${pdf ? `${at ? `page=${at}&` : ''}navpanes=0&view=FitH` : part}${text ? `:~:text=${(ends || (words.length > 10 ? [words.slice(0,5).join(' '),words.slice(-5).join(' ')] : [text])).map(encode).join(',')}` : ''}`
 }
-const linkHTML = (url,text,extra='') => /^https?:\/\//.test(url) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
+const linkHTML = (url,text,extra='') => /^(https?:\/\/|blob:)/.test(url) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
 const placeName = ({page,url}) => { const at = url && splitPage(url).page; return url ? (new URL(url).hostname.replace(/^www\./,'') || decodeURIComponent(splitPage(url).link).split('/').pop())+(at ? `, page ${at}` : '') : `page ${page}` }
 const pointerLink = (pointer,text) => linkHTML(pointerURL(pointer),text,` data-manual="${escapeHTML(placeName(pointer))}" title="Opens beside the question (6 or M)"`)
 function sizeManual(change=0) {
@@ -1078,7 +1139,7 @@ function hostManual() {
 function openManual(link) {
   const frame = document.createElement('iframe'), name = link.dataset.manual
   // A web page in the sidebar can't take over this tab. Browsers only show a PDF without these limits.
-  if (!isPDF(link.href)) frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
+  if (!isPDF(link.href) && !link.href.startsWith('blob:')) frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
   frame.title = name; frame.src = $('manualTab').href = link.href
   $('manualTitle').textContent = name.replace(/^page/,'Page')
   $('manual').hidden = false; document.documentElement.classList.add('reading')
@@ -1259,19 +1320,20 @@ function save(synced=false) {
   updateTags()
   return saved
 }
-function fileMemory(value) {
+// This browser's database has room for what doesn't fit in its storage: the link to a file, and the source files of decks.
+function onDisk(act,mode='readonly') {
   return new Promise((resolve,reject) => {
     const request = indexedDB.open(linkMemory,1)
     request.onupgradeneeded = () => request.result.createObjectStore('file')
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
-      const db = request.result, tx = db.transaction('file',value === undefined ? 'readonly' : 'readwrite'), store = tx.objectStore('file')
-      const result = value === undefined ? store.get('db') : value === null ? store.delete('db') : store.put(value,'db')
+      const db = request.result, tx = db.transaction('file',mode), result = act(tx.objectStore('file'))
       tx.oncomplete = () => { db.close(); resolve(result.result) }
-      tx.onabort = tx.onerror = () => { db.close(); reject(tx.error) }
+      tx.onabort = tx.onerror = () => { db.close(); reject(tx.error || Error('This browser can’t keep files.')) }
     }
   })
 }
+function fileMemory(value) { return value === undefined ? onDisk(store => store.get('db')) : onDisk(store => value === null ? store.delete('db') : store.put(value,'db'),'readwrite') }
 // Options shows only what the chosen sync method needs.
 function syncView() {
   const method = $('syncMethod').value, nostr = ['code','nostr'].includes(method)
@@ -1348,14 +1410,15 @@ function readDeck(id) {
 }
 // Loading a file can replace a deck that can't be read.
 function readable(id) { try { return readDeck(id).deck } catch {} }
-function everythingText(skipped) {
+const withSources = (text,sources) => sources ? `${text.trimEnd().slice(0,-1).trimEnd()},\n  "files": {${sources}}\n}` : text
+function everythingText(skipped,sources={}) {
   const {decks} = readDecks(), texts = new Map(), settings = {}
   for (const id of usedDecks(decks)) {
     const title = deckTitle(id,decks)
     try {
       const entry = readDeck(id)
       if (id !== deckId && entry.title !== title) Object.assign(entry,{title,file:deckText(entry.deck,title)})
-      texts.set(id,entry.file || deckText(data,title,questionsInFile))
+      texts.set(id,withSources(entry.file || deckText(data,title,questionsInFile),sources[id]))
     } catch (error) { if (!skipped) throw error; skipped.push(title) }
   }
   try { for (const key of Object.keys(localStorage)) if (settingKey(key)) settings[key] = recall(key) } catch {}
@@ -1372,10 +1435,10 @@ function ownerOf(deck) {
   return liveDecks(readDecks().decks).find(id => id && readable(id) && sameDeck(readable(id),deck)) || textId(ids)
 }
 // The decks in a file. An older file, or an exported deck, holds only one.
-function readEverything({decks:others,deck_list,settings,...top}) {
+function readEverything({decks:others,deck_list,settings,files,...top}) {
   const decks = Array.isArray(others) && others, list = realDecks(cleanDecks(deck_list)), rows = new Map()
   for (const deck of [...(top.questions || !decks ? [top] : []),...(decks || [])]) {
-    check(deck)
+    check(deck); delete deck.files
     const id = ownerOf(deck)
     if (!validFilters(deck.filters)) delete deck.filters
     if (!rows.has(id)) rows.set(id,{name:id ? 'Untitled deck' : '',updated:0,...(id && deckName(deck.metadata.title) && {name:deckName(deck.metadata.title)}),...list[id],deck})
@@ -1412,7 +1475,7 @@ function joinDecks(own,input,how) {
     next.questions.forEach((q,i) => { const other = theirs.get(q.id); if (other && other !== q && !Object.hasOwn(questions,q.id) && id && !sameValue(q,other) && !wins(q,other)) { next.questions[i] = other; rewritten.add(next) } })
     for (const [tag,text] of entriesOf(input.metadata.tag_definitions)) if (!Object.hasOwn(tags,tag) && definitions[tag] !== text && id && !wins(definitions[tag],text)) { setEntry(definitions,tag,text); rewritten.add(next) }
     const a = deckExtras(own), b = deckExtras(input)
-    if (id && Object.keys(b).length && !(Object.keys(a).length && wins(a,b))) { for (const key of Object.keys(a)) delete next.metadata[key]; Object.assign(next.metadata,b); if (canon(a) !== canon(b)) rewritten.add(next) }
+    if (id && Object.keys(b).length && !(Object.keys(a).length && wins(a,b))) { for (const key of Object.keys(a)) delete next.metadata[key]; Object.assign(next.metadata,b,own.metadata.manual?.edited && {manual:own.metadata.manual}); if (canon(a) !== canon(b)) rewritten.add(next) }
   }
   if ((manual?.edited || 0) > (own.metadata.manual?.edited || 0)) next.metadata.manual = manual
   const mine = progressOf({filters:defaultFilters,...own}), theirs = progressOf({filters:mine.filters,...input})
@@ -1671,10 +1734,15 @@ const editors = {
   }},
   // Every link the sidebar can open, with how many questions use it. Replacing one replaces it everywhere.
   link:{rows:() => {
-    const used = new Map(data.metadata.manual ? [[manualLink(),0]] : [])
+    const used = new Map(manualLink() ? [[manualLink(),0]] : []), files = data.metadata.manual?.files || {}
     for (const q of bank) for (const link of new Set(pointersOf(q).map(({url}) => url ? splitPage(url).link : manualLink()))) if (link) countUp(used,link)
-    return [...used].sort((a,b) => b[1]-a[1]).map(([link,count]) => [link,readableLink(link),plural(count,'question')])
-  },fill:link => { $('editLink').value = readableLink(link); $('linkUse').textContent = `Used by ${editors.link.rows().find(row => row[0] === link)?.[2] || 'no questions'}. Pages and highlights stay.` }},
+    return [...used].sort((a,b) => b[1]-a[1]).map(([link,count]) => [link,readableLink(link),plural(count,'question')+(files[link] ? ', embedded' : '')])
+  },fill:link => {
+    const source = data.metadata.manual?.files?.[link], linked = /^https:/.test(link) && isPDF(link)
+    $('editLink').value = readableLink(link); $('linkUse').textContent = `Used by ${editors.link.rows().find(row => row[0] === link)?.[2].split(',')[0] || 'no questions'}. Pages and highlights stay.`
+    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. It opens instead of the link, also without internet.` : 'Embed a PDF to keep a copy in this deck. It then opens instead of the link, also without internet.'
+    $('linkFile').hidden = $('embed').hidden = !linked; $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed a PDF'
+  }},
   tag:{rows:() => tagNames().map(tag => [tag,tag,plural(bank.filter(q => questionTags(q).includes(tag)).length,'question')]),fill:tag => { $('editTagName').value = tag; $('editTagDescription').value = tagDescription(tag) }}
 }
 for (const kind of Object.keys(editors)) {
@@ -1785,6 +1853,16 @@ $('questionForm').onsubmit = e => {
   if (renamed && tracking[editId]) { tracking[id] = tracking[editId]; delete tracking[editId] }
   markEdit('questions',[editId,id]); editDone('Saved.')
 }
+const megabytes = size => `${(size/1e6).toFixed(1)} MB`
+$('embed').onclick = () => Object.assign(document.createElement('input'),{type:'file',accept:'.pdf,application/pdf',onchange:async ({target:{files:[picked]}}) => {
+  const link = editId
+  try {
+    if (picked.size > maxSource) throw Error(`That file is too large. A deck can hold PDFs up to ${megabytes(maxSource)}.`)
+    setSource(link,{id:await keepSource(await picked.arrayBuffer()),name:picked.name.slice(0,100),size:picked.size})
+    editItem('link',link); notice(`Embedded ${picked.name}. Saved copies of this deck hold it too.`)
+  } catch (error) { notice('Not embedded: '+why(error),true) }
+}}).click()
+$('unembed').onclick = () => { if (confirm('Remove the PDF from this deck on all devices? Its links then open online.')) { setSource(editId); editItem('link',editId) } }
 $('linkForm').onsubmit = e => {
   e.preventDefault()
   const old = editId, next = storedLink(editValue('Link')), uses = q => (q.validation?.pointers || []).filter(({url}) => url && splitPage(url).link === old), users = bank.filter(q => uses(q).length)
@@ -1793,14 +1871,16 @@ $('linkForm').onsubmit = e => {
   if (!isPDF(next) && (old === manualLink() || users.some(q => uses(q).some(({url}) => splitPage(url).page)))) return notice('Questions point at pages of this link, so the new one has to be a PDF.',true)
   if (old === manualLink()) {
     // A copy on this computer opens where it can. Other devices keep using the online one.
-    const {url,page_offset} = data.metadata.manual
-    data.metadata.manual = localManual.test(next) ? {...data.metadata.manual,local:next,edited:Date.now()} : {url:next,page_offset,edited:Date.now()}
+    const {url,page_offset,files} = data.metadata.manual
+    data.metadata.manual = localManual.test(next) ? {...data.metadata.manual,local:next,edited:Date.now()} : {url:next,page_offset,files,edited:Date.now()}
   }
   for (const q of users) setQuestion(bank,q.id,{...q,validation:{...q.validation,pointers:q.validation.pointers.map(pointer => {
     if (!uses(q).includes(pointer)) return pointer
     const {page} = splitPage(pointer.url), {url,...rest} = pointer
     return page && next === manualLink() ? {page:Number(page),...rest} : {url:next+(page ? `#page=${page}` : ''),...rest}
   })}})
+  const source = data.metadata.manual?.files?.[old]
+  if (source) { setSource(old); if (isPDF(next)) setSource(next,source) }
   markEdit('questions',users.map(q => q.id)); editDone('Replaced.')
 }
 function removeQuestion() {
@@ -2206,16 +2286,17 @@ function saveAs(name,text) {
   const url = URL.createObjectURL(new Blob([text],{type:'application/json'})), link = document.createElement('a')
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url),60000)
 }
-function download() {
+async function download() {
   save()
-  const skipped = [], resets = unsaved?.resetHelps
-  saveAs('db.json',everythingText(skipped)); unsaved = null
+  const skipped = [], resets = unsaved?.resetHelps, sources = {}
+  for (const id of usedDecks(readDecks().decks)) if (readable(id)) sources[id] = await sourceTexts(readable(id))
+  saveAs('db.json',everythingText(skipped,sources)); unsaved = null
   notice(`Saved everything to db.json.${skipped.length ? ` Left out, because it can’t be read: ${skipped.join(', ')}.` : ''}${resets ? ' Now [Reset app], then load it again.' : ''}`,!!skipped.length)
 }
-function exportDeck() {
+async function exportDeck() {
   save()
   const name = (deckTitle().replace(/[^\p{L}\p{N} ._-]/gu,'').trim() || 'deck')+'.json'
-  saveAs(name,deckText(data,deckTitle(),questionsInFile)+'\n'); notice(`Saved ${name}.`)
+  saveAs(name,withSources(deckText(data,deckTitle(),questionsInFile),await sourceTexts(data))+'\n'); notice(`Saved ${name}.`)
 }
 document.addEventListener('keydown',e => {
   if (syncBusy || $('editor').open || e.repeat || !shortcut(e)) return
@@ -2312,7 +2393,10 @@ async function load(file,pictures=[],separate=false) {
 // A deck file can name its pictures instead of holding them.
 const nameOf = image => { const name = string(image) ? image : image?.src; return string(name) && !name.startsWith('data:') ? name.split(/[\\/]/).pop().toLowerCase() : '' }
 async function readDeckFile(file,pictures=[]) {
-  const input = unpackPictures(JSON.parse(await file.text())), byName = new Map(pictures.map(picture => [picture.name.toLowerCase(),picture])), byId = new Map(pictures.map(picture => [pictureId(picture),picture]))
+  const input = JSON.parse(await file.text())
+  try { await takeSources(input) } catch (error) { if (!confirm(`A PDF in this file can’t be kept: ${why(error)} Load without it?`)) return null }
+  unpackPictures(input)
+  const byName = new Map(pictures.map(picture => [picture.name.toLowerCase(),picture])), byId = new Map(pictures.map(picture => [pictureId(picture),picture]))
   let missing = 0
   for (const q of Array.isArray(input?.questions) ? input.questions : []) {
     if (!object(q)) continue
@@ -2435,7 +2519,7 @@ try {
   notice(stored === undefined ? why(error) : 'Could not read your progress. Load a saved file or sync.'+copy,true)
 }
 restoreFilters(data.filters); data.filters = currentFilters(); editVersions(); refreshDemo(); study = readStudy(data.study); savedProgress = progressText(); savedMetadata = structuredClone(data.metadata)
-updateDecks(); document.querySelector('main').hidden = false; updateTags(); linkState(); setTimeout(takeOldAnswers)
+updateDecks(); document.querySelector('main').hidden = false; updateTags(); linkState(); setTimeout(takeOldAnswers); setTimeout(openCopies); setTimeout(() => dropSources().catch(() => {}),5000)
 foldFilters(!(recall(filtersKey) ?? !matchMedia('(width<=40em),(height<=31.25em)').matches),false)
 seen(); addEventListener('resize',() => { if (tourStep >= 0) tour(tourStep) }); document.addEventListener('scroll',placeTour,{capture:true,passive:true})
 function readSyncSettings() {
@@ -2744,6 +2828,7 @@ function takeRows(lists) {
     if (parts.size || Object.keys(list).length) takeEverything({rows:parts,list},'sync')
   }
   const changed = sumOf(ownRows()) !== before
+  if (changed) setTimeout(openCopies)
   if (changed && !save(true)) throw unsaved || Error('This deck was deleted in another tab')
   return changed
 }
@@ -2911,7 +2996,7 @@ async function syncOnce(asked) {
   }
   for (let round = 0; ; round++) {
     if (!syncSecret || keyOwner(syncSecret) !== owner) return {received,sent}
-    if (round > 6) throw Error('Other devices are syncing a lot. Trying again soon')
+    if (round > 6) { if (!sent) throw Error('Other devices are syncing a lot. Trying again soon'); syncAgain = true; break } // Or you answer faster than it sends.
     const known = whatIsKnown(readDecks().decks)
     for (const [label,then] of Object.entries(memory.waiting)) if (then !== known) { delete memory.waiting[label]; readRows.delete(label); memory.seen[label] = ['',0,null] }
     const rows = ownRows(), groups = groupRows(rows), names = new Map([...groups.keys()].map(name => [owner.label(name),name]))
@@ -2943,7 +3028,7 @@ async function syncOnce(asked) {
         const differs = [...mine].some(([key,value]) => rowText(there.get(key)) !== rowText(value)) || [...there.keys()].some(key => !mine.has(key) && !stayKeys.has(key))
         let event, together
         if (differs) {
-          if (!count) { sayDevice(6e5); syncStep('Sending',0,due.length); syncRoom-- }
+          if (!count) { sayDevice(6e5); syncStep('Sending',0,due.length); syncRoom = Math.max(0,syncRoom-1) }
           together = new Map([...stays,...mine])
           try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/50),(memory.seen[label]?.[1] || 0)+1),[['t',mark],...(now.spare ? [endsIn(604800)] : [])]) }
           catch (error) {
@@ -3130,15 +3215,15 @@ async function hearGreeting(event) {
 async function meet(id,call) {
   if (!window.RTCPeerConnection || links.has(id) && !call) return
   links.get(id)?.drop()
-  const peer = new RTCPeerConnection(), link = {peer,channel:null,drop() { clearTimeout(late); peer.close(); if (links.get(id) === link) { links.delete(id); delete heardAt[id]; syncShow() } }}
+  const peer = new RTCPeerConnection(), link = {peer,channel:null,lacks:new Set(),drop() { clearTimeout(late); peer.close(); if (sourceWanted?.link === link) missSource(); if (links.get(id) === link) { links.delete(id); delete heardAt[id]; syncShow() } }}
   const late = setTimeout(() => { if (!linked(id)) { missedLinks[id] = (missedLinks[id] || 0)+1; link.drop() } },20000)
   links.set(id,link)
   const use = channel => {
     let text = ''
-    link.channel = channel; channel.onclose = link.drop
-    channel.onopen = () => { missedLinks[id] = 0; told ||= ownRows(); syncShow() }
+    link.channel = channel; channel.binaryType = 'arraybuffer'; channel.onclose = link.drop
+    channel.onopen = () => { missedLinks[id] = 0; told ||= ownRows(); syncShow(); askSource() }
     if (channel.readyState === 'open') channel.onopen()
-    channel.onmessage = ({data}) => { text += data.slice(1); if (data[0] === '.') { const whole = text; text = ''; hearRows(whole) } } // Long messages come in pieces.
+    channel.onmessage = ({data}) => { if (!string(data)) return hearSource(link,data); text += data.slice(1); if (data[0] === '.') { const whole = text; text = ''; hearRows(whole,link) } } // Long messages come in pieces.
   }
   peer.onconnectionstatechange = () => { if (peer.connectionState === 'failed') link.drop() }
   if (call) { peer.ondatachannel = e => use(e.channel); await peer.setRemoteDescription({type:'offer',sdp:call.offer}) } else use(peer.createDataChannel('sync'))
@@ -3153,6 +3238,38 @@ async function meet(id,call) {
   calls.delete(key)
   if (theirs) await peer.setRemoteDescription({type:'answer',sdp:theirs}); else link.drop()
 }
+// Get the open deck's missing source files from a linked device, one at a time.
+let sourceWanted = null
+function askSource() {
+  if (sourceWanted || !framesPDF) return
+  for (const [address,source] of sourcesOf(data)) if (copies.get(address)?.id !== source.id) for (const link of links.values()) if (link.channel?.readyState === 'open' && !link.lacks.has(source.id)) {
+    sourceWanted = {...source,link,parts:[],got:0}; waitSource()
+    return link.channel.send('.'+JSON.stringify({need:source.id}))
+  }
+}
+function waitSource() { clearTimeout(sourceWanted.timer); sourceWanted.timer = setTimeout(missSource,30000) }
+function missSource() {
+  if (!sourceWanted) return
+  clearTimeout(sourceWanted.timer); sourceWanted.link.lacks.add(sourceWanted.id); sourceWanted = null; askSource()
+}
+async function hearSource(link,part) {
+  if (sourceWanted?.link !== link) return
+  const {parts,size,id} = sourceWanted
+  parts.push(part); waitSource()
+  if ((sourceWanted.got += part.byteLength) < size) return
+  clearTimeout(sourceWanted.timer)
+  try { await keepSource(await new Blob(parts).arrayBuffer(),id) } catch { return missSource() }
+  sourceWanted = null; void openCopies()
+}
+async function giveSource({channel},id) {
+  const blob = /^[0-9a-f]{32}$/.test(id) && await readSource(id)
+  if (!blob) return channel.send('.'+JSON.stringify({lacks:id}))
+  channel.bufferedAmountLowThreshold = 1e6
+  for (let at = 0; at < blob.size && channel.readyState === 'open'; at += 65536) {
+    channel.send(await blob.slice(at,at+65536).arrayBuffer())
+    if (channel.bufferedAmount > 4e6) await new Promise(resolve => { channel.onbufferedamountlow = channel.onclosing = resolve })
+  }
+}
 // Tell linked devices what changed since they were last told. A whole new deck goes by the relay.
 function tellRows() {
   const open = [...links.values()].filter(link => link.channel?.readyState === 'open')
@@ -3162,10 +3279,15 @@ function tellRows() {
   if (!changed.length || text.length > 1e6) return
   for (const {channel} of open) for (let i = 0; i < text.length; i += 15000) try { channel.send((i+15000 < text.length ? '+' : '.')+text.slice(i,i+15000)) } catch { break }
 }
-function hearRows(text) {
-  if ($('editor').open) return void setTimeout(() => hearRows(text),1000) // Nothing changes under your hands.
+function hearRows(text,link) {
+  if ($('editor').open) return void setTimeout(() => hearRows(text,link),1000) // Nothing changes under your hands.
   let rows
-  try { rows = JSON.parse(text).filter(row => Array.isArray(row) && string(row[0])) } catch { return }
+  try {
+    const said = JSON.parse(text)
+    if (said.need) return void giveSource(link,said.need).catch(() => {})
+    if (said.lacks) return missSource()
+    rows = said.filter(row => Array.isArray(row) && string(row[0]))
+  } catch { return }
   try { takeRows([new Map(rows)]) } catch (error) { if (error.moved) { useKey(''); notice('Not synced: '+why(error),true) } syncError = why(error).replace(/\.$/,''); return syncShow() }
   told = ownRows(); syncedAt = Date.now(); syncShow()
   syncSoon(4000+Math.random()*3000,true) // The other device brings it to the relay. This one only checks a bit later.
