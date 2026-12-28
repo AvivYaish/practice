@@ -70,7 +70,7 @@ header{display:flex;align-items:center;gap:10px}header label{font-size:1.125rem;
 dialog{scroll-padding:84px 0 96px;overscroll-behavior:contain;--top:max(10px,min(6dvh - 10px,40px));--tall:calc(100dvh - 10px - var(--top) - var(--dock-b));inset:0 0 auto;margin:var(--top) auto 0;width:min(47.5rem,calc(100% - 20px));max-width:none;max-height:var(--tall);padding:0 20px 20px;overflow:auto;color:inherit;background:var(--surface);border:1.5px solid var(--border);border-radius:16px}#editor,#historyDialog,#readyDialog{max-height:min(var(--tall),820px)}#editor,#historyDialog{height:100dvh;scrollbar-gutter:stable}dialog .rule{margin:34px 0 14px}dialog .rule:first-child{margin-top:0}dialog::backdrop{background:#000a}
 .dialog-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:2;margin:0 -20px 16px;padding:12px;background:var(--surface);border-bottom:1.5px solid var(--border)}.bar-tools,.find{display:contents}.bar-tools input[type=search]{flex:3 1 0;min-width:110px}.dialog-bar>button{flex:none}.dialog-bar h2{flex:1 1 0;min-width:min-content;margin:0;padding-left:8px;font-size:1.25rem}
 .deck{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 0}.deck>span{flex:1;min-width:5em;font-weight:600;overflow-wrap:break-word}.deck>div{display:flex;gap:6px;margin-left:auto}.deck button:not(.square){gap:6px;padding-inline:8px}@media(width<=47em){.deck>:has([data-act=question]){flex:1 0 100%}.deck>div>button{flex:1 0 auto}}@media(width<=40em){.deck>div>button{flex:1 1 0;min-width:0}.deck button:not(.square,[data-act=open],[data-act=restore]){padding:0}.deck [data-act=open]{min-width:64px}.deck button>span{display:none}}
-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fields{display:grid;gap:8px}#studyDialog:has(#studyTab[aria-selected=true]) .tour-open{display:none}:is(#nostrSettings,#accountSettings):not([hidden]),#codePanel{--qr:min(100%,15rem,32dvh);display:grid;gap:14px}#codeDialog{width:min(23.75rem,calc(100% - 20px))}#codePanel p{text-align:center;text-wrap:balance}#codeStatus{color:var(--muted);font-size:.875rem}#codeStatus.good{color:var(--good);font-weight:600}#codeStatus.bad{color:var(--bad)}#codeStatus:not([class$=d])::before{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}@media(height<=30em) and (width>=40em){#codeDialog{width:min(40rem,calc(100% - 20px))}#codePanel{--qr:min(14rem,55dvh);grid-template-columns:var(--qr) minmax(0,1fr);align-items:center}#codePicture{grid-row:1/span 5}}:is(#syncForm,#codeDialog) p{margin:0}#codePicture video{display:block;width:100%;max-height:50dvh;object-fit:cover;border-radius:10px;background:#000}#codePicture svg{display:block;width:var(--qr);margin:auto;border-radius:10px}#nostrSettings .actions{margin:0}#nostrSettings p{color:var(--muted)}#syncNow.failed{color:var(--bad);border-color:var(--bad)}.joined{display:grid;grid-template-columns:1fr auto auto;gap:8px}@media(width<=40em){.joined{grid-template-columns:1fr 1fr}#joinCode{grid-column:1/-1;padding-inline:8px}}#deviceList:empty{display:none}.device{display:flex;align-items:center;gap:12px;min-height:44px}.device span{flex:1}.device .square{border:0}.device small{color:var(--muted)}.device .online{color:var(--good);font-weight:600}.online::before,#codeStatus::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%;background:currentColor}#syncMore>:not(summary){margin-bottom:14px}#syncForm .actions:not(:has(>:not([hidden]))){display:none}#codeText{padding-inline:4px;font-size:min(1.125rem,4.7vw);font-weight:700;text-align:center;field-sizing:fixed;resize:none}form details{padding:0 14px;border:1.5px solid var(--border);border-radius:10px}form details[open]{padding-bottom:14px}.fields label{margin-top:8px}form summary{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;min-height:46px}.page{display:flex;flex-direction:column}.page>:not(h3){flex:1 0 auto}.page>.center{flex:none}.fields input[type=checkbox]{justify-self:end;width:24px;height:24px;min-height:0;padding:0}.fields label{grid-template-columns:minmax(0,1fr) min(50%,7.25em);align-items:center;gap:10px}.fields .wide{grid-template-columns:minmax(0,1fr) min(60%,11em)}label>small{grid-column:1/-1;font-weight:400}.fields label:has([type=checkbox]){min-height:44px;grid-template-columns:minmax(0,1fr) auto}fieldset{display:grid;gap:8px;align-content:start;min-width:0;margin:0;padding:14px 16px 18px;border:1.5px solid var(--border);border-radius:10px}legend{padding:0 6px;font-weight:700}#editDetails{display:grid;gap:inherit}@media(width<=40em){#editDetails label{grid-template-columns:7em minmax(0,1fr);align-items:center;gap:10px}}
+form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fields{display:grid;gap:8px}#studyDialog:has(#studyTab[aria-selected=true]) .tour-open{display:none}:is(#nostrSettings,#accountSettings):not([hidden]),#codePanel{--qr:min(100%,15rem,32dvh);display:grid;gap:14px}#codeDialog{width:min(23.75rem,calc(100% - 20px))}#codePanel p{text-align:center;text-wrap:balance}#codeStatus{color:var(--muted);font-size:.875rem}#codeStatus.good{color:var(--good);font-weight:600}#codeStatus.bad{color:var(--bad)}#codeStatus:not([class$=d])::before{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}@media(height<=30em) and (width>=40em){#codeDialog{width:min(40rem,calc(100% - 20px))}#codePanel{--qr:min(14rem,55dvh);grid-template-columns:var(--qr) minmax(0,1fr);align-items:center}#codePicture{grid-row:1/span 5}}:is(#syncForm,#codeDialog) p{margin:0}#codePicture video{display:block;width:100%;max-height:50dvh;object-fit:cover;border-radius:10px;background:#000}#codePicture svg{display:block;width:var(--qr);margin:auto;border-radius:10px}#nostrSettings .actions{margin:0}#nostrSettings p{color:var(--muted)}#syncNow.failed{color:var(--bad);border-color:var(--bad)}.joined{display:grid;grid-template-columns:1fr auto auto;gap:8px}@media(width<=40em){.joined{grid-template-columns:1fr 1fr}#joinCode{grid-column:1/-1;padding-inline:8px}}#deviceList:empty{display:none}.device{display:flex;align-items:center;gap:12px;min-height:44px}.device span{flex:1}.device .square{border:0;margin:0 -12px 0 -8px}.device small{color:var(--muted)}.device .online{color:var(--good);font-weight:600}.online::before,#codeStatus::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%;background:currentColor}#syncMore>:not(summary){margin-bottom:14px}#syncForm .actions:not(:has(>:not([hidden]))){display:none}#codeText{padding-inline:4px;font-size:min(1.125rem,4.7vw);font-weight:700;text-align:center;field-sizing:fixed;resize:none}form details{padding:0 14px;border:1.5px solid var(--border);border-radius:10px}form details[open]{padding-bottom:14px}.fields label{margin-top:8px}form summary{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;min-height:46px}.page{display:flex;flex-direction:column}.page>:not(h3){flex:1 0 auto}.page>.center{flex:none}.fields input[type=checkbox]{justify-self:end;width:24px;height:24px;min-height:0;padding:0}.fields label{grid-template-columns:minmax(0,1fr) min(50%,7.25em);align-items:center;gap:10px}.fields .wide{grid-template-columns:minmax(0,1fr) min(60%,11em)}label>small{grid-column:1/-1;font-weight:400}.fields label:has([type=checkbox]){min-height:44px;grid-template-columns:minmax(0,1fr) auto}fieldset{display:grid;gap:8px;align-content:start;min-width:0;margin:0;padding:14px 16px 18px;border:1.5px solid var(--border);border-radius:10px}legend{padding:0 6px;font-weight:700}#editDetails{display:grid;gap:inherit}@media(width<=40em){#editDetails label{grid-template-columns:7em minmax(0,1fr);align-items:center;gap:10px}}
 /* Where there is room, forms use two or three columns. */
 @media(width>40em){.fields details>div,#editChoiceRows{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.fields label:has(>small){grid-column:1/-1}#editDetails{grid-template-columns:repeat(3,1fr);column-gap:16px}}
 .tabs{display:flex;gap:4px;margin-right:auto}@media(width>47em){.dialog-bar h2:has(+.bar-tools .tabs){flex:none;margin-right:12px}}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding-inline:10px;background:none;color:var(--muted)}.tabs [aria-selected=true]{border-color:var(--accent);color:var(--accent)}.tabs .icon{width:20px;height:20px}a:not(.button){color:var(--accent)}
@@ -82,7 +82,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fi
 #dropHint{display:none;position:fixed;inset:12px;z-index:30;place-items:center;padding:20px;text-align:center;border:3px dashed var(--accent);border-radius:16px;background:var(--surface);font-size:1.375rem;font-weight:700;pointer-events:none}body.dragging #dropHint{display:grid}
 #historyDialog:has(#scoresTab[aria-selected=true]) :is(#explainAll,#historyFilter),#historyDialog:has(#answersTab[aria-selected=true]) #clearScores{display:none}#historyFilter{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#historyFilter button{min-height:44px;padding:6px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter .icon{display:none}}#tour{position:fixed;z-index:15;width:max-content;max-width:min(20rem,calc(100vw - 24px));padding:12px 14px;background:var(--surface);border:2px solid var(--accent);border-radius:10px;box-shadow:0 6px 24px #0004}#tour::before{content:"";position:absolute;left:var(--caret);top:-9px;width:14px;height:14px;margin-left:-7px;background:inherit;border:solid var(--accent);border-width:2px 0 0 2px;transform:rotate(45deg)}#tour.above::before{top:auto;bottom:-9px;border-width:0 2px 2px 0}#tour.loose::before{display:none}#tour p{margin:0 0 10px;font-weight:600}#tour div{display:flex;align-items:center;gap:8px}#tour span{margin-right:auto;color:var(--muted)}#tour button{min-width:44px;min-height:44px;padding:0 14px}.touring{outline:3px solid var(--gold);outline-offset:6px;border-radius:10px;scroll-margin:120px 0 240px}
 #notice{position:fixed;z-index:20;inset:max(12px,env(safe-area-inset-top)) 12px auto;max-width:30rem;margin:auto;padding:14px 18px;pointer-events:none;background:var(--ink);color:var(--page);border-radius:10px;font-weight:600;text-align:center;overflow-wrap:anywhere}#notice[data-error=true]{background:var(--bad)}#notice button{display:inline;min-height:0;padding:11px 2px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}#notice a{color:inherit;pointer-events:auto}
-#syncProgress{display:flex;align-items:center;gap:12px;color:var(--muted)}#syncProgress progress:not([value]){animation:pulse 1.6s ease-in-out infinite}#syncProgress progress:not([value])::-webkit-progress-bar{background:var(--accent)}#syncProgress progress:not([value])::-moz-progress-bar{width:100%}#syncNow{position:relative;overflow:hidden}#syncNow::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--done,0);height:4px;background:var(--accent)}#syncNow.busy .icon{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#syncNow.busy .icon{animation-duration:3s}}
+.syncs{position:relative;overflow:hidden}.syncs::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--done,0);height:4px;background:var(--accent)}.syncs.busy .icon{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.syncs.busy .icon{animation-duration:3s}}
 .item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none;min-width:min-content;max-width:40%;text-align:right}
 legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-height:44px;width:44px;margin-block:-6px}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 48px 48px;gap:8px;margin-bottom:8px}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}.pointer p{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:.875rem}.pointer p:empty{display:none}.pointer p button{flex:none}.pointer+.pointer{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
 .pager{display:flex;align-items:center;gap:6px}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:8px;white-space:nowrap}.pager input{width:3.5em;padding-inline:4px;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{border-top:1px solid var(--border)}.rule+.entry,.entry:first-child{border:0}.entry summary{grid-template-columns:24px 1fr 20px;font-weight:400}.entry summary>.icon{width:20px;height:20px;color:var(--muted)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:56px}.entry-more{padding:0 0 14px 32px;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:10px}.entry-more .picture img{max-height:min(50vh,320px);margin:0}.choice-row{display:flex;align-items:center;gap:10px}label.choice-row{min-height:44px}.choice-row>label{display:grid;place-content:center;width:44px;height:44px;margin:0 -10px}#choices p,.event div>p{margin:4px 0}#editChoiceRows{display:grid;row-gap:8px}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(64px,120px) 1fr 48px;align-items:start;gap:8px;margin-bottom:12px}.picture-row span{position:relative}.picture-row b{position:absolute;top:4px;left:4px;min-width:24px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:.875rem;line-height:24px;text-align:center}.picture-row img{width:100%;height:96px;object-fit:contain}.picture-row>div{display:grid;gap:8px}.button:focus-within{outline:3px solid var(--accent);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}dialog .cue.down{border-radius:0 0 16px 16px}@media(width<=40em){dialog{--top:10px}.tabs button{flex:1;padding-inline:4px;white-space:nowrap}.dialog-bar h2{padding-left:4px;font-size:1rem}.pager{gap:4px}.pager label{gap:4px}.pager input{width:3em}.pager .square{width:44px}@media(width<=24em){.bar-tools>[id$=Pager]{order:1}#historyDialog h2,#historyDialog .tabs .icon{display:none}#historyPager{order:0;margin-right:auto}.bar-tools input[type=search]{min-width:70px}}.picture-row{grid-template-columns:52px 1fr 48px}.picture-row img{height:52px}.pointer{grid-template-columns:4.5em 1fr 48px 48px}.pointer input:first-child{grid-column:1/-1}.pointer input:nth-child(2){grid-column:1/3}.pointer .square:has(+.square){grid-column:3}.pointer textarea{grid-area:3/1/4/5}}
@@ -120,7 +120,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
         <button id="readyButton" onclick="openReady()"><span class="stat" data-icon="target"><span id="readyTitleText"></span></span><span id="readyMeter" class="meter" aria-hidden="true"></span><small id="readyText"></small></button>
       </div>
       <hr>
-      <div class="tools"><button onclick="openHistory()" data-icon="history">History</button><button onclick="openStudy()" data-icon="options">Options</button><button id="syncNow" onclick="sync()" aria-busy="false" data-icon="sync"><span id="syncLabel">Sync</span></button></div>
+      <div class="tools"><button onclick="openHistory()" data-icon="history">History</button><button onclick="openStudy()" data-icon="options">Options</button><button id="syncNow" class="syncs" onclick="sync()" aria-busy="false" data-icon="sync"><span id="syncLabel">Sync</span></button></div>
       <hr>
       <div id="tags">
         <h2 class="filter-head"><button id="filterToggle" data-icon="chevron" aria-expanded="true" aria-controls="filterBody" onclick="foldFilters(this.getAttribute('aria-expanded') === 'true')"><span>Filters</span></button></h2>
@@ -182,17 +182,15 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
     <p id="syncAbout" aria-live="polite"></p>
     <button id="link" type="button">Choose a file</button>
     <div id="nostrSettings">
-      <p id="syncStatus" role="status"></p><p id="pdfStatus"></p>
-      <div id="syncProgress" hidden><progress aria-label="Sync progress"></progress><small aria-hidden="true"></small></div>
       <div id="accountSettings">
         <label>Sign in with<select id="syncSigner" autocomplete="off"><option value="key">Account key</option><option value="extension">Browser extension</option><option value="amber">Amber</option></select></label>
         <label id="keyRow">Account key<input id="accountKey" type="password" autocomplete="off" spellcheck="false" placeholder="nsec1…"></label>
         <div class="actions"><button id="signIn" type="button" onclick="startSync()">Sign in</button><button id="newAccount" type="button" onclick="makeAccount()">New account</button><button id="amberNew" type="button" onclick="connectAmber()">Connect Amber</button></div>
         <label id="bunkerRow">Or a bunker link<input id="syncBunker" type="password" autocomplete="off" spellcheck="false" placeholder="bunker:// link from Amber"></label>
       </div>
-      <div class="actions"><button id="addButton" class="primary" type="button" onclick="addDevice()" data-icon="plus">Add device</button><button id="syncAsk" type="button" onclick="syncNow(true)" data-icon="sync">Sync now</button></div>
+      <div class="actions"><button id="addButton" class="primary" type="button" onclick="addDevice()" data-icon="plus">Add device</button><button id="syncAsk" type="button" class="syncs" onclick="syncNow(true)" data-icon="sync"><span>Sync now</span></button></div>
       <label id="joinRow">Code from another device<span class="joined"><input id="joinCode" aria-label="Code from another device, or a saved sync key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"><button id="scan" type="button" onclick="scanCode()" data-icon="camera">Scan</button><button type="button" onclick="joinDevice()">Join</button></span></label>
-      <div id="deviceList"></div>
+      <details id="devices" open><summary data-icon="chevron">Devices</summary><div id="deviceList"></div></details>
       <details id="syncMore"><summary data-icon="chevron">Relay and sync key</summary>
         <label>Relays, with spaces between<small>If the usual one is down, backups stand in and are emptied afterwards. Your own relay has none.</small><input id="syncRelay" autocomplete="off" spellcheck="false" inputmode="url"></label>
         <div class="fields"><label>Connect directly across networks<input id="syncDirect" type="checkbox"><small class="muted">Faster than through the relay. A public server then sees your IP address, but nothing you sync.</small></label></div>
@@ -1347,7 +1345,12 @@ function mergeTab() {
 }
 function checkTab() { if (!mergeTab()) throw Error(staleMessage) }
 // Every change is stored at once, and goes to your other devices soon after. What a sync brought in doesn't need another.
+// What you tap shows first and is stored right after. When the page goes away in between, it's stored at that moment.
+let saveTimer = 0
+const saveNext = () => { saveTimer ||= setTimeout(save,30) }
 function save(synced=false) {
+  const waited = saveTimer
+  clearTimeout(saveTimer); saveTimer = 0
   if (leaving) return false
   const filters = currentFilters()
   if (!same(filters,data.filters)) data.filters_updated = Date.now()
@@ -1361,9 +1364,9 @@ function save(synced=false) {
   } catch (error) { saved = false; failure = error; notice(why(error),true) }
   unsaved = file?.linked ? null : failure
   if (saved || file?.linked) writeFile()
-  if (synced !== true) syncSoon()
+  if (synced !== true || waited) syncSoon()
   if (filesNow() !== copiesOf) setTimeout(openCopies)
-  updateTags()
+  if (!waited || synced === true) updateTags() // Otherwise it shows already.
   return saved
 }
 // This browser's database has room for what doesn't fit in its storage: the link to a file, and the source files of decks.
@@ -1385,7 +1388,7 @@ function fileMemory(value) { return value === undefined ? onDisk(store => store.
 // Options shows only what the chosen sync method needs.
 function syncView() {
   const method = $('syncMethod').value, nostr = ['code','nostr'].includes(method)
-  $('syncAbout').textContent = nostr ? '' : method === 'off' ? 'Your progress stays in this browser.'
+  $('syncAbout').textContent = nostr ? syncOn() ? '' : method === 'code' ? 'Add a device here, or enter a code from one that syncs already.' : 'Your devices sync if they use the same account.' : method === 'off' ? 'Your progress stays in this browser.'
     : !window.showOpenFilePicker ? 'This browser can’t keep a file linked. Use a device code, or save files yourself.'
     : !file ? 'Keeps all your decks, progress and settings in a file you choose, such as one in a cloud folder.' : file.linked ? `Everything is saved in ${file.handle.name}.` : `Allow this page to use ${file.handle.name} again.`
   $('syncAbout').hidden = !$('syncAbout').textContent
@@ -1694,7 +1697,7 @@ $('tagOptions').onclick = e => {
   if (!tag) return
   const next = includedTags.has(tag) ? tag === uniqueKey ? null : excludedTags : excludedTags.has(tag) ? null : includedTags
   includedTags.delete(tag); excludedTags.delete(tag); next?.add(tag)
-  save()
+  updateTags(); saveNext()
   ;[...$('tagOptions').querySelectorAll('[data-key]')].find(chip => chip.dataset.key === tag)?.focus({preventScroll:true})
 }
 let editId = '', editImages = []
@@ -1888,6 +1891,7 @@ function showTab(tab) {
     panel.hidden = other !== tab; panel.setAttribute('aria-labelledby',other.id); if (panel.tagName !== 'FORM') panel.role = 'tabpanel'
   }
   const save = tab.closest('dialog').querySelector('.save'); if (save) updateSave(tab.closest('dialog'))
+  if (tab === $('syncTab') && syncOn() && (syncError || syncNews())) setTimeout(() => notice(syncError ? `Not synced: ${syncError}. It keeps trying.` : syncNews(),!!syncError))
 }
 document.addEventListener('keydown',e => {
   const tab = e.target.closest?.('[role=tab]'), next = tab && (e.key === 'ArrowRight' ? tab.nextElementSibling : e.key === 'ArrowLeft' ? tab.previousElementSibling : null)
@@ -2164,8 +2168,9 @@ function keepView() {
     ...(state !== 'home' && {quiz:{mode,mock,index,answers,times,guessing,skipped,started,result:state === 'results' ? result : null},questions:questions.map(q => q.id),revealed:[...revealed],passed:[...passedOver].map(q => q.id),orders:[...orders].map(([q,order]) => [q.id,order])})})
 }
 let keepsView = false // Another tab doesn't touch what the first one kept.
-addEventListener('pagehide',keepView)
-document.addEventListener('visibilitychange',() => { if (document.hidden) keepView(); else if (keepsView) forget(viewKey) })
+function goAway() { if (saveTimer) save(); keepView() }
+addEventListener('pagehide',goAway)
+document.addEventListener('visibilitychange',() => { if (document.hidden) goAway(); else if (keepsView) forget(viewKey) })
 function resumeView() {
   keepsView = true
   const kept = recall(viewKey), byId = new Map(bank.map(q => [q.id,q])), all = ids => ids.map(id => byId.get(id))
@@ -2309,7 +2314,7 @@ function toggleGuess() {
     else event.guess = true
     attemptCache.delete(tracking[q.id])
     if (index === answers.length-1) requeue(q,repeatGap(q,event.guess ? 'guess' : 'right'))
-    save()
+    saveNext()
   }
   show()
 }
@@ -2343,7 +2348,7 @@ function advance(place=selected) {
       if (wrong) (row.wrong ||= []).push({at,answer:q.choices[choice]})
       else (row.correct ||= []).push(guess ? {at,guess} : {at})
       requeue(q,repeatGap(q,wrong ? 'wrong' : guess ? 'guess' : 'right'))
-      save()
+      saveNext()
     }
     if (mock ? mock.result || mock.key : study.feedback) return show()
   }
@@ -3081,7 +3086,7 @@ async function joinEvents(owner,events,again) {
   const read = []
   let count = 0
   for (const [label,event] of events) {
-    syncStep('Receiving',++count,events.length)
+    syncStep(true,++count,events.length)
     const [id,at] = memory.seen[label] || [], late = event.created_at < at || event.created_at === at && event.id > id // Sent before what is there now, by a device that didn't know of that yet. Its rows still count.
     if (id === event.id ? !again || readRows.get(label)?.id === id : sentIds.has(event.id)) continue
     let content
@@ -3143,7 +3148,7 @@ async function syncOnce(asked) {
         }
         memory.seen[label][2] = sumOf(mine)
       } catch (error) { if (/replaced|newer/i.test(error.message)) { readRows.delete(label); memory.seen[label] ||= ['',0,null] } else failed ||= error } // Another device was faster. The next round joins its rows.
-      syncStep('Sending',++done,due.length)
+      syncStep(true,++done,due.length)
       if (Date.now()-kept > 2000) { kept = Date.now(); keepMemory() }
     }
     try {
@@ -3152,7 +3157,7 @@ async function syncOnce(asked) {
         const differs = [...mine].some(([key,value]) => rowText(there.get(key)) !== rowText(value)) || [...there.keys()].some(key => !mine.has(key) && !stayKeys.has(key))
         let event, together
         if (differs) {
-          if (!count) { sayDevice(6e5); syncStep('Sending',0,due.length); syncRoom = Math.max(0,syncRoom-1) }
+          if (!count) { sayDevice(6e5); syncStep(true,0,due.length); syncRoom = Math.max(0,syncRoom-1) }
           together = new Map([...stays,...mine])
           try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/50),(memory.seen[label]?.[1] || 0)+1),[['t',mark],...(now.spare ? [endsIn(604800)] : [])]) }
           catch (error) {
@@ -3203,14 +3208,14 @@ function syncNow(asked) {
   if (!asked && $('editor').open) return syncSoon(3000) // Nothing changes under your hands.
   const job = async () => {
     try {
-      syncStep('Syncing')
+      syncStep(true)
       await fileReady
       memory = {...newMemory(),...memory,...recall(memoryKey)} // Another tab may have synced meanwhile.
       let received = false
       if (heardOf.size && line?.fit()) { const events = [...heardOf.values()].sort(newestFirst).reverse().map(event => [tagOf(event,'d'),event]); heardOf.clear(); received = await joinEvents(keyOwner(syncSecret),events) }
       const result = await syncOnce(asked)
       received ||= result.received; showTick = received || !!result.sent; syncFails = 0; syncError = ''; syncedAt = Date.now()
-      if (asked) notice(received ? result.sent ? 'Synced. Sent and received changes.' : 'Synced. Received changes.' : result.sent ? 'Synced. Sent your changes.' : 'Synced. Nothing new.')
+      if (asked) notice(`Synced. ${received ? result.sent ? 'Sent and received changes.' : 'Received changes.' : result.sent ? 'Sent your changes.' : 'Nothing new.'} ${syncNews()}`.trim(),tooLarge.size > 0)
     } catch (error) {
       if (!error.moved && !syncOn()) return // Turned off meanwhile, and that said why.
       keepMemory(); hangUp()
@@ -3218,7 +3223,7 @@ function syncNow(asked) {
       // Said once if you asked. Then it tries again by itself: after 10 seconds, 20, 40, then every minute.
       syncError = why(error).replace(/\.$/,''); if (asked || error.moved) notice('Not synced: '+syncError+'.',true)
       if (syncOn()) { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(),!syncFails++ && backups().length ? 300 : Math.min(6e4,5000*2**Math.min(syncFails,4))*(.7+Math.random()*.3)) }
-    } finally { syncing = null; syncStep(''); setTimeout(openArrived); if (syncAgain) { syncAgain = false; syncSoon() } }
+    } finally { syncing = null; syncStep(false); setTimeout(openArrived); if (syncAgain) { syncAgain = false; syncSoon() } }
   }
   if (!window.NostrSync) run('nostrCrypto')
   return syncing = inTurn(job)
@@ -3242,13 +3247,14 @@ async function inTurn(job) {
 }
 const ago = at => { const minutes = Math.round((Date.now()-at)/6e4); return minutes < 1 ? 'just now' : minutes < 60 ? plural(minutes,'minute')+' ago' : dateTime(at) }
 const otherDevices = () => Object.entries(memory.devices).filter(([id,{at,out}]) => id !== memory.device && !out && at > Date.now()-90*864e5).sort(([,a],[,b]) => b.at-a.at)
-// The button turns while it syncs, though not for a moment's work, and always ends on a whole turn. A tick follows if anything was sent or received.
+// Both sync buttons turn while it syncs, though not for a moment's work, and always ends on a whole turn. A tick follows if anything was sent or received.
+const syncButtons = document.querySelectorAll('.syncs')
 let spinTimer, spinning = 0, showTick = false
 function spin(on) {
   clearTimeout(spinTimer)
   spinTimer = setTimeout(() => {
-    spinning = on ? spinning || Date.now() : 0; $('syncNow').classList.toggle('busy',on)
-    const face = name => $('syncNow').querySelector('use').setAttribute('href','#i-'+name)
+    spinning = on ? spinning || Date.now() : 0; for (const button of syncButtons) button.classList.toggle('busy',on)
+    const face = name => { for (const button of syncButtons) button.querySelector('use').setAttribute('href','#i-'+name) }
     face(!on && showTick ? 'check' : 'sync')
     if (!on && showTick) { showTick = false; spinTimer = setTimeout(() => face('sync'),1500) }
   },on ? spinning ? 0 : 120 : spinning ? 1000-(Date.now()-spinning)%1000 : 0)
@@ -3258,24 +3264,18 @@ async function removeDevice(id) {
   if (!confirm(`Remove ${name}? It stops syncing the next time it connects, and keeps what it has. If you lost it, make a new sync key instead.`)) return
   memory.devices[id] = {name,at:Date.now(),out:true}; keepMemory(); syncShow(); tellRows(); await syncNow()
 }
-// What the sync is doing. A bar shows when that takes a while, and a number once it is known how much there is to do.
-let syncDoing = '', syncDone = 0, syncTotal = 0, syncSince = 0, stepTimer
-function syncStep(text,done=0,total=0) {
-  if (text && !syncDoing) { syncSince = Date.now(); setTimeout(syncShow,1100) }
-  syncDoing = text; syncDone = done; syncTotal = total
-  if (!text || !done) syncShow(); else stepTimer ||= setTimeout(() => { stepTimer = 0; syncShow() },100)
+// While it syncs, both buttons show how far it is. All messages are popups: when you ask for a sync, and for a problem when you open its page.
+let syncDoing = false, syncDone = 0, syncTotal = 0, stepTimer
+function syncStep(doing,done=0,total=0) {
+  syncDoing = doing; syncDone = done; syncTotal = total
+  if (!doing || !done) syncShow(); else stepTimer ||= setTimeout(() => { stepTimer = 0; syncShow() },100)
 }
+const syncNews = () => [tooLarge.size && `Too large to sync: ${[...tooLarge].join(', ')}. Remove a picture or some text.`,line?.spare && 'The relay doesn’t answer, so backup relays stand in.',pdfStatus()].filter(Boolean).join(' ')
 function syncShow() {
-  const doing = syncDoing, counted = syncTotal > 8, percent = Math.floor(100*syncDone/syncTotal), [bar,count] = $('syncProgress').children
-  $('syncProgress').hidden = !doing || !counted && Date.now()-syncSince < 1000
-  if (counted) { bar.max = syncTotal; bar.value = syncDone } else bar.removeAttribute('value')
-  count.textContent = counted ? `${syncDone} of ${syncTotal}` : ''
-  $('syncNow').style.setProperty('--done',doing && counted ? percent+'%' : 0)
-  const nostr = !!relay, others = otherDevices()
-  $('syncNow').setAttribute('aria-busy',!!doing); spin(!!doing); $('syncNow').classList.toggle('failed',nostr && !doing && !!syncError)
-  $('syncNow').title = nostr && syncError ? 'Not synced: '+syncError : tips['#syncNow']; $('syncLabel').textContent = nostr && !doing && syncError ? 'Not synced' : doing && counted ? percent+'%' : 'Sync'
-  $('syncStatus').textContent = doing ? doing+'…' : syncError ? `Not synced: ${syncError}.${syncOn() ? ' It keeps trying.' : ''}` : !syncOn() ? syncBy === 'code' ? 'Not syncing yet. Add a device here, or enter a code from one that syncs already.' : 'Sign in to start syncing. Your devices sync if they use the same account.' : tooLarge.size ? `Synced, except what is too large: ${[...tooLarge].join(', ')}. Remove a picture or some text.` : syncedAt ? `Synced ${ago(syncedAt)}. ${line?.spare ? 'The relay doesn’t answer, so backup relays stand in.' : 'Changes sync by themselves.'}` : 'Changes sync by themselves.'
-  $('pdfStatus').textContent = pdfStatus()
+  const percent = syncDoing && syncTotal > 8 ? Math.floor(100*syncDone/syncTotal)+'%' : '', failed = !!relay && !syncDoing && !!syncError, others = otherDevices()
+  for (const [i,button] of syncButtons.entries()) { button.style.setProperty('--done',percent || 0); button.setAttribute('aria-busy',syncDoing); button.lastElementChild.textContent = percent || (i ? 'Sync now' : failed ? 'Not synced' : 'Sync') }
+  spin(syncDoing); $('syncNow').classList.toggle('failed',failed)
+  $('syncNow').title = relay && syncError ? 'Not synced: '+syncError : tips['#syncNow']; $('devices').hidden = !syncOn()
   $('deviceList').innerHTML = !syncOn() ? '' : `<div class="device"><span>${escapeHTML(deviceName())}</span><small>This device</small></div>`+others.map(([id,{name,at}]) => `<div class="device"><span>${escapeHTML(name)}</span><small${online(id) ? ' class="online">Open now' : '>'+ago(at)}</small>${squareButton('close','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" onclick="removeDevice(this.dataset.id)"`)}</div>`).join('')
   $('addButton').hidden = !syncOn() && syncBy !== 'code'; $('joinRow').hidden = syncBy !== 'code' || syncOn() && !!others.length; $('keyButtons').hidden = $('syncAsk').hidden = !syncOn(); $('signIn').textContent = syncOn() ? 'Sign in again' : 'Sign in'
 }
@@ -3290,7 +3290,7 @@ document.addEventListener('visibilitychange',() => {
 addEventListener('online',() => { hangUp(); syncSoon(500) })
 setInterval(() => {
   if (document.hidden) return
-  if ($('syncStatus').checkVisibility()) { sayHello(); syncShow() }
+  if ($('nostrSettings').checkVisibility()) { sayHello(); syncShow() }
   if (syncedAt && Date.now()-syncedAt > 3e5 && !syncError) syncNow()
 },15000)
 
@@ -3566,8 +3566,9 @@ async function joinDevice(text=$('joinCode').value) {
         if (!validPubkey(key)) throw Error('That code was used or is too old. Make a new one.')
         if (old) throw Error('That code is too old, or this device’s clock is wrong.')
         await putCode(server,owner,{},event)
+        if (wait) { syncStep(true); notice('Waiting for the other device…') }
         if (wait) for (let end = Date.now()+6e4, ready; !ready && Date.now() < end;) {
-          syncStep('Waiting for the other device'); await pause(500)
+          await pause(500)
           try { const news = await readCode(await openLine(),owner); ready = news && (await readEvent(owner,news)).ready } catch {}
         }
       }
@@ -3651,7 +3652,7 @@ async function setUp(action) {
   syncBusy = true; $('syncForm').setAttribute('aria-busy',true)
   try { await action() }
   catch (error) { notice(why(error),true) }
-  finally { syncBusy = false; if (!syncing) syncDoing = ''; $('syncForm').removeAttribute('aria-busy'); syncView(); setTimeout(openArrived) }
+  finally { syncBusy = false; if (!syncing) syncDoing = false; $('syncForm').removeAttribute('aria-busy'); syncView(); setTimeout(openArrived) }
 }
 // The Sync button: whichever way was chosen, or how to choose one.
 async function sync() {
