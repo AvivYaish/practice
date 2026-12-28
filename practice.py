@@ -6,7 +6,7 @@
 
 from collections import Counter, defaultdict
 from array import array
-from contextlib import contextmanager, suppress
+from contextlib import closing, contextmanager, suppress
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache, partial
 from copy import deepcopy
@@ -15,6 +15,7 @@ from urllib.parse import quote, unquote_to_bytes
 from urllib.request import urlopen
 from itertools import count
 from types import SimpleNamespace
+from concurrent.futures import ThreadPoolExecutor
 import asyncio, base64, gzip, hashlib, hmac, html, io, json, os, platform, random, re, secrets, shutil, sys, threading, time, webbrowser, zlib
 from pathlib import Path
 
@@ -352,6 +353,7 @@ def merge_progress(own, remote):
 # ---- Sync. The same rows, groups and rules as in the web app, so both make the same data. ----
 # Everything is cut into rows: one for each deck, question, picture, tag, answered question and device. A row is kept as the text of its key and of its value.
 SYNC_STATE = Path(__file__).with_name("practice.sync")  # What this device last saw on the relays.
+BACKUP_RELAYS = "wss://relay.nostr.net wss://relay.snort.social wss://nostr.oxtr.dev"  # They stand in while the usual one doesn't answer.
 DEFAULT_RELAY, ACCOUNT_LABEL, CODE_MINUTES = "wss://relay.primal.net", "c7a6ebc3a6d2385cc4ce558be97ef7ba", 10
 GROUP_LIMIT, BIG_ROW = 48000, 8000
 SYNCING, HANDS = threading.RLock(), threading.Lock()  # One sync at a time, and none while you are editing.
@@ -385,7 +387,7 @@ class Moved(ValueError): """This device no longer belongs to the others."""
 class TooLarge(ValueError): pass
 
 def read_memory():
-  memory = {"device": uuid4().hex, "devices": {}, "groups": 1, "newest": 0, "seen": {}, "waiting": {}, "checked": 0, "partly": False, "pictures": {}}
+  memory = {"device": uuid4().hex, "devices": {}, "groups": 1, "newest": 0, "seen": {}, "waiting": {}, "checked": 0, "partly": False, "spared": False, "pictures": {}}
   with suppress(OSError, ValueError): memory.update(json.loads(SYNC_STATE.read_text(encoding="utf-8")))
   return memory
 def keep_memory(memory):
@@ -584,6 +586,7 @@ class Owner:
     from nostr_sdk import EventBuilder, Kind, Tag, Timestamp
     return json.loads(EventBuilder(Kind(kind), content).tags(list(map(Tag.parse, tags))).custom_created_at(Timestamp.from_secs(created)).finalize(self.keys).as_json())
   def seal(self, label, text, created, *tags):
+    text = f'{text[:-1]}{"," * (text != "{}")}"at":{created}}}'  # Inside, a relay can't change it.
     if len(packed := pack(text)) > 65535: raise TooLarge("Something is too large to sync. Shorten its text or remove a picture.")
     return self.sign(30078, self.keys.nip44_encrypt(self.public_key, packed), [["d", label], *tags], created)
   def open(self, event): return unpack(self.keys.nip44_decrypt(self.public_key, event["content"]))
@@ -603,13 +606,18 @@ def relay_urls(text):
 
 class Line:
   """A connection to one or more relays. Each holds everything, so one can fail."""
-  def __init__(self, text):
+  def __init__(self, text, spare=False):
     from websockets.sync.client import connect
-    self.urls, self.sockets, self.heard, self.made = relay_urls(text), [], [], time.monotonic()
-    for url in self.urls:
-      with suppress(Exception): self.sockets.append(connect(url, open_timeout=10, close_timeout=2, max_size=8 * 1024 * 1024).__enter__())
+    self.urls, self.spare, self.heard, self.known, self.made = relay_urls(text), spare, [], set(), time.monotonic()
+    def reach(url):
+      with suppress(Exception): return connect(url, open_timeout=8, close_timeout=2, max_size=8 * 1024 * 1024).__enter__()
+    self.sockets = list(filter(None, self.together(reach, self.urls)))
     require(self.sockets, "Cannot reach the relay")
-  def all(self): return len(self.sockets) == len(self.urls)
+  @staticmethod
+  def together(action, items):
+    if len(items) < 2: return list(map(action, items))
+    with ThreadPoolExecutor(len(items)) as pool: return list(pool.map(action, items))
+  def all(self): return not self.spare and len(self.sockets) == len(self.urls)
   def fit(self): return self.sockets and (self.all() or time.monotonic() - self.made < 60)  # One that is missing is tried again after a minute.
   def close(self):
     for socket in self.sockets:
@@ -621,7 +629,7 @@ class Line:
   def packet(self, socket, timeout):
     packet = None
     with suppress(ValueError): packet = json.loads(socket.recv(timeout=timeout))
-    if isinstance(packet, list) and packet[:2] == ["EVENT", "live"]: self.heard.append(packet[2])
+    if isinstance(packet, list) and packet[:2] == ["EVENT", "live"] and packet[2]["id"] not in self.known and packet[2]["id"] not in SENT: self.heard.append(packet[2])
     return packet if isinstance(packet, list) else []
   def ask(self, socket, message, finish):
     """Send something and read until the relay has answered it."""
@@ -644,19 +652,18 @@ class Line:
     while again < 2:
       page, size = self.ask(socket, ["REQ", uuid4().hex, {"kinds": [30078], "limit": 500, "authors": [owner.pubkey], **wanted, **({"until": until} if until else {})}], "EOSE"), len(events)
       events.update((event["id"], event) for event in page if event["kind"] == 30078 and event["pubkey"] == owner.pubkey and event["id"] not in events and Event.from_json(json.dumps(event)).verify())
-      if not page: break
+      if len(page) < 100: break  # No relay stops this early.
       oldest, again = min(event["created_at"] for event in page), 0 if len(events) > size else again + 1
       until = oldest - 1 if again else oldest
     return list(events.values())
   def each(self, action):
-    results = []
-    for socket in list(self.sockets):
-      try: results.append((socket, action(socket)))
-      except ValueError as error: results.append((socket, error))
+    def run(socket):
+      try: return socket, action(socket)
+      except ValueError as error: return socket, error
       except Exception:
         self.drop(socket)
-        results.append((socket, ValueError("The relay disconnected")))
-    return results
+        return socket, ValueError("The relay disconnected")
+    return self.together(run, list(self.sockets))
   def get(self, owner, heal=False, **wanted):
     """The newest event at each label. With `heal`, a relay that missed some gets them from the others."""
     results = self.each(lambda socket: self.read(socket, owner, {"#" + key if key in "dt" else key: value for key, value in wanted.items()}))
@@ -668,7 +675,7 @@ class Line:
       for label, event in newest.items():
         if has.get(label, {}).get("id") != event["id"]:
           with suppress(Exception): self.ask(socket, ["EVENT", event], "OK")
-    return newest, len(good) == len(self.urls)
+    return newest, not self.spare and len(good) == len(self.urls)
   def send(self, event):
     def put(socket):
       for wait in (1, 2, 4, 8, 0):
@@ -692,20 +699,23 @@ class Line:
     results = [answers for _, answers in self.each(put) if isinstance(answers, dict)]
     require(results, "The relay disconnected")
     return [True if any(answers[event["id"]] is True for answers in results) else results[0][event["id"]] for event in events]
-  def listen(self, owner, since):
+  def listen(self, owner, since, known):
+    self.known = known
     for socket in self.sockets:
       with suppress(Exception): socket.send(compact(["REQ", "live", {"kinds": [30078], "authors": [owner.pubkey], "#t": [owner.label("rows")], "since": since}]))
   def wait(self, seconds):
-    """Wait for news. Returns whether there is any."""
-    end = time.monotonic() + seconds
-    while not self.heard and self.sockets and time.monotonic() < end:
+    """Wait for news, and take all that is there."""
+    end, more = time.monotonic() + seconds, False
+    while self.sockets and (more or not self.heard and time.monotonic() < end):
+      more = False
       for socket in list(self.sockets):
-        try: self.packet(socket, seconds / len(self.sockets) / 4)
+        try:
+          self.packet(socket, 0 if self.heard else seconds / len(self.sockets) / 4)
+          more = True
         except TimeoutError: pass
         except Exception: self.drop(socket)
-    return bool(self.heard)
 
-READ = {}  # The rows of the events read or sent lately, by label.
+READ, SENT = {}, set()  # The rows of the events read or sent lately, by label, and what this device sent.
 def group_rows(rows, memory):
   """Rows are spread over groups by their key. The number of groups only grows, and all devices use the largest they have seen, so they agree on where a row belongs."""
   sizes = {key: width(key) + width(text) for key, text in rows.items()}
@@ -731,23 +741,25 @@ def is_foreign(key, text, rows):
   if not deck: return True
   return not deck.get("deleted") and key not in rows and (kind == "picture" or kind in ("question", "tag") and (value[0] is None or kind == "question" and lacks_picture(value[1])))
 
-def join_events(owner, events, memory):
+def join_events(owner, events, memory, again=False):
   read = []
-  for number, (label, event) in enumerate(events.items(), 1):
+  for number, (label, event) in enumerate(events, 1):
     SYNCER.step = "Receiving", number, len(events)
     identity, at, _ = memory["seen"].get(label, ("", 0, None))
-    if identity == event["id"] and READ.get(label, ("",))[0] == identity or event["created_at"] < at or event["created_at"] == at and event["id"] > identity: continue
+    if (not again or READ.get(label, ("",))[0] == identity) if identity == event["id"] else event["id"] in SENT: continue
+    late = event["created_at"] < at or event["created_at"] == at and event["id"] > identity  # Sent before what is there now, by a device that didn't know of that yet. Its rows still count.
     try: content = owner.open(event)
     except Exception:
-      saw(label, event, {}, memory)  # Nobody else can write with this key, so this is damage. It gets replaced.
+      if not late: saw(label, event, {}, memory)  # Nobody else can write with this key, so this is damage. It gets replaced.
       continue
     if not isinstance(content, dict): continue
     if content.get("moved"): raise Moved("The sync key was changed on another device. " + ("Get a new code from it." if sync_settings()["method"] == "code" else "Sign in again."))
     if type(content.get("groups")) is int and 1 <= content["groups"] <= 4096: memory["groups"] = max(memory["groups"], content["groups"])
-    read.append((label, event, {row[0]: canon(row[1]) for row in content.get("rows") or [] if isinstance(row, list) and len(row) == 2 and isinstance(row[0], str)}))
-  changed = bool(read) and take_rows([rows for _, _, rows in read], memory, not memory["newest"])
+    read.append((label, event, late, {row[0]: canon(row[1]) for row in content.get("rows") or [] if isinstance(row, list) and len(row) == 2 and isinstance(row[0], str)}))
+  changed = bool(read) and take_rows([rows for *_, rows in read], memory, not memory["newest"])
   known = what_is_known()
-  for label, event, rows in read:
+  for label, event, late, rows in read:
+    if late: continue
     saw(label, event, rows, memory)
     # Rows of a deck that hasn't come yet, or questions without their picture, are read again once more is known.
     waits = False
@@ -764,36 +776,39 @@ def saw(label, event, rows, memory):
   memory["seen"][label] = [event["id"], event["created_at"], None]
   memory["newest"] = max(memory["newest"], event["created_at"])
 
-def sync_once(line, asked=False, fresh=True):
+def sync_once(line, fresh=True):
   """Read what is new, join it, then send each group that says something else here than there. Returns whether anything was received and how much was sent."""
   with SYNCING, FileLock(SYNC_STATE.with_suffix(".lock"), timeout=10):
     memory, owner = read_memory(), Owner(keyring_value("key"))
-    try: return sync_rows(line, owner, memory, asked, fresh)
+    try: return sync_rows(line, owner, memory, fresh)
     except Moved:
       forget_key(memory)
       raise
     finally:
       keep_memory(memory)
       SYNCER.step = "", 0, 0
-def sync_rows(line, owner, memory, asked, fresh):
+def sync_rows(line, owner, memory, fresh):
   mark, received, sent = owner.label("rows"), False, 0
-  full = asked or not memory["newest"] or clock() - memory["checked"] > DAY or memory["partly"] and line.all()
+  full = not memory["newest"] or clock() - memory["checked"] > 7 * DAY or memory["partly"] and line.all()
+  require(memory["newest"] or not line.spare, "Cannot reach the relay")  # The others don't have it all.
   def say_device(after):
     if clock() - memory["devices"].get(memory["device"], {}).get("at", 0) > after: memory["devices"][memory["device"]] = {"name": device_name(), "at": clock()}
   say_device(6 * 60 * MINUTE)  # Four times a day, or when there is something to send anyway.
-  if asked: READ.clear()  # Then everything is read again, whatever this device thinks it has.
   if full or fresh:
-    newest, sure = line.get(owner, full, t=[mark], **({} if full else {"since": memory["newest"] - 600}))
+    newest, sure = line.get(owner, True, t=[mark], **({} if full else {"since": memory["newest"] - 600}))
+    if not full and not newest and not line.spare:  # Not even the last one is there, so the relay lost things.
+      full = True
+      newest, sure = line.get(owner, True, t=[mark])
     if full and sure:  # What a relay lost is sent again.
       for label, (identity, at, _) in list(memory["seen"].items()):
         if identity and newest.get(label, {}).get("created_at", -1) < at:
           del memory["seen"][label]
           READ.pop(label, None)
-    received = join_events(owner, newest, memory)
+    received = join_events(owner, newest.items(), memory)
     if full: memory.update(checked=clock(), partly=memory["partly"] and not sure)
   elif line.heard:
     events, line.heard = [event for event in line.heard if event.get("pubkey") == owner.pubkey], []
-    received = join_events(owner, newest_of(events), memory)
+    received = join_events(owner, [(label_of(event), event) for event in sorted(events, key=lambda event: event["created_at"])], memory)
   settle_id()
   for attempt in range(8):
     require(attempt < 7, "Other devices are syncing a lot. Trying again soon")
@@ -807,9 +822,9 @@ def sync_rows(line, owner, memory, asked, fresh):
     names = {owner.label(name): group for name, group in group_rows(rows, memory).items()}
     due = [label for label in dict.fromkeys([*names, *memory["seen"]]) if memory["seen"].get(label, (0, 0, None))[2] != sum_of(names.get(label))]
     if not due: break
-    # Look at these again right before sending. If another device was faster, join its rows first.
-    joined = [join_events(owner, line.get(owner, d=due[start:start + 100])[0], memory) for start in range(0, len(due), 100)]
-    if any(joined):
+    # To change one, its rows must be known. If another device is faster, this one hears of it or is refused, and joins its rows then.
+    unread = [label for label in due if label in memory["seen"] and READ.get(label, (None,))[0] != memory["seen"][label][0]]
+    if join_events(owner, [pair for start in range(0, len(unread), 100) for pair in line.get(owner, d=unread[start:start + 100])[0].items()], memory, True):
       received = True
       continue
     # The deck list goes first and pictures next, since other devices need them to place the rest.
@@ -821,11 +836,15 @@ def sync_rows(line, owner, memory, asked, fresh):
       nonlocal sent, done
       for (label, mine, event, together), taken in zip(batch, line.send_all([event for _, _, event, _ in batch]) if batch else []):
         if taken is not True:
-          if re.search("replaced|newer", taken): continue  # Another device was faster. The next round joins its rows.
+          if re.search("replaced|newer", taken):  # Another device was faster. The next round joins its rows.
+            READ.pop(label, None)
+            memory["seen"].setdefault(label, ["", 0, None])
+            continue
           line.send(event)  # Slowly, or this says why not.
         sent += 1
+        SENT.add(event["id"])
         saw(label, event, together, memory)
-        memory["partly"] = memory["partly"] or not line.all()  # A relay that is away missed this.
+        memory.update(partly=memory["partly"] or not line.all(), spared=memory["spared"] or line.spare)  # A relay that is away missed this.
         memory["seen"][label][2] = sum_of(mine)
       done += len(batch)
       batch.clear()
@@ -839,10 +858,10 @@ def sync_rows(line, owner, memory, asked, fresh):
         done += 1
         continue
       if not sent and not batch: say_device(10 * MINUTE)
-      if batch and (len(batch) == 20 or first(batch[-1][0]) != first(label)): flush()
+      if batch and (len(batch) == 64 or first(batch[-1][0]) != first(label)): flush()
       together = {**kept, **mine}
       text = f'{{"groups":{memory["groups"]},"rows":[' + ",".join(f"[{compact(key)},{text}]" for key, text in together.items()) + "]}"
-      try: event = owner.seal(label, text, max(start + number // 50, memory["seen"].get(label, (0, 0))[1] + 1), ["t", mark])
+      try: event = owner.seal(label, text, max(start + number // 50, memory["seen"].get(label, (0, 0))[1] + 1), ["t", mark], *([["expiration", str(int(time.time()) + 604800)]] if line.spare else []))
       except TooLarge:
         if len(mine) > 1:
           memory["groups"] *= 2
@@ -852,6 +871,9 @@ def sync_rows(line, owner, memory, asked, fresh):
       number += 1
       batch.append((label, mine, event, together))
     flush()
+  if memory["spared"] and line.all() and not memory["partly"]:  # The usual relay has it all again, so nothing stays with the others. What they don't delete ends in a week.
+    memory["spared"] = False
+    with suppress(ValueError, OSError), closing(Line(BACKUP_RELAYS, True)) as spare: erase_key(spare, owner.secret.hex())
   return received, sent
 # ---- One file with everything: the first deck at the top, so it is also a deck file, then the other decks, the deck list and settings. ----
 def titled(path):
@@ -967,7 +989,7 @@ def use_key(key, memory=None):
   """The sync key, wherever it comes from. Everything seen under another key no longer counts."""
   memory = memory or read_memory()
   if key != keyring_value("key"):
-    memory.update({name: value for name, value in {"devices": {}, "groups": 1, "newest": 0, "seen": {}, "waiting": {}, "checked": 0, "partly": False}.items()})
+    memory.update({name: value for name, value in {"devices": {}, "groups": 1, "newest": 0, "seen": {}, "waiting": {}, "checked": 0, "partly": False, "spared": False}.items()})
     READ.clear()
   if key: keyring_value("key", key)
   else: keyring_value("key", remove=True)
@@ -998,9 +1020,19 @@ def key_from(prefix, text):
   if not text.startswith(prefix + "1") or len(words) != 58 or -1 in words or key_sum(prefix, words) != 1: return ""
   return f"{int(''.join(f'{word:05b}' for word in words[:52])[:256], 2):064x}"
 def relay_after(relay): return "" if relay == DEFAULT_RELAY else " " + relay
+def reach(relay, own=False, failed=False):
+  """Connect to the relays. While the usual one doesn't answer, or the last sync with it `failed`, others stand in. A relay of your own has none."""
+  try:
+    require(not failed, "The relay doesn’t work")
+    return Line(relay)
+  except ValueError:
+    if own or not has_backups(relay): raise
+    with suppress(ValueError): return Line(BACKUP_RELAYS, True)
+    raise
+def has_backups(relay): return relay_urls(relay) == relay_urls(DEFAULT_RELAY)
 @contextmanager
-def open_line(relay=None):
-  line = Line(relay or sync_settings()["relay"])
+def open_line(relay=None, own=False):
+  line = reach(relay or sync_settings()["relay"], own)
   try: yield line
   finally: line.close()
 def next_stamp(*others): return max(int(time.time()), *(at + 1 for at in others)) if others else int(time.time())
@@ -1079,7 +1111,7 @@ def sign_in(secret, fresh=""):
   key = key_from("nsec", secret) or (secret.strip().lower() if re.fullmatch("[0-9a-fA-F]{64}", secret.strip()) else "")
   require(key, "That isn’t a Nostr account key. It starts with nsec1.")
   account = Owner(key)
-  with SYNCING, open_line() as line:
+  with SYNCING, open_line(own=True) as line:
     def read():
       newest, sure = line.get(account, d=[ACCOUNT_LABEL])
       event = newest.get(ACCOUNT_LABEL)
@@ -1109,7 +1141,7 @@ def erase_key(line, key, tell=False):
 def change_key(secret=""):
   """For a lost device: everything goes under a new key, and what was under the old one is deleted."""
   old, key = keyring_value("key"), new_key()
-  with SYNCING, open_line() as line:
+  with SYNCING, open_line(own=True) as line:
     sync_once(line, True)
     if sync_settings()["method"] == "code": use_key(key)
     else: sign_in(secret, key)
@@ -1188,9 +1220,9 @@ class Syncer(threading.Thread):
       text, done, total = self.step
       return f"{text}…  {bar(done, total)}  {done} of {total}" if total > 8 else "Syncing…"
     if self.error: return f"Not synced: {self.error.rstrip('.')}. It keeps trying." if self.on() else f"Not synced: {self.error}"
-    return f"Synced {when_ago(self.at)}. Changes sync by themselves." if self.at and self.on() else ""
+    return f"Synced {when_ago(self.at)}. {'The relay doesn’t answer, so backup relays stand in.' if self.line and self.line.spare else 'Changes sync by themselves.'}" if self.at and self.on() else ""
   def run(self):
-    done, seen, tries, fresh, since = None, None, 0, True, 0
+    done, tries, fresh = None, 0, True
     while not self.stopped.is_set():
       try:
         if sync_settings()["method"] == "nostr" and not keyring_value("key") and keyring_value("nostr"): sign_in(keyring_value("nostr"))  # Kept by an older version.
@@ -1200,23 +1232,22 @@ class Syncer(threading.Thread):
           self.stopped.wait(1)
           continue
         state = self.state()
-        if state != seen: seen, since = state, time.monotonic()
         link = state[2]["method"] == "link"
         if not link and (not self.line or not self.line.fit() or done and done[2:] != state[2:]):
           self.hang_up()
-          self.line, fresh = Line(state[2]["relay"]), True
+          self.line, fresh = reach(state[2]["relay"], failed=tries == 1 and has_backups(state[2]["relay"])), True
         heard = not link and self.line.heard
-        if (heard or fresh or state != done and (done is None or time.monotonic() - since > .8)) and HANDS.acquire(blocking=False):
+        if (heard or fresh or state != done) and HANDS.acquire(blocking=False):
           try: self.sync(link, fresh)
           finally: HANDS.release()
-          done, tries, fresh = self.state(), 0, False
+          done, tries, fresh = state, 0, False  # What changed meanwhile, also by this sync, is looked at once more.
         elif link: self.stopped.wait(1)
-        else: self.line.wait(.5)
+        else: self.line.wait(.05)
       except Exception as error:
         self.error, self.busy = str(error) or type(error).__name__, False
         self.hang_up()
         done, fresh = None, True
-        self.stopped.wait(min(60, 10 * 2 ** min(tries, 3)) * (.7 + random.random() * .3))
+        self.stopped.wait(.3 if not tries and has_backups(sync_settings()["relay"]) else min(60, 10 * 2 ** min(tries, 3)) * (.7 + random.random() * .3))
         tries += 1
     self.hang_up()
   def sync(self, link, fresh):
@@ -1225,7 +1256,9 @@ class Syncer(threading.Thread):
       if link: received = fold_file(Path(sync_settings()["file"]))
       else:
         received = sync_once(self.line, fresh=fresh)[0]
-        if fresh: self.line.listen(Owner(keyring_value("key")), max(0, read_memory()["newest"] - 60))
+        if fresh:
+          memory = read_memory()
+          self.line.listen(Owner(keyring_value("key")), max(0, memory["newest"] - 60), {row[0] for row in memory["seen"].values()})
       self.error, self.at = "", clock()
       if received: refresh_home()
     finally: self.busy = False

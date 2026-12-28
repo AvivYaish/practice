@@ -193,7 +193,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
       <label id="joinRow">Code from another device<span class="joined"><input id="joinCode" aria-label="Code from another device, or a saved sync key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"><button id="scan" type="button" onclick="scanCode()" data-icon="camera">Scan</button><button type="button" onclick="joinDevice()">Join</button></span></label>
       <div id="deviceList"></div>
       <details id="syncMore"><summary data-icon="chevron">Relay and sync key</summary>
-        <label>Relays, with spaces between<input id="syncRelay" autocomplete="off" spellcheck="false" inputmode="url"></label>
+        <label>Relays, with spaces between<small>If the usual one is down, backups stand in and are emptied afterwards. Your own relay has none.</small><input id="syncRelay" autocomplete="off" spellcheck="false" inputmode="url"></label>
         <div id="keyButtons" class="actions"><button type="button" onclick="showKey()">Show key</button><button id="newKey" class="danger" type="button" onclick="changeKey()">New key</button></div>
       </details>
     </div>
@@ -434,8 +434,9 @@ function unpackPictures(input) {
 // The questions are nearly all of a deck and rarely change, so their text is only made again after an edit.
 function textOnce(make) {
   let known = [], text
-  return questions => {
-    if (!known.length || known.length !== questions.length || questions.some((q,i) => q !== known[i])) { known = [...questions]; text = make(questions).slice(1) }
+  return (questions,ready) => {
+    if (ready) { known = [...questions]; text = ready }
+    else if (!known.length || known.length !== questions.length || questions.some((q,i) => q !== known[i])) { known = [...questions]; text = make(questions).slice(1) }
     return text
   }
 }
@@ -464,7 +465,7 @@ let mode = 'today', times = [], guessing = false, mock = null, skipped = 0
 const passedOver = new Set() // Questions you skipped in this session.
 const orders = new Map()
 let questions = [], answers = [], revealed = new Set(), index, started, selected, state = 'home'
-const defaultRelay = 'wss://relay.primal.net'
+const defaultRelay = 'wss://relay.primal.net', backupRelays = 'wss://relay.nostr.net wss://relay.snort.social wss://nostr.oxtr.dev'
 let file, fileQueue = Promise.resolve(), fileBusy = false, fileWrites = 0, relay = '', relayAddress = '', syncBy = 'code', syncSecret = '', amber = null, syncBusy = false
 // Shorter names on screen. Saved filters and records keep the long ones.
 const shownName = name => ({Unviewed:'New',Correct:'Right',correct:'right'})[name] || name
@@ -2425,6 +2426,7 @@ try {
   stored = inStorage(all => all.getItem(storageKey))
   const saved = readStored(stored)
   if (saved) replaceData(check(saved))
+  if (saved && deckId && stored.includes('"packed":')) questionsInStorage(bank,stored.slice(stored.lastIndexOf('"packed":'))) // Then the first answer is saved as fast as the next.
 } catch (error) {
   let copy = ''
   try { localStorage.removeItem(storageKey); localStorage.setItem(storageKey+'-unreadable',stored); stored = null; copy = ` A copy is kept in this browser as “${storageKey}-unreadable”.` } catch {} // Both at once might not fit.
@@ -2470,7 +2472,7 @@ async function resetApp() {
 function restart() { leaving = true; location.reload() }
 const syncMethod = () => relay ? syncBy === 'code' ? 'code' : 'nostr' : file ? 'link' : 'off'
 // The key stays, so turning sync on again carries on with the same devices.
-function clearSync() { relay = ''; clearTimeout(syncTimer); unlinkAll(); hangUp(); saveSyncSettings(); syncShow() }
+function clearSync() { relay = ''; clearTimeout(syncTimer); syncDue = false; unlinkAll(); hangUp(); saveSyncSettings(); syncShow() }
 function relayURL(text) {
   const url = URL.canParse(text) && new URL(text)
   if (!url || url.protocol !== 'wss:' && !(url.protocol === 'ws:' && ['localhost','127.0.0.1','[::1]'].includes(url.hostname))) throw Error('Use a wss:// relay URL.')
@@ -2610,7 +2612,7 @@ const rowKey = (kind,id='',key='') => JSON.stringify([kind,id,key]), deviceName 
   return `${names[find(/(Edg|OPR|CriOS|FxiOS|Version)/)] || find(/(Firefox|Chrome)/) || 'Browser'} on ${find(/(Android|iPhone|iPad|Windows|Mac|CrOS|Linux)/) || 'a device'}`
 }
 // What this device last saw at each label on the relays, so only what changed is read and sent.
-const memoryKey = 'practice-sync', newMemory = () => ({device:newAddress(),devices:{},groups:1,newest:0,seen:{},waiting:{},checked:0,partly:false})
+const memoryKey = 'practice-sync', newMemory = () => ({device:newAddress(),devices:{},groups:1,newest:0,seen:{},waiting:{},checked:0,partly:false,spared:false})
 let memory = {...newMemory(),...recall(memoryKey)}
 const keepMemory = () => remember(memoryKey,memory)
 let alone = false // While the first other device is being added there is nobody to sync with yet.
@@ -2620,11 +2622,16 @@ const syncOn = () => !!(relay && syncSecret && !alone)
 const deckExtras = ({metadata}) => Object.fromEntries(Object.entries(metadata).filter(([key]) => !['deck','title','base','sync_edits','tag_definitions'].includes(key) && !(key === 'manual' && metadata.manual?.edited)))
 const wins = (a,b) => canon(a) >= canon(b)
 // Rows never change once made, so the text of each is only made once.
-const rowTexts = new WeakMap()
+const rowTexts = new WeakMap(), rowSums = new WeakMap()
 function rowText(value) {
   if (!value || typeof value !== 'object') return canon(value)
   if (!rowTexts.has(value)) rowTexts.set(value,canon(value))
   return rowTexts.get(value)
+}
+function rowSum(key,value) {
+  if (!value || typeof value !== 'object') return key.startsWith('["picture"') ? key : key+canon(value) // A picture's name says what is in it.
+  if (!rowSums.has(value)) rowSums.set(value,checksum(rowText(value)).join('.'))
+  return key+rowSums.get(value)
 }
 // Many questions can share a picture, so it travels in a row of its own, and questions point at it with "#id".
 const pictureIds = new Map(), pictureById = new Map(), questionRows = new WeakMap()
@@ -2680,7 +2687,7 @@ function groupRows(rows) {
   }
   return groups
 }
-const sumOf = rows => rows?.size ? checksum([...rows].map(([key,value]) => key+rowText(value)).join('\n')).join('.') : ''
+const sumOf = rows => rows?.size ? checksum([...rows].map(([key,value]) => rowSum(key,value)).join('\n')).join('.') : ''
 // A row from another version of the app may be something this one can't use. It stays on the relay as it is.
 const rowTests = {
   deck:(value,id) => !!cleanDecks({[id]:value})[id],
@@ -2753,12 +2760,34 @@ const newestFirst = (a,b) => b.created_at-a.created_at || byOrder(a.id,b.id), ta
 const newestOf = events => new Map([...events].sort(newestFirst).reverse().map(event => [tagOf(event,'d'),event]))
 let line = null // The open connection. It stays open, so changes on other devices arrive at once.
 function hangUp() { const old = line; line = null; old?.close() }
-async function openLine() {
-  if (line?.fit()) return line
+// Waits for all of them, but no longer than three seconds after the first that worked.
+const mostOf = works => new Promise(resolve => {
+  const results = works.map(() => ({})), end = () => resolve([...results])
+  let left = works.length
+  if (!left) end()
+  works.forEach((work,i) => work.then(value => { results[i] = {value}; setTimeout(end,3000) },reason => { results[i] = {reason} }).finally(() => { if (!--left) end() }))
+})
+// While the usual relay doesn't answer, others stand in for it. A relay of your own has none.
+const backups = () => relayURLs(relay).join() === relayURLs(defaultRelay).join() ? relayURLs(backupRelays) : []
+async function openLine(own) {
+  if (line?.fit() && !(own && line.spare)) return line
   hangUp()
-  const urls = relayURLs(relay), pool = new NostrSync.SimplePool({enablePing:true}), of = relay, made = Date.now()
-  const relays = (await Promise.allSettled(urls.map(url => inTime(pool.ensureRelay(url),15000,'Cannot reach the relay')))).flatMap(result => result.value || [])
+  const spare = own ? [] : backups()
+  try {
+    if (spare.length && syncFails === 1) throw Error('The relay doesn’t work') // It answered, but the last sync with it failed.
+    return line = await connect(relayURLs(relay),false,spare.length ? 8000 : 15000)
+  } catch (error) {
+    if (!spare.length || navigator.onLine === false) throw error
+    line = await connect(spare,true,8000).catch(() => { throw error })
+    const now = line; setTimeout(() => { if (line === now && !document.hidden) syncSoon(0) },61000) // Then the usual one is tried again.
+    return line
+  }
+}
+async function connect(urls,spare,ms) {
+  const pool = new NostrSync.SimplePool({enablePing:true,verifyEvent:() => true}), of = relay, made = Date.now() // What comes is encrypted by a key only your devices have, which readEvent checks.
+  const relays = (await mostOf(urls.map(url => inTime(pool.ensureRelay(url),ms,'Cannot reach the relay')))).flatMap(result => result.value || [])
   if (!relays.length) { pool.destroy(); throw Error(navigator.onLine === false ? 'You are offline' : 'Cannot reach the relay') }
+  let lanes = 32 // How many go at once.
   const ask = (server,filter) => inTime(new Promise((resolve,reject) => {
     const events = []
     let done
@@ -2770,7 +2799,7 @@ async function openLine() {
     for (let until, again = 0; again < 2;) {
       const page = await ask(server,{kinds:[syncKind],limit:500,...filter,...(until && {until})}), size = events.size
       for (const event of page) if (event.kind === syncKind && filter.authors.includes(event.pubkey) && string(tagOf(event,'d'))) events.set(event.id,event)
-      if (!page.length) break
+      if (page.length < 100) break // No relay stops this early.
       const oldest = Math.min(...page.map(event => event.created_at))
       again = events.size > size ? 0 : again+1; until = again ? oldest-1 : oldest
     }
@@ -2780,25 +2809,25 @@ async function openLine() {
     try { await inTime(server.publish(event),30000,'The relay is too slow') }
     catch (error) {
       if (tries > 4 || !/rate|slow down|too (fast|many)/i.test(why(error))) throw Error(/created_at|future|timestamp/i.test(why(error)) ? 'This device’s clock is wrong' : 'The relay refused: '+why(error))
-      await new Promise(resolve => setTimeout(resolve,1000<<tries)); await put(server,event,tries+1)
+      lanes = Math.max(4,lanes>>1); await new Promise(resolve => setTimeout(resolve,1000<<tries)); await put(server,event,tries+1)
     }
   }
   const there = () => relays.filter(server => server.connected), up = () => there().length > 0, gone = () => Error('The relay disconnected')
   const send = async event => { if (!up()) throw gone(); return Promise.any(there().map(server => put(server,event))).catch(error => { throw error.errors[0] }) }
-  return line = {
-    send,up,all:() => there().length === urls.length,
-    fit:() => up() && of === relay && (relays.length === urls.length && relays.every(server => server.connected) || Date.now()-made < 60000), // One that is missing is tried again after a minute.
+  return {
+    send,up,spare,lanes:() => lanes,all:() => !spare && there().length === urls.length,
+    fit:() => up() && of === relay && (!spare && relays.length === urls.length && relays.every(server => server.connected) || Date.now()-made < 60000), // One that is missing is tried again after a minute.
     close:() => pool.destroy(),
     // The newest event at each label. With `heal`, a relay that missed some gets them from the others.
     async get(filter,heal) {
-      const asked = there(), said = await Promise.allSettled(asked.map(server => all(server,filter))), good = said.filter(result => result.value)
-      if (!good.length) throw said[0]?.reason || gone()
+      const asked = there(), said = await mostOf(asked.map(server => all(server,filter))), good = said.filter(result => result.value)
+      if (!good.length) throw said.find(result => result.reason)?.reason || gone()
       const newest = newestOf(good.flatMap(result => result.value))
       if (heal && asked.length > 1) for (const [i,{value}] of said.entries()) if (value) {
         const has = newestOf(value)
         for (const [label,event] of newest) if (has.get(label)?.id !== event.id) put(asked[i],event).catch(() => {})
       }
-      return {newest,sure:good.length === urls.length}
+      return {newest,sure:!spare && good.length === urls.length}
     },
     listen(filter,heard) { for (const server of there()) server.subscribe([{kinds:[syncKind],...filter}],{eoseTimeout:6e4,onevent:heard,onclose:() => setTimeout(() => { if (line && !up()) { hangUp(); syncSoon() } })}) }
   }
@@ -2812,10 +2841,15 @@ function keyOwner(key) {
   }
   return owners.get(key)
 }
-const readEvent = async (owner,event) => JSON.parse(await decompress(await owner.nip44.decrypt(owner.pubkey,event.content)))
+// Its time is also inside, where a relay can't change it. What older versions sent has none, so there the signature is checked.
+async function readEvent(owner,event) {
+  const value = JSON.parse(await decompress(await owner.nip44.decrypt(owner.pubkey,event.content)))
+  if (value?.at !== event.created_at && !NostrSync.verifyEvent(event)) throw Error('A relay changed this')
+  return value
+}
 const nextStamp = (...others) => Math.max(Math.floor(Date.now()/1000),...others.map(at => (at || 0)+1))
 async function sealEvent(owner,label,value,created_at,tags=[]) {
-  const payload = await compress(JSON.stringify(value))
+  const payload = await compress(JSON.stringify({...value,at:created_at}))
   if (payload.length > 65535) throw Object.assign(Error('Something is too large to sync. Shorten its text or remove a picture.'),{large:true})
   const content = await owner.nip44.encrypt(owner.pubkey,payload)
   if (!/^A[g-v]/.test(content)) throw Error('Your signer did not encrypt the text, so nothing was sent.') // How every NIP-44 text starts. Ours starts with H4sI.
@@ -2827,44 +2861,48 @@ async function sealEvent(owner,label,value,created_at,tags=[]) {
 // ---- One sync ----
 const tooLarge = new Set() // Questions with too much in them to sync.
 // Read what is new, join it, then send each group that says something else here than there.
-const readRows = new Map() // The rows of the events read or sent lately, by label.
+const readRows = new Map(), sentIds = new Set() // The rows of the events read or sent lately, by label, and what this device sent.
 // What came is stored first and only then counts as seen, so a sync that breaks off here just reads it again. Returns whether it changed anything.
 const whatIsKnown = decks => Object.keys(decks).sort().join()+pictureById.size
-async function joinEvents(owner,events) {
+async function joinEvents(owner,events,again) {
   const read = []
   let count = 0
   for (const [label,event] of events) {
-    syncStep('Receiving',++count,events.size)
-    const [id,at] = memory.seen[label] || []
-    if (id === event.id && readRows.get(label)?.id === id || event.created_at < at || event.created_at === at && event.id > id) continue
+    syncStep('Receiving',++count,events.length)
+    const [id,at] = memory.seen[label] || [], late = event.created_at < at || event.created_at === at && event.id > id // Sent before what is there now, by a device that didn't know of that yet. Its rows still count.
+    if (id === event.id ? !again || readRows.get(label)?.id === id : sentIds.has(event.id)) continue
     let content
-    try { content = await readEvent(owner,event) } catch { saw(label,event,new Map()); continue } // Nobody else can write with this key, so this is damage. It gets replaced.
+    try { content = await readEvent(owner,event) } catch { if (!late && NostrSync.verifyEvent(event)) saw(label,event,new Map()); continue } // Nobody else can write with this key, so this is damage. It gets replaced.
     if (content?.moved) throw Object.assign(Error('The sync key was changed on another device. '+(syncBy === 'code' ? 'Get a new code from it.' : 'Sign in again.')),{moved:true})
     const rows = new Map(Array.isArray(content?.rows) ? content.rows.filter(row => Array.isArray(row) && string(row[0])) : [])
     if (whole(content?.groups,1,4096)) memory.groups = Math.max(memory.groups,content.groups)
-    read.push([label,event,rows])
+    read.push([label,event,rows,late])
   }
   const changed = read.length > 0 && takeRows(read.map(([,,rows]) => rows))
   const decks = readDecks().decks, known = whatIsKnown(decks)
-  for (const [label,event,rows] of read) {
+  for (const [label,event,rows,late] of read) {
+    if (late) continue
     saw(label,event,rows)
     // Rows of a deck that hasn't come yet, or questions without their picture, are read again once more is known.
     if ([...rows].some(([key,value]) => { const [kind,id] = JSON.parse(key); return usable(key,value) && !['deck','device'].includes(kind) && (!decks[id] || kind === 'question' && missesPicture(value)) })) memory.waiting[label] = known; else delete memory.waiting[label]
   }
   return changed
 }
+// Only what differs from this is read or sent, so a sync with nothing new costs one question to the relay.
 function saw(label,event,rows) { readRows.set(label,{id:event.id,rows}); memory.seen[label] = [event.id,event.created_at,null]; memory.newest = Math.max(memory.newest,event.created_at) }
 async function syncOnce(asked) {
-  const open = line, now = await openLine(), owner = keyOwner(syncSecret), mark = owner.label('rows'), full = asked || !memory.newest || Date.now()-memory.checked > 864e5 || memory.partly && now.all(), from = {authors:[owner.pubkey],'#t':[mark]}
+  const open = line, now = await openLine(), owner = keyOwner(syncSecret), mark = owner.label('rows'), from = {authors:[owner.pubkey],'#t':[mark]}
   const sayDevice = after => { if (Date.now()-(memory.devices[memory.device]?.at || 0) > after) memory.devices[memory.device] = {name:deviceName(),at:Date.now()} }
-  let received = false, sent = 0
+  let received = false, sent = 0, full = !memory.newest || Date.now()-memory.checked > 6048e5 || memory.partly && now.all()
+  if (now.spare && full && !memory.newest) throw Error('Cannot reach the relay') // The others don't have it all.
   sayDevice(216e5) // Four times a day, or when there is something to send anyway.
-  if (asked) readRows.clear() // Then everything is read again, whatever this device thinks it has.
-  if (full || now !== open) {
-    const {newest,sure} = await now.get({...from,...(!full && {since:memory.newest-600})},full)
+  // An open connection has told of everything already.
+  if (full || asked || now !== open || !now.heard) {
+    let {newest,sure} = await now.get({...from,...(!full && {since:memory.newest-600})},true)
+    if (!full && !newest.size && !now.spare) { full = true; ({newest,sure} = await now.get(from,true)) } // Not even the last one is there, so the relay lost things.
     // What a relay lost is sent again.
     if (full && sure) for (const [label,[id,at]] of Object.entries(memory.seen)) if (id && !(newest.get(label)?.created_at >= at)) { delete memory.seen[label]; readRows.delete(label) }
-    received = await joinEvents(owner,newest)
+    received = await joinEvents(owner,[...newest])
     if (full) { memory.checked = Date.now(); if (sure) memory.partly = false }
   }
   for (let round = 0; ; round++) {
@@ -2875,10 +2913,10 @@ async function syncOnce(asked) {
     const rows = ownRows(), groups = groupRows(rows), names = new Map([...groups.keys()].map(name => [owner.label(name),name]))
     const due = [...new Set([...names.keys(),...Object.keys(memory.seen)])].filter(label => memory.seen[label]?.[2] !== sumOf(groups.get(names.get(label))))
     if (!due.length) break
-    // Look at these again right before sending. If another device was faster, join its rows first.
-    let joined = false
-    for (let i = 0; i < due.length; i += 100) joined = await joinEvents(owner,(await now.get({authors:[owner.pubkey],'#d':due.slice(i,i+100)})).newest) || joined
-    if (joined) { received = true; continue }
+    // To change one, its rows must be known. If another device is faster, this one hears of it or is refused, and joins its rows then.
+    const unread = due.filter(label => memory.seen[label] && readRows.get(label)?.id !== memory.seen[label][0]), parts = []
+    for (let i = 0; i < unread.length; i += 100) parts.push(now.get({authors:[owner.pubkey],'#d':unread.slice(i,i+100)}))
+    if (await joinEvents(owner,(await Promise.all(parts)).flatMap(({newest}) => [...newest]),true)) { received = true; continue }
     // The deck list goes first and pictures next, since other devices need them to place the rest.
     const rank = label => { const keys = [...groups.get(names.get(label))?.keys() || []]; return keys.some(key => key.startsWith('["deck"')) ? 0 : keys.some(key => key.startsWith('["picture"')) ? 1 : 2 }, start = Math.max(memory.newest,nextStamp())
     due.sort((a,b) => rank(a)-rank(b))
@@ -2887,11 +2925,11 @@ async function syncOnce(asked) {
     const post = async (label,mine,event,together) => {
       try {
         if (event) {
-          await now.send(event); sent++; saw(label,event,together)
-          memory.partly ||= !now.all() // A relay that is away missed this.
+          sentIds.add(event.id); await now.send(event); sent++; saw(label,event,together)
+          memory.partly ||= !now.all(); memory.spared ||= now.spare // A relay that is away missed this.
         }
         memory.seen[label][2] = sumOf(mine)
-      } catch (error) { if (!/replaced|newer/i.test(error.message)) failed ||= error } // Another device was faster. The next round joins its rows.
+      } catch (error) { if (/replaced|newer/i.test(error.message)) { readRows.delete(label); memory.seen[label] ||= ['',0,null] } else failed ||= error } // Another device was faster. The next round joins its rows.
       syncStep('Sending',++done,due.length)
       if (Date.now()-kept > 2000) { kept = Date.now(); keepMemory() }
     }
@@ -2901,16 +2939,16 @@ async function syncOnce(asked) {
         const differs = [...mine].some(([key,value]) => rowText(there.get(key)) !== rowText(value)) || [...there.keys()].some(key => !mine.has(key) && !stayKeys.has(key))
         let event, together
         if (differs) {
-          if (!count) { sayDevice(6e5); syncStep('Sending',0,due.length) }
+          if (!count) { sayDevice(6e5); syncStep('Sending',0,due.length); syncRoom-- }
           together = new Map([...stays,...mine])
-          try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/50),(memory.seen[label]?.[1] || 0)+1),[['t',mark]]) }
+          try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/50),(memory.seen[label]?.[1] || 0)+1),[['t',mark],...(now.spare ? [['expiration',String(Math.floor(Date.now()/1000)+604800)]] : [])]) }
           catch (error) {
             if (!error.large) throw error
             if (mine.size > 1) { memory.groups *= 2; break }
             tooLarge.add(JSON.parse([...mine.keys()][0])[2]); memory.seen[label] = ['',0,sumOf(mine)]; continue
           }
         }
-        await settle(i && rank(label) !== rank(due[i-1]) ? 0 : 7) // Eight at a time.
+        await settle(i && rank(label) !== rank(due[i-1]) ? 0 : now.lanes()-1)
         const work = post(label,mine,event,together).finally(() => sending.delete(work)); sending.add(work)
       }
       await settle(0)
@@ -2918,47 +2956,54 @@ async function syncOnce(asked) {
     keepMemory()
   }
   keepMemory()
+  if (memory.spared && now.all() && !memory.partly) emptyBackups()
   if (!now.heard) {
     now.heard = true
     now.listen({authors:[owner.pubkey],'#d':greetings.map(name => owner.label(name)),since:Math.floor(Date.now()/1000)-30},hearGreeting); greetedAt = 0; setTimeout(sayHello,300)
-    now.listen({...from,since:Math.max(0,memory.newest-60)},event => { if (memory.seen[tagOf(event,'d')]?.[0] !== event.id && !(event.created_at < memory.seen[tagOf(event,'d')]?.[1])) { heardOf.set(tagOf(event,'d'),event); syncSoon(200,true) } })
+    now.listen({...from,since:Math.max(0,memory.newest-60)},event => {
+      if (memory.seen[tagOf(event,'d')]?.[0] === event.id || sentIds.has(event.id)) return
+      heardOf.set(event.id,event); syncSoon(Date.now()-syncedAt < 1000 ? 300 : 20,true)
+    })
   }
   return {received,sent}
 }
 const heardOf = new Map() // Events that arrived by themselves since the last sync.
 
 // ---- When to sync ----
-let syncTimer, syncing = null, syncAgain = false, syncDue = false, syncFails = 0, syncError = '', syncedAt = 0, syncRoom = 6, syncRoomAt = 0
-// Soon after each change, but after a few in a row only every three seconds.
-function syncSoon(ms=800,heard=false) {
+let syncTimer, syncing = null, syncAgain = false, syncDue = false, syncFails = 0, syncError = '', syncedAt = 0, syncAt = 0, syncRoom = 8, syncRoomAt = 0
+// Right after each change, but after a few in a row only every two seconds.
+function syncSoon(ms=10,heard=false) {
   if (!syncOn()) return
-  if (!heard) { clearTimeout(tellTimer); tellTimer = setTimeout(tellRows,100) }
+  if (!heard) { clearTimeout(tellTimer); tellTimer = setTimeout(tellRows,10) }
   const now = Date.now()
-  syncRoom = Math.min(6,syncRoom+(now-syncRoomAt)/3000); syncRoomAt = now
-  clearTimeout(syncTimer); syncDue = true
-  syncTimer = setTimeout(() => syncNow(),document.hidden ? 0 : Math.max(ms,syncRoom < 1 ? (1-syncRoom)*3000 : 0))
+  syncRoom = Math.min(8,syncRoom+(now-syncRoomAt)/2000); syncRoomAt = now
+  const wait = document.hidden ? 0 : Math.max(ms,!heard && syncRoom < 1 ? (1-syncRoom)*2000 : 0)
+  if (syncDue && syncAt <= now+wait) return
+  clearTimeout(syncTimer); syncDue = true; syncAt = now+wait
+  syncTimer = setTimeout(() => syncNow(),wait)
 }
 function syncNow(asked) {
   if (!syncOn()) return
+  clearTimeout(syncTimer); syncDue = false
   if (syncing) { if (asked) return syncing.then(() => syncNow(true)); syncAgain = true; return syncing }
   if (!asked && $('editor').open) return syncSoon(3000) // Nothing changes under your hands.
-  clearTimeout(syncTimer); syncDue = false; syncRoom--
   const job = async () => {
     try {
       syncStep('Syncing')
       await fileReady
       memory = {...newMemory(),...memory,...recall(memoryKey)} // Another tab may have synced meanwhile.
       let received = false
-      if (heardOf.size && line?.fit()) { const events = new Map(heardOf); heardOf.clear(); received = await joinEvents(keyOwner(syncSecret),events) }
+      if (heardOf.size && line?.fit()) { const events = [...heardOf.values()].sort(newestFirst).reverse().map(event => [tagOf(event,'d'),event]); heardOf.clear(); received = await joinEvents(keyOwner(syncSecret),events) }
       const result = await syncOnce(asked)
       received ||= result.received; showTick = received || !!result.sent; syncFails = 0; syncError = ''; syncedAt = Date.now()
       if (asked) notice(received ? result.sent ? 'Synced. Sent and received changes.' : 'Synced. Received changes.' : result.sent ? 'Synced. Sent your changes.' : 'Synced. Nothing new.')
     } catch (error) {
+      if (!error.moved && !syncOn()) return // Turned off meanwhile, and that said why.
       keepMemory(); hangUp()
       if (error.moved) useKey('')
       // Said once if you asked. Then it tries again by itself: after 10 seconds, 20, 40, then every minute.
       syncError = why(error).replace(/\.$/,''); if (asked || error.moved) notice('Not synced: '+syncError+'.',true)
-      if (syncOn()) { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(),Math.min(6e4,1e4*2**Math.min(syncFails++,3))*(.7+Math.random()*.3)) }
+      if (syncOn()) { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(),!syncFails++ && backups().length ? 300 : Math.min(6e4,5000*2**Math.min(syncFails,4))*(.7+Math.random()*.3)) }
     } finally { syncing = null; syncStep(''); setTimeout(openArrived); if (syncAgain) { syncAgain = false; syncSoon() } }
   }
   if (!window.NostrSync) run('nostrCrypto')
@@ -3015,11 +3060,18 @@ function syncShow() {
   const nostr = !!relay, others = otherDevices()
   $('syncNow').setAttribute('aria-busy',!!doing); spin(!!doing); $('syncNow').classList.toggle('failed',nostr && !doing && !!syncError)
   $('syncNow').title = nostr && syncError ? 'Not synced: '+syncError : tips['#syncNow']; $('syncLabel').textContent = nostr && !doing && syncError ? 'Not synced' : doing && counted ? percent+'%' : 'Sync'
-  $('syncStatus').textContent = doing ? doing+'…' : syncError ? `Not synced: ${syncError}.${syncOn() ? ' It keeps trying.' : ''}` : !syncOn() ? syncBy === 'code' ? 'Not syncing yet. Add a device here, or enter a code from one that syncs already.' : 'Sign in to start syncing. Your devices sync if they use the same account.' : tooLarge.size ? `Synced, except what is too large: ${[...tooLarge].join(', ')}. Remove a picture or some text.` : syncedAt ? `Synced ${ago(syncedAt)}. Changes sync by themselves.` : 'Changes sync by themselves.'
+  $('syncStatus').textContent = doing ? doing+'…' : syncError ? `Not synced: ${syncError}.${syncOn() ? ' It keeps trying.' : ''}` : !syncOn() ? syncBy === 'code' ? 'Not syncing yet. Add a device here, or enter a code from one that syncs already.' : 'Sign in to start syncing. Your devices sync if they use the same account.' : tooLarge.size ? `Synced, except what is too large: ${[...tooLarge].join(', ')}. Remove a picture or some text.` : syncedAt ? `Synced ${ago(syncedAt)}. ${line?.spare ? 'The relay doesn’t answer, so backup relays stand in.' : 'Changes sync by themselves.'}` : 'Changes sync by themselves.'
   $('deviceList').innerHTML = !syncOn() ? '' : `<div class="device"><span>${escapeHTML(deviceName())}</span><small>This device</small></div>`+others.map(([id,{name,at}]) => `<div class="device"><span>${escapeHTML(name)}</span><small${online(id) ? ' class="online">Open now' : '>'+ago(at)}</small>${squareButton('close','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" onclick="removeDevice(this.dataset.id)"`)}</div>`).join('')
   $('addButton').hidden = !syncOn() && syncBy !== 'code'; $('joinRow').hidden = syncBy !== 'code' || syncOn() && !!others.length; $('keyButtons').hidden = $('syncAsk').hidden = !syncOn(); $('signIn').textContent = syncOn() ? 'Sign in again' : 'Sign in'
 }
-document.addEventListener('visibilitychange',() => { if (document.hidden && syncDue) syncNow(); else if (!document.hidden && syncOn() && (syncError || !line?.fit())) syncNow() })
+let hiddenAt = 0
+document.addEventListener('visibilitychange',() => {
+  if (document.hidden) { hiddenAt = Date.now(); if (syncDue) syncNow() }
+  else if (syncOn()) {
+    if (Date.now()-hiddenAt > 30000 && !syncing) hangUp() // A device that slept often has a dead connection that still looks open.
+    if (syncError || !line?.fit()) syncNow()
+  }
+})
 addEventListener('online',() => { hangUp(); syncSoon(500) })
 setInterval(() => { if (!document.hidden && $('syncStatus').checkVisibility()) { sayHello(); syncShow() } },15000)
 
@@ -3235,7 +3287,7 @@ const accountLabel = 'c7a6ebc3a6d2385cc4ce558be97ef7ba'
 async function signIn(fresh) {
   const signer = createSigner(syncBy === 'amber' ? amber : null)
   try {
-    const pubkey = await signer.getPublicKey(), account = {...signer,pubkey}, server = await openLine(), read = async () => {
+    const pubkey = await signer.getPublicKey(), account = {...signer,pubkey}, server = await openLine(true), read = async () => {
       const {newest,sure} = await server.get({authors:[pubkey],'#d':[accountLabel]}), event = newest.get(accountLabel)
       if (!event && !sure || !server.all() && !event) throw Error('Cannot reach every relay')
       const key = event && (await readEvent(account,event))?.key
@@ -3269,10 +3321,17 @@ async function changeKey() {
   })
 }
 // Deletes what the relays hold under a sync key. Devices that still have it are told that it moved.
-async function eraseKey(key,tell) {
-  const old = keyOwner(key), server = await openLine(), {newest} = await server.get({authors:[old.pubkey]}), ids = [...newest.values()].map(event => event.id), stamp = nextStamp(...[...newest.values()].map(event => event.created_at))
+async function eraseKey(key,tell,server) {
+  server ||= await openLine(true)
+  const old = keyOwner(key), {newest} = await server.get({authors:[old.pubkey]}), ids = [...newest.values()].map(event => event.id), stamp = nextStamp(...[...newest.values()].map(event => event.created_at))
   for (let i = 0; i < ids.length; i += 200) await server.send(old.signEvent({kind:5,created_at:stamp,tags:[['k',String(syncKind)],...ids.slice(i,i+200).map(id => ['e',id])],content:''}))
   if (tell) await server.send(await sealEvent(old,old.label('moved'),{moved:true},stamp+1,[['t',old.label('rows')]]))
+}
+// Once the usual relay has it all again, nothing stays with the others. What was sent there also says that it ends in a week.
+async function emptyBackups() {
+  memory.spared = false
+  let server
+  try { server = await connect(relayURLs(backupRelays),true,8000); await eraseKey(syncSecret,false,server) } catch { memory.spared = true } finally { server?.close(); keepMemory() }
 }
 const useAmber = async connection => { amber = connection; syncBy = 'amber'; saveSyncSettings(); await signIn(); await syncNow(true) }
 const connectAmber = () => setUp(async () => { const connection = await pairAmber(relay); if (connection) { notice('Approve in Amber, then come back here.'); await useAmber(connection) } })

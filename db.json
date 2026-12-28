@@ -3,6 +3,7 @@
   "metadata": {
     "title": "Practice Test Demo",
     "description": "A sample Q&A DB.",
+    "demo": true,
     "answer_format": "Zero-based choice index, or null for an unscored question.",
     "statuses": {
       "confirmed": "Answer checked for this demo.",
