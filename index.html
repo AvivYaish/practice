@@ -61,7 +61,7 @@ header{display:flex;align-items:center;gap:10px}header label{font-size:1.125rem;
 #prompt{margin:16px 0;font-size:1.375rem;line-height:1.35;overflow-wrap:anywhere;outline:none}h1:focus-visible{outline:none}#bossLine{margin:12px 0 0}
 .choice-picture{display:block;max-width:100%;max-height:110px;border-radius:5px}.event .choice-picture{display:inline-block;max-height:48px;vertical-align:middle}.picture{margin:0 0 16px}.picture img{display:block;margin:auto;max-width:100%;max-height:220px;border-radius:5px;cursor:zoom-in}#feedback .picture{margin:10px 0}#feedback .picture img{max-height:130px}
 #feedback .picture img.wide{max-height:min(60vh,440px);width:100%;object-fit:contain}
-.event .picture img.wide{max-height:min(60vh,400px);width:100%;max-width:680px;object-fit:contain;object-position:left top}.event .picture{margin:4px 0}.event .picture img{max-height:56px;margin:0}.pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;align-items:center;margin-bottom:16px}.pictures .picture{margin:0}.event .pictures{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));margin:4px 0}#popupBody>.picture img{max-height:75vh;width:100%;object-fit:contain;cursor:auto}
+.event .picture img.wide{max-height:min(60vh,400px);width:100%;max-width:680px;object-fit:contain;object-position:left top}.event .picture{margin:4px 0}.event .picture img{max-height:56px;margin:0}.pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;align-items:center;margin-bottom:16px}.pictures .picture{margin:0}.event .pictures{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));margin:4px 0}:has(>img.big){overflow-x:auto}main img.big,dialog img.big{width:100%!important;max-width:none!important;max-height:none!important;cursor:zoom-out}main img.wide.big,dialog img.wide.big{width:max(100%,min(250%,1100px))!important}
 #choices{display:grid;gap:12px}#choices button{justify-content:flex-start;gap:12px;min-height:58px;padding:10px 14px;text-align:left;font-size:1rem;font-weight:500;line-height:1.35;overflow-wrap:break-word}#choices button>span:last-child{min-width:0}#choices button:disabled{opacity:1;color:var(--muted);border-color:var(--soft)}
 .number{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:.9375rem;font-weight:700}.number .icon{width:18px;height:18px;stroke-width:3.5}
 #choices .selected,#choices .selected:disabled{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);color:var(--ink)}#choices :is(.correct,.wrong):disabled{background:var(--tone-bg);border-color:var(--tone);color:var(--ink);box-shadow:none}#choices .correct{font-weight:700}:is(.correct,.wrong) .number{background:var(--tone);color:var(--page)}
@@ -595,7 +595,7 @@ const altText = image => escapeHTML(image.alt || plainText(image.caption) || 'Pi
 // Text can show an attached picture itself, by its number: ![](2). Such a picture isn't shown a second time.
 const placedPictures = q => new Set([q.question,q.note,...q.choices].flatMap(text => [...String(text ?? '').matchAll(/!\[[^\]]*\]\((\d+)\)/g)].map(match => Number(match[1])-1)))
 const pictureHTML = (q,when) => {
-  const placed = placedPictures(q), html = picturesOf(q).filter((image,i) => !placed.has(i) && (!when || (image.when || 'question') === when)).map(image => `<div class="picture"><img src="${escapeHTML(image.src)}" alt="${altText(image)}" onload="this.classList.toggle('wide',this.naturalWidth>1.4*this.naturalHeight)" onclick="enlarge(this)">${image.caption ? `<div class="caption">${markdown(image.caption)}</div>` : ''}</div>`)
+  const placed = placedPictures(q), html = picturesOf(q).filter((image,i) => !placed.has(i) && (!when || (image.when || 'question') === when)).map(image => `<div class="picture"><img src="${escapeHTML(image.src)}" alt="${altText(image)}" onload="this.classList.toggle('wide',this.naturalWidth>1.4*this.naturalHeight)" onclick="enlarge(event)">${image.caption ? `<div class="caption">${markdown(image.caption)}</div>` : ''}</div>`)
   return html.length > 1 ? `<div class="pictures">${html.join('')}</div>` : html.join('')
 }
 // Markdown inside a line: **bold**, *italic*, ~~struck~~, ==marked==, `code`, [links](https://…) and ![pictures](https://… or a number). A backslash keeps a sign as it is. Everything is escaped first, so nothing else gets through.
@@ -603,7 +603,7 @@ function inlineMarkdown(text,q,links=true) {
   const kept = [], keep = html => `\0${kept.push(html)-1}\0`, link = url => `<a href="${url}" target="_blank" rel="noopener">`, images = q ? picturesOf(q) : []
   const picture = (_,alt,place) => {
     const image = /^\d+$/.test(place) ? images[place-1] : {src:place.replaceAll('&amp;','&')}
-    return keep(image && q ? `<img class="placed" src="${escapeHTML(image.src)}" alt="${alt || altText(image)}" referrerpolicy="no-referrer"${links ? ' onclick="enlarge(this)"' : ''}>` : `[${alt || 'Picture'}]`)
+    return keep(image && q ? `<img class="placed" src="${escapeHTML(image.src)}" alt="${alt || altText(image)}" referrerpolicy="no-referrer"${links ? ' onclick="enlarge(event)"' : ''}>` : `[${alt || 'Picture'}]`)
   }
   let html = escapeHTML(String(text ?? '').replaceAll('\0','')).replace(/`([^`]+)`/g,(_,code) => keep(`<code>${code}</code>`)).replace(/\\([\\`*~=[\]!#>|-])/g,(_,sign) => keep(sign))
     .replace(/!\[([^\]]*)\]\((\d+|https:\/\/[^\s)]+|data:image\/[a-z+]+;base64,[\w+/=]+)\)/g,picture)
@@ -2394,9 +2394,11 @@ function tick() {
   if ($('clock').textContent !== text) $('clock').textContent = text
   if (limit && seconds >= limit) finish('time')
 }
-function enlarge(img) {
-  if (img.closest('dialog')) return
-  $('popupBody').innerHTML = `<div class="picture">${img.outerHTML}</div>`; $('popup').dataset.kind = ''; openDialog('popup','Picture')
+// A tap makes a picture large where it is, around the spot you tapped, and another makes it small again. A wide one then moves sideways.
+function enlarge({target:img,clientX}) {
+  if (img.closest('summary')) return // There, a tap opens the answer.
+  const {left,width} = img.getBoundingClientRect(), at = (clientX-left)/width, box = img.parentElement
+  img.classList.toggle('big'); box.scrollLeft = at*img.offsetWidth-box.clientWidth/2
 }
 function popup(kind) {
   if (state !== 'quiz') return
@@ -3762,7 +3764,13 @@ function leaves() {
 if (isSecureContext && location.protocol !== 'file:') {
   const start = location.origin+location.pathname, color = document.documentElement.classList.contains('dark') ? '#000000' : '#ffffff' // The phone's own bars take it.
   document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:document.title,short_name:document.title,id:start,start_url:start,scope:new URL('.',start),display:'standalone',background_color:color,theme_color:color,icons:[{src:document.querySelector('link[rel=icon]').href,sizes:'192x192',type:'image/png',purpose:'any'}]}))}))
-  navigator.serviceWorker?.register('sw.js').catch(() => {}) // Optional: only with that file beside this one does the page also open without internet.
+  navigator.serviceWorker?.register('sw.js').catch(() => {}) // Optional: only with that file beside this one does the page open at once, also without internet.
+  // A newer page has come. It opens now if you have not started anything, or else the next time. Never twice in a minute.
+  if (navigator.serviceWorker) navigator.serviceWorker.onmessage = async () => {
+    await fileReady
+    if (awayFromHome() || syncBusy || Date.now()-(+sessionStorage.practiceRenewed || 0) < 6e4) return
+    sessionStorage.practiceRenewed = Date.now(); reloadApp()
+  }
 }
 // The questions travel compressed, so the page is a third of the size. The app starts once they are unpacked.
 let packed
@@ -3770,6 +3778,7 @@ const begin = () => decompress($('data').textContent,'deflate-raw').then(text =>
   packed = JSON.parse(text)
   run('packer'); run('app')
   if (document.querySelector('main').hidden) throw Error('The app did not start.')
+  navigator.serviceWorker?.controller?.postMessage('newer?')
 }).catch(() => { document.body.textContent = 'This page is damaged, or this browser is too old. Download the page again or update the browser.' })
 if (leaves()) setTimeout(begin,3000); else begin() // A browser can refuse the redirect.
 </script>
