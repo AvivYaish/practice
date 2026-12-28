@@ -16,7 +16,7 @@ from urllib.request import urlopen
 from itertools import count
 from types import SimpleNamespace
 from concurrent.futures import ThreadPoolExecutor
-import asyncio, base64, gzip, hashlib, hmac, html, io, json, os, platform, random, re, secrets, shutil, sys, threading, time, webbrowser, zlib
+import asyncio, base64, gzip, hashlib, hmac, html, io, json, os, platform, random, re, secrets, shutil, sys, textwrap, threading, time, webbrowser, zlib
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -80,7 +80,8 @@ try:
   from prompt_toolkit.mouse_events import MouseButton, MouseEventType
   from prompt_toolkit.output import ColorDepth
   from prompt_toolkit.styles import Style
-  from prompt_toolkit.widgets import Button, Frame, Label, RadioList, TextArea
+  from prompt_toolkit.widgets import Button, Frame, Label as Text, RadioList, TextArea
+  from prompt_toolkit.utils import get_cwidth
 except ImportError:
   raise SystemExit('Install once: python -m pip install "prompt_toolkit>=3.0.52,<4" "filelock>=3.13,<4"') from None
 
@@ -1555,6 +1556,15 @@ def submit(value=None, event=None):
   elif value is KeyboardInterrupt: get_app().exit(exception=KeyboardInterrupt())
   else: get_app().exit(result=value() if callable(value) else value)
 
+def fold(text, indent=0, margin=4): return fold_to(text, max(20, shutil.get_terminal_size().columns - margin - indent), indent)
+@lru_cache(maxsize=500)
+def fold_to(text, room, indent):
+  """Break long lines between words. prompt_toolkit breaks them anywhere."""
+  lines = [part for line in text.split('\n') for part in ([line] if get_cwidth(line) <= room else textwrap.wrap(line, room, break_on_hyphens=False) or [''])]
+  return ('\n' + ' ' * indent).join(lines)
+class Label(Text):
+  def __init__(self, text, **options): super().__init__(text if isinstance(text, list) else lambda: fold(text() if callable(text) else text), **options)
+
 class LiveButton(Button):
   """A button whose text can be a function."""
   text = property(lambda self: self.words() if callable(self.words) else self.words, lambda self, words: setattr(self, 'words', words))
@@ -1618,6 +1628,7 @@ def confirm(text, yes): return view('Are you sure?', [Label(text)], [(yes, True)
 def notice_line(text): return Label(text, style='class:excluded' if text else '')
 def keeps_edits(before, after): return before == after or confirm('Leave without saving?', 'Leave')
 def choices(labels, selected=0):
+  labels = [fold(label, 8) for label in labels]
   options = RadioList(list(enumerate(labels)), default=selected, select_on_focus=True, show_numbers=True)
   options.window.wrap_lines = Condition(lambda: True)
   rows = [index for index, label in enumerate(labels) for _ in label.split('\n')]
@@ -1636,7 +1647,8 @@ def choices(labels, selected=0):
 
 def text_field(text='', height=1, **options): return TextArea('' if text is None else str(text), height=height, multiline=height != 1, style='class:field', **options)
 def text_area(text):
-  return TextArea(text=str(text), read_only=True, scrollbar=True, wrap_lines=True, height=min(max(5, shutil.get_terminal_size().lines - 5), str(text).count('\n') + 3))
+  text = fold(str(text), margin=5)
+  return TextArea(text=text, read_only=True, scrollbar=True, wrap_lines=True, height=min(max(5, shutil.get_terminal_size().lines - 5), text.count('\n') + 3))
 
 def message(text, title=''):
   area = text_area(text)
@@ -1813,7 +1825,7 @@ def ask(s, q, show_key, told):
   choice = s.answers[index] if answered else -1
   right, texts, order = answered and choice == key, choice_texts(q), s.orders[q['id']]
   marks = lambda i: ('class:included', '✓') if i == key and (show_key or told and right) else ('class:excluded', '✗') if told and key is not None and i == choice else ('bold', '›') if i == choice else ('', ' ')
-  if answered: options = Label([part for at, i in enumerate(order) for part in ((marks(i)[0], f' {marks(i)[1]} {at + 1}. {texts[i]} '), ('', '\n'))][:-1])
+  if answered: options = Label([part for at, i in enumerate(order) for part in ((marks(i)[0], f' {marks(i)[1]} {at + 1}. {fold(texts[i], 6)} '), ('', '\n'))][:-1])
   else:
     options = choices([('✓ ' if show_key and i == key else '') + texts[i] for i in order], s.selected)
     options.window.right_margins = []
@@ -2218,8 +2230,8 @@ def home(data, notice='', work=None):
   if work: sync_control.window.content.focusable = Condition(lambda: True)
   reviews = min(len(due), study['maxReviews'])
   days = round((exam_time(study['exam']) - add_days(clock(), 0)) / DAY) if study['exam'] else -1
-  first = control("Today's session (Enter): " + ', '.join(filter(None, [reviews and (f'{reviews} of ' if reviews < len(due) else '') + plural(len(due), 'review'), fresh and f'{fresh} new'])) if reviews or fresh else f'Done today. {len(more)} more? (Enter)' if more else 'No questions match', 'today', 'class:primary', bool(reviews or fresh or more))
   columns = shutil.get_terminal_size().columns - 5
+  first = control(f"Today's session{' (Enter)' * (columns > 50)}: " + ', '.join(filter(None, [reviews and (f'{reviews} of ' if reviews < len(due) else '') + plural(len(due), 'review'), fresh and f'{fresh} new'])) if reviews or fresh else f'Done today. {len(more)} more? (Enter)' if more else 'No questions match', 'today', 'class:primary', bool(reviews or fresh or more))
   line = lambda: Label('─' * columns, style='class:muted')
   body = [Label(notice, style='bold')] if notice else []
   body += [row(Label('Deck: ' + deck_title(), style='bold', dont_extend_width=True), control('Decks', 'decks'), control('Help', 'help')), first,
