@@ -1034,8 +1034,11 @@ const manualSize = {...recall(manualKey)}
 // A deck can bring a PDF for any of its links. `manual.files` says which: {link:{id,name,size}}, with an ID made from what is in it. The PDF itself is in this browser's database.
 // Saved decks hold it too. It never goes through a relay: devices that are open at the same time pass it on directly.
 const copies = new Map() // The ID and address of a copy, by link.
-const noWeb = link => link.startsWith(ownPDF) || localManual.test(link), opensCopy = link => framesPDF || !navigator.onLine || noWeb(link)
-const copyOf = link => opensCopy(link) ? copies.get(link)?.url : undefined
+const noWeb = link => link.startsWith(ownPDF) || localManual.test(link)
+// Every link to an embedded PDF opens the embedded one, on every device.
+const withCopy = url => { const [link] = url.split('#'), copy = copies.get(sourceKey(link)); return copy ? copy.url+url.slice(link.length) : url }
+// Its PDF is part of the deck, but this device doesn't have it yet.
+const missesCopy = link => sourceOf(link) && copies.get(sourceKey(link))?.id !== sourceOf(link).id
 const validSource = source => object(source) && /^[0-9a-f]{32}$/.test(source.id) && string(source.name) && whole(source.size,1,maxSource), maxSource = 100e6
 const sourcesOf = deck => entriesOf(deck.metadata.manual?.files).filter(([link,source]) => validLink(link) && validSource(source))
 const readSource = id => onDisk(store => store.get('source '+id)).then(found => found && new Blob([found.bytes],{type:'application/pdf'})).catch(() => {})
@@ -1051,7 +1054,7 @@ async function openCopies() {
   const own = sourcesOf(data)
   for (const [link,{id}] of copies) if (id && !own.some(([address,source]) => address === link && source.id === id)) copies.delete(link)
   for (const [link,{id}] of own) {
-    const blob = opensCopy(link) && copies.get(link)?.id !== id && await readSource(id)
+    const blob = copies.get(link)?.id !== id && await readSource(id)
     if (blob) copies.set(link,{id,url:URL.createObjectURL(blob)})
   }
   // `practice.py --web` serves the manual's local copy under the same file name as the online one.
@@ -1060,9 +1063,10 @@ async function openCopies() {
     const copy = new URL(new URL(url).pathname.split('/').pop(),location.href).href, reply = await fetch(copy,{method:'HEAD'})
     if (reply.ok && /pdf/.test(reply.headers.get('content-type'))) copies.set(url,{url:copy})
   } catch {}
+  for (const link of document.querySelectorAll('a[href]')) if (withCopy(link.getAttribute('href')) !== link.getAttribute('href')) link.href = withCopy(link.getAttribute('href'))
+  for (const row of $('editPointers').children) showEmbedding(row)
   askSource()
 }
-addEventListener('offline',openCopies)
 // What no deck uses any more is deleted after a day.
 async function dropSources() {
   const kept = await onDisk(store => store.getAllKeys()), used = new Set(liveDecks(readDecks().decks).flatMap(id => sourcesOf(readDeck(id).deck).map(([,{id}]) => 'source '+id)))
@@ -1097,7 +1101,7 @@ async function takeSources(input) {
 function setSource(link,source) {
   const {[link]:old,...files} = data.metadata.manual?.files || {}
   data.metadata.manual = {...data.metadata.manual,files:{...files,...(source && {[link]:source})},edited:Date.now()}
-  save(); void openCopies()
+  save(); return openCopies()
 }
 // Which words to highlight in the manual, by question and page. Chrome marks from the first words to the last words. Firefox can only search for one phrase, so a page with several passages gets a link for each.
 const firefox = /Firefox\//.test(navigator.userAgent)
@@ -1115,14 +1119,13 @@ function pointersOf(q) {
   return unique([...(quote ? [quote.page] : []),...shown]).flatMap(page => { const found = highlights(q,page); return found.length ? found.map(([ends,text]) => ({page,text,ends})) : [{page}] })
 }
 function pointerURL({page,url,text,ends}) {
-  const manual = data.metadata.manual, [link,part = ''] = (url || (manual && manualURL(manual) || '')).split('#'), base = copyOf(link) || link, pdf = !url || /\.pdf($|\?)/i.test(link)
+  const manual = data.metadata.manual, [link,part = ''] = (url || (manual && manualURL(manual) || '')).split('#'), pdf = !url || /\.pdf($|\?)/i.test(link)
   const at = url ? /page=(\d+)/.exec(part)?.[1] : page+(manual?.page_offset || 0), words = text?.split(' ') || [], encode = text => encodeURIComponent(text).replace(/-/g,'%2D')
-  if (link.startsWith(ownPDF) && base === link) return '' // Not on this device yet.
   if (!text && !pdf) return url
-  if (pdf && firefox) return `${base}#${at ? `page=${at}&` : ''}zoom=page-width&pagemode=none${text ? `&search=${encodeURIComponent(text)}&phrase=true` : ''}`
-  return `${base}#${pdf ? `${at ? `page=${at}&` : ''}navpanes=0&view=FitH` : part}${text ? `:~:text=${(ends || (words.length > 10 ? [words.slice(0,5).join(' '),words.slice(-5).join(' ')] : [text])).map(encode).join(',')}` : ''}`
+  if (pdf && firefox) return `${link}#${at ? `page=${at}&` : ''}zoom=page-width&pagemode=none${text ? `&search=${encodeURIComponent(text)}&phrase=true` : ''}`
+  return `${link}#${pdf ? `${at ? `page=${at}&` : ''}navpanes=0&view=FitH` : part}${text ? `:~:text=${(ends || (words.length > 10 ? [words.slice(0,5).join(' '),words.slice(-5).join(' ')] : [text])).map(encode).join(',')}` : ''}`
 }
-const linkHTML = (url,text,extra='') => /^(https?:\/\/|blob:)/.test(url) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
+const linkHTML = (url,text,extra='') => /^(https?:\/\/|blob:)/.test(url = withCopy(url)) && !url.startsWith(ownPDF) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
 const placeName = ({page,url}) => { const at = url && splitPage(url).page; return url ? (url.startsWith(ownPDF) ? readableLink(splitPage(url).link).replace(/\.pdf$/i,'') : new URL(url).hostname.replace(/^www\./,'') || decodeURIComponent(splitPage(url).link).split('/').pop())+(at ? `, page ${at}` : '') : `page ${page}` }
 const pointerLink = (pointer,text) => linkHTML(pointerURL(pointer),text,` data-manual="${escapeHTML(placeName(pointer))}" title="Opens beside the question (6 or M)"`)
 function sizeManual(change=0) {
@@ -1162,8 +1165,9 @@ function closeManual() {
   $('manual').hidden = true; $('manualFrame').replaceChildren(); document.documentElement.classList.remove('reading'); document.body.append($('manual'))
 }
 document.addEventListener('click',e => {
-  const link = e.target.closest('a[data-manual]')
-  if (!link || !framesPDF || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+  const link = e.target.closest('a[href]')
+  if (link && missesCopy(link.getAttribute('href').split('#')[0])) notice('This deck’s PDF isn’t on this device yet, so this is the web version. To get it, open the app on a device that has it, or load the saved deck here.')
+  if (!link?.dataset.manual || !framesPDF || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
   e.preventDefault(); openManual(link)
 })
 $('manualGrip').onpointerdown = e => {
@@ -1742,7 +1746,7 @@ const editors = {
   },fill:link => {
     const source = sourceOf(link), own = noWeb(link)
     $('editLink').value = readableLink(link); $('linkUse').textContent = `Used by ${editors.link.rows().find(row => row[0] === link)?.[2].split(',')[0] || 'no questions'}. Pages and highlights stay.`
-    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. ${own ? 'It is part of this deck' : 'It opens instead of the link'}, also without internet.` : 'Pick your copy of this PDF on this device. It becomes part of the deck and opens instead of the link, also without internet.'
+    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. ${own ? 'It is part of this deck' : 'It opens instead of the link'}, also without internet.${missesCopy(link) ? ' It isn’t on this device yet. Open the app on a device that has it.' : ''}` : 'Pick your copy of this PDF on this device. It becomes part of the deck and opens instead of the link, also without internet.'
     $('linkFile').hidden = $('embed').hidden = !isPDF(link); $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed this PDF'
   }},
   tag:{rows:() => tagNames().map(tag => [tag,tag,plural(bank.filter(q => questionTags(q).includes(tag)).length,'question')]),fill:tag => { $('editTagName').value = tag; $('editTagDescription').value = tagDescription(tag) }}
@@ -1772,7 +1776,7 @@ function addPointer({page,url,text}={},focus=false) {
 // Under each source: whether its PDF is in the deck, or a button to put it there.
 function showEmbedding(row) {
   const link = storedLink(row.firstElementChild.value), source = link && sourceOf(link)
-  row.lastElementChild.innerHTML = source ? `${icon('check')} Embedded. Opens without internet.` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
+  row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet. Open the app on a device that has it.' : `${icon('check')} Embedded. Opens without internet.` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
 }
 $('editPointers').addEventListener('input',e => { if (e.target.matches('[list]')) showEmbedding(e.target.parentElement) })
 const embedInRow = row => embedPDF(storedLink(row.firstElementChild.value),link => {
@@ -1879,7 +1883,7 @@ const embedPDF = (link,done) => Object.assign(document.createElement('input'),{t
     if (picked.size > maxSource) throw Error(`That file is too large. A deck can hold PDFs up to ${megabytes(maxSource)}.`)
     const id = await keepSource(await picked.arrayBuffer()), name = picked.name.replace(/\.pdf$/i,'').replace(/[\\/:|\s]+/g,' ').trim().slice(0,90) || 'Source'
     for (let n = 1; !link || n > 1 && sourceOf(link) && sourceOf(link).id !== id; n++) link = storedLink(`${name}${n > 1 ? ' '+n : ''}.pdf`)
-    setSource(sourceKey(link),{id,name:name+'.pdf',size:picked.size})
+    await setSource(sourceKey(link),{id,name:name+'.pdf',size:picked.size})
     done(link); notice(`Embedded ${picked.name}. Saved copies of this deck hold it too.`)
   } catch (error) { notice('Not embedded: '+why(error),true) }
 }}).click()
@@ -3268,7 +3272,7 @@ async function meet(id,call) {
 let sourceWanted = null
 function askSource() {
   if (sourceWanted) return
-  for (const [address,source] of sourcesOf(data)) if ((framesPDF || noWeb(address)) && copies.get(address)?.id !== source.id) for (const link of links.values()) if (link.channel?.readyState === 'open' && !link.lacks.has(source.id)) {
+  for (const [address,source] of sourcesOf(data)) if (copies.get(address)?.id !== source.id) for (const link of links.values()) if (link.channel?.readyState === 'open' && !link.lacks.has(source.id)) {
     sourceWanted = {...source,link,parts:[],got:0}; waitSource()
     return link.channel.send('.'+JSON.stringify({need:source.id}))
   }

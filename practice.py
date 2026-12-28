@@ -1818,8 +1818,12 @@ def text_link(place):
 def manual_pages(data, q):
   """(page, link) for each place that backs up the answer: a page of the manual, or the address set in the editor."""
   manual, places = data['metadata'].get('manual'), places_of(q)
-  opened = lambda url: open_copy(manual, url.split('#')[0]) + url[len(url.split('#')[0]):]
-  pages, links = [place for place in places if 'url' not in place], [(place['url'].split('/')[2] or place['url'].split('#')[0].rsplit('/', 1)[-1], opened(place['url']) + ('' if '#' in place['url'] else '#') * bool(text_link(place)) + text_link(place)) for place in places if 'url' in place and (place['url'].startswith('https://') or local_manual(place['url'].split('#')[0]))]
+  pages, links = [place for place in places if 'url' not in place], []
+  for place in places:
+    link, _, part = place.get('url', '').partition('#')
+    copy = open_copy(manual, link)
+    if copy != link or local_manual(link) or link.startswith('https://') and not link.startswith(OWN_PDF):
+      links.append((re.split(r'[/\\]', readable_link(link))[-1] if no_web(link) else link.split('/')[2], copy + '#' * bool(part or place.get('text')) + part + text_link(place)))
   if not isinstance(manual, dict) or not str(manual.get('url')).startswith('https://'): return links
   offset = manual['page_offset'] if type(manual.get('page_offset')) in (int, float) else 0
   url = open_copy(manual, manual_link(manual))
@@ -2168,7 +2172,7 @@ def open_deck():
   picker = choices([deck_title(path) + (' (open)' if path.resolve() == BANK.resolve() else '') for path in files])
   picked = lambda text, action, style='': button(text, lambda: (action, picker.current_value), style)
   action = view('Decks', [Label('Decks are .json files in this folder. Sync shares them with your other devices, except the demo.'), Label(''), picker, Label(''), Label('Name for a new or renamed deck'), field],
-    [('Questions', 'edit'), ('Tags', 'tags'), ('Links', 'links'), ('Mock exam', 'exam'), ('New', 'new', 'class:primary'), picked('Rename', 'rename'), picked('Delete', 'delete', 'class:excluded'), *([('Bring back the demo', 'restore')] if not builtin.exists() and (folder / 'index.html').exists() else []), ('Close', None)], focus=picker)
+    [('Questions', 'edit'), ('Tags', 'tags'), ('Links and PDFs', 'links'), ('Mock exam', 'exam'), ('New', 'new', 'class:primary'), picked('Rename', 'rename'), picked('Delete', 'delete', 'class:excluded'), *([('Bring back the demo', 'restore')] if not builtin.exists() and (folder / 'index.html').exists() else []), ('Close', None)], focus=picker)
   if action is None: return None
   if action in ('edit', 'tags', 'links', 'exam'):
     if action == 'exam': options_form(Store(), EXAM_RULES, 'Mock exam')
@@ -2305,7 +2309,7 @@ def form(title, fields, actions, notice='', extra=()):
 def path_dialog(title, default):
   field = text_field(default)
   if form(title, {'path': field}, [(title, True), ('Close', None)]):
-    require(nonblank(field.text), 'Choose a database path.')
+    require(nonblank(field.text), 'Choose a file.')
     return typed_path(field.text).resolve()
 
 def valid_picture(image):
@@ -2347,10 +2351,10 @@ def edit_bank(tag=False):
       if tag: fields = {'name': old or '', 'description': (records.get(old, ''), 4)}
       else:
         q = records.get(old, {})
-        fields = dict(id=old or '', question=(q.get('question', ''), 2), choices=('\n'.join(text.replace('\n', '\n  ') for text in q.get('choices', ['', ''])), 4), answer='' if q.get('answer') is None else str(q['answer'] + 1), topic=q.get('topic', ''), tags=', '.join(q.get('tags', [])), note=(q.get('note', ''), 4), pictures='')
+        fields = dict(id=old or '', question=(q.get('question', ''), 2), choices=('\n'.join(text.replace('\n', '\n  ') for text in q.get('choices', ['', ''])), 4), answer='' if q.get('answer') is None else str(q['answer'] + 1), topic=q.get('topic', ''), tags=', '.join(q.get('tags', [])), note=(q.get('note', ''), 4), pictures='', **{'sidebar sources': (sources_text(data, q), 3)})
     label = 'tag' if tag else 'question'
     actions = [('New' if tag else 'New question', 'new'), ('Save ' + label, 'save'), button('Delete ' + label, 'delete', enabled=old is not None), ('Close', None)]
-    extra = [picker] if tag else [Label('Search'), query, button('Find', 'find'), picker, Label('Choices: one per line. Start a line with two spaces to continue the choice above it. Answer: choice number, or blank for Unscored.'), Label(f"Pictures: type file paths to add, with ; between them, or none to remove all. Now: {len(pictures_of(records.get(old, {})))}.")]
+    extra = [picker] if tag else [Label('Search'), query, button('Find', 'find'), picker, Label('Choices: one per line. Start a line with two spaces to continue the choice above it. Answer: choice number, or blank for Unscored.'), Label('Sidebar sources: one per line, as link | page | words to highlight. An embedded PDF goes by its name, such as Manual.pdf. Embed PDFs under Decks, Links and PDFs.'), Label(f"Pictures: type file paths to add, with ; between them, or none to remove all. Now: {len(pictures_of(records.get(old, {})))}.")]
     if not tag: actions[-1:-1] = [('Add pictures from a folder', 'pictures')]
     fields = as_fields(fields)
     if fresh: before = texts()
@@ -2388,7 +2392,7 @@ def edit_bank(tag=False):
         q = None
         if action == 'save':
           q = deepcopy(records.get(old) or dict(id='LOCAL-' + uuid4().hex, sources=[], validation={'status': 'not_checked'}))
-          q.update({key: field.text.strip() for key, field in fields.items() if key != 'pictures' and (key != 'id' or field.text.strip())})
+          q.update({key: field.text.strip() for key, field in fields.items() if key not in ('pictures', 'sidebar sources') and (key != 'id' or field.text.strip())})
           require(not any(row['id'].lower() == q['id'].lower() and row['id'] != old for row in data.questions), 'Another question has this ID.')
           if typed := fields['pictures'].text.strip():
             kept, paths = pictures_of(q), [path for path in typed.split(';') if path.strip()]
@@ -2398,6 +2402,7 @@ def edit_bank(tag=False):
           q['answer'] = int(q['answer']) - 1 if q['answer'].isdecimal() else q['answer'] or None
           q['tags'] = read_tags(q['tags'])
           if q['choices'] != records.get(old, {}).get('choices'): q.pop('choiceImages', None)
+          if (typed := fields['sidebar sources'].text.strip()) != sources_text(data, q).strip(): q['validation'] = {**q['validation'], 'pointers': read_sources(data, typed)}
           validate(q)
           if old in records and any(q[key] != records[old][key] for key in ('question', 'choices', 'answer')):
             reminder = 'Edited locally. Recheck the answer.'
@@ -2408,42 +2413,76 @@ def edit_bank(tag=False):
     except Exception as error: notice = str(error)
 
 # A PDF on this computer is typed as C:\\folder\\file.pdf and stored as a file:/// address, like in the web app.
-def readable_link(link): return unquote_to_bytes(link[8:]).decode(errors='replace').replace('/', '\\') if link.lower().startswith('file:///') else link
+# A PDF without a web address goes by its file name. It's stored under an address that never leads anywhere, also like in the web app.
+OWN_PDF = 'https://embedded.invalid/'
+def no_web(link): return link.lower().startswith(('file:///', OWN_PDF))
+def readable_link(link):
+  if link.startswith(OWN_PDF): return unquote_to_bytes(link[len(OWN_PDF):]).decode(errors='replace')
+  return unquote_to_bytes(link[8:]).decode(errors='replace').replace('/', '\\') if no_web(link) else link
 def stored_link(typed):
   path = re.sub(r"""^["']|["']$""", '', typed.strip())
+  if re.fullmatch(r'[^\\/:]+\.pdf', path, re.I): return OWN_PDF + quote(path, safe="!~*'()")
   return 'file:///' + quote(path.replace('\\', '/'), safe="/;,:@&=+$-_.!~*'()") if re.match(r'[A-Za-z]:[\\/]', path) else path
+def source_key(manual, link):
+  """The manual's copy on this computer and its web address share one PDF."""
+  return manual['url'] if manual and manual.get('url') and link == manual.get('local') else link
+def source_of(data, link): return sources_of(data['metadata']).get(source_key(data['metadata'].get('manual'), link))
+def checked_link(data, typed):
+  link = stored_link(typed)
+  require(valid_link(link), 'Use a link that starts with https://, or a PDF on this computer, such as C:\\folder\\file.pdf.')
+  require(not link.startswith(OWN_PDF) or link in used_links(data), f'{typed.strip()} is not in this deck. Embed it first, under Decks, Links and PDFs.')
+  return link
+def sources_text(data, q):
+  """What backs up an answer, one per line, as you edit it."""
+  main = manual_link(data['metadata'].get('manual')) or ''
+  rows = [(*(split_page(place['url']) if place.get('url') else (main, f"{place['page']:g}")), place.get('text') or '') for place in places_of(q)]
+  return '\n'.join(' | '.join([readable_link(link), page, text][:3 if text else 2 if page else 1]) for link, page, text in rows)
+def read_sources(data, text):
+  manual, pointers = data['metadata'].get('manual') or {}, []
+  for line in filter(str.strip, text.split('\n')):
+    typed, page, words = [' '.join(part.split()) for part in (line + '||').split('|', 2)]
+    link, words = checked_link(data, typed), {'text': words} if (words := words.strip(' |')) else {}
+    require(not page or re.fullmatch(r'\d+(\.\d+)?', page) and is_pdf(link), 'A page has to be a number, and only works for a PDF.')
+    main = page and link in (manual_link(manual), manual.get('url'))
+    pointers.append({**({'page': float(page) if '.' in page else int(page)} if main else {'url': link.split('#')[0] + f'#page={page}' if page else link}), **words})
+  return pointers
 def split_page(url): return match.groups() if (match := re.fullmatch(r'(.*\.pdf(?:\?[^#]*)?)#page=(\d+)', url, re.I)) else (url, '')
 def used_links(data):
   """Every link that backs up an answer and how many questions use it. A page of the manual counts for the manual's link."""
   main = manual_link(data['metadata'].get('manual'))
-  used = Counter({main: 0} if main else {})
+  used = Counter({link: 0 for link in (main, *sources_of(data['metadata'])) if link and (link == main or link != data['metadata']['manual'].get('url'))})
   for q in data.questions: used.update({split_page(place['url'])[0] if place.get('url') else main for place in places_of(q)} - {None})
   return used
 def is_pdf(url): return bool(re.search(r'\.pdf($|[?#])', url, re.I))
 def set_source(data, link, path=None):
-  """Embed a PDF for a link, or remove it. Saved copies of the deck hold it too."""
+  """Embed a PDF for a link or under its own name, or remove it. Saved copies of the deck hold it too. Returns the link."""
   manual = data['metadata'].get('manual') or {}
-  files = {other: source for other, source in (manual.get('files') or {}).items() if other != link}
   if path:
     require(path.is_file(), f'There is no file {path.name} there.')
     content = path.read_bytes()
     require(content.startswith(b'%PDF-'), 'That is not a PDF.')
     require(len(content) <= MAX_SOURCE, 'That file is too large. A deck can hold PDFs up to 100.0 MB.')
-    files[link] = source = {'id': source_id(content), 'name': path.name[:100], 'size': len(content)}
+    source, name, number = {'id': source_id(content), 'name': path.name[:100], 'size': len(content)}, re.sub(r'[\\/:|\s]+', ' ', re.sub(r'\.pdf$', '', path.name, flags=re.I)).strip()[:90] or 'Source', 1
+    while not link or number > 1 and (source_of(data, link) or source)['id'] != source['id']:
+      link, number = stored_link(f"{name}{f' {number}' if number > 1 else ''}.pdf"), number + 1
     write_bytes(source_path(source), content)
-  data.change({}, manual={**manual, 'files': files, 'edited': clock()})
+  key = source_key(manual, link)
+  files = {other: row for other, row in (manual.get('files') or {}).items() if other != key}
+  data.change({}, manual={**manual, 'files': {**files, **({key: source} if path else {})}, 'edited': clock()})
+  return link
 def replace_link(data, old, typed):
   """Replace a link everywhere. Pages and highlights stay."""
   new, manual = stored_link(typed), data['metadata'].get('manual')
+  source, key = source_of(data, old), source_key(manual, old)
+  if not (source and new.startswith(OWN_PDF)): checked_link(data, typed)
   points = lambda place: place.get('url') and split_page(place['url'])[0] == old
   users, main = [q for q in data.questions if any(map(points, q['validation'].get('pointers', [])))], old == manual_link(manual)
-  require(valid_link(new), 'Use a link that starts with https://, or a PDF on this computer, such as C:\\folder\\file.pdf.')
   require(new.startswith('https://') or local_manual(new), 'There is no such file on this computer.')
   require(is_pdf(new) or not main and not any(points(place) and split_page(place['url'])[1] for q in users for place in q['validation']['pointers']), 'Questions point at pages of this link, so the new one has to be a PDF.')
   if new == old: return
   # A copy on this computer opens where it can. Other devices keep using the online one.
   if main: manual = {**({**manual, 'local': new} if local_manual(new) else {'url': new, **{key: manual[key] for key in ('page_offset', 'files') if key in manual}}), 'edited': clock()}
-  if source := sources_of({'manual': manual}).get(old): manual = {**manual, 'files': {**{link: row for link, row in manual['files'].items() if link != old}, **({new: source} if is_pdf(new) else {})}, 'edited': clock()}
+  if source and source_key(manual, new) != key: manual = {**manual, 'files': {**({new: source} if is_pdf(new) else {}), **{link: row for link, row in manual['files'].items() if link != key}}, 'edited': clock()}
   def moved(place):
     if not points(place): return place
     page, rest = split_page(place['url'])[1], {key: value for key, value in place.items() if key != 'url'}
@@ -2451,24 +2490,28 @@ def replace_link(data, old, typed):
   data.change({('question', q['id']): {**q, 'validation': {**q['validation'], 'pointers': [*map(moved, q['validation']['pointers'])]}} for q in users}, manual=manual if main or source else None)
 def edit_links():
   data, picked, notice = Store(), 0, ''
-  while used := used_links(data).most_common():
-    picked = min(picked, len(used) - 1)
-    link = used[picked][0]
-    picker, fields = choices([f"{readable_link(url)}  {plural(number, 'question')}" for url, number in used], picked), {'link': readable_link(link)}
-    source = sources_of(data['metadata']).get(link)
-    embeds = [('Replace PDF' if source else 'Embed a PDF', 'embed'), *([('Remove PDF', 'remove', 'class:excluded')] if source else [])] if link.startswith('https://') and is_pdf(link) else []
-    action = form('Links', fields, [('Replace', 'save', 'class:primary'), *embeds, ('Close', None)], notice, [picker, Label('Replacing a link replaces it in all questions. Pages and highlights stay.'), Label(f"Embedded: {source['name']}. It opens instead of the link, also without internet." if source else 'An embedded PDF stays in the deck and opens instead of the link, also without internet.' if embeds else '')])
-    if (action is None or isinstance(action, int)) and not keeps_edits(readable_link(link), fields['link'].text): continue
+  while True:
+    used = used_links(data).most_common()
+    picked = min(picked, max(0, len(used) - 1))
+    link = used[picked][0] if used else ''
+    source = source_of(data, link)
+    picker = choices([f"{readable_link(url)}  {plural(number, 'question')}{', embedded' * bool(source_of(data, url))}" for url, number in used], picked) if used else Label('No links yet.')
+    fields, about = {'link': readable_link(link)} if used else {}, 'An embedded PDF is part of the deck and opens without internet.' + (f" This link has one: {source['name']}." if source else '')
+    embeds = [('Replace PDF' if source else 'Embed its PDF', 'embed'), *([('Remove PDF', 'remove', 'class:excluded')] if source else [])] if is_pdf(link) else []
+    action = form('Links and PDFs', fields, [*([('Replace link', 'save', 'class:primary'), *embeds] if used else []), ('Embed a new PDF', 'new'), ('Close', None)], notice, [picker, Label(about), *([Label('Replacing a link replaces it in all questions. Pages and highlights stay.')] if used else [])])
+    if used and (action is None or isinstance(action, int)) and not keeps_edits(readable_link(link), fields['link'].text): continue
     if action is None: return
     notice = ''
     if isinstance(action, int): picked = action
     else:
       try:
         if action == 'save': replace_link(data, link, fields['link'].text)
-        elif action == 'embed' and (path := path_dialog('Embed a PDF', '')): set_source(data, link, path)
-        elif action == 'remove' and confirm('Remove the PDF from this deck on all devices? Its links then open online.', 'Remove'): set_source(data, link)
+        elif action in ('embed', 'new') and (path := path_dialog('Embed a PDF', '')):
+          new = set_source(data, link if action == 'embed' else '', path)
+          notice = f'Embedded {path.name}.'
+          if action == 'new': picked, notice = [*dict(used_links(data).most_common())].index(new), f'Embedded. To show it beside a question, add {readable_link(new)} to the sidebar sources of that question.'
+        elif action == 'remove' and confirm('Remove the PDF from this deck on all devices? ' + ('Questions that show it then have nothing to open.' if no_web(link) else 'Its links then open online.'), 'Remove'): set_source(data, link)
       except Exception as error: notice = str(error)
-  message('No links.', 'Links')
 
 def demo_used():
   """Whether you have answered or changed anything in the demo. It comes with a few sample answers, all from its first days."""
