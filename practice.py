@@ -594,10 +594,10 @@ class Owner:
   def sign(self, kind, content, tags, created):
     from nostr_sdk import EventBuilder, Kind, Tag, Timestamp
     return json.loads(EventBuilder(Kind(kind), content).tags(list(map(Tag.parse, tags))).custom_created_at(Timestamp.from_secs(created)).finalize(self.keys).as_json())
-  def seal(self, label, text, created, *tags):
+  def seal(self, label, text, created, *tags, kind=30078):
     text = f'{text[:-1]}{"," * (text != "{}")}"at":{created}}}'  # Inside, a relay can't change it.
     if len(packed := pack(text)) > 65535: raise TooLarge("Something is too large to sync. Shorten its text or remove a picture.")
-    return self.sign(30078, self.keys.nip44_encrypt(self.public_key, packed), [["d", label], *tags], created)
+    return self.sign(kind, self.keys.nip44_encrypt(self.public_key, packed), [["d", label], *tags], created)
   def open(self, event): return unpack(self.keys.nip44_decrypt(self.public_key, event["content"]))
 
 def label_of(event): return next((tag[1] for tag in event["tags"] if tag[0] == "d" and len(tag) > 1), "")
@@ -613,11 +613,12 @@ def relay_urls(text):
   require(urls and all(map(valid_relay, urls)), "Use a wss:// relay URL.")
   return urls
 
+PDF_KIND, PIECE_SIZE, PIECES_AT_ONCE = 20078, 29000, 8  # PDFs go in small pieces, as messages that a relay passes on and doesn't keep. The same in the web app.
 class Line:
   """A connection to one or more relays. Each holds everything, so one can fail."""
   def __init__(self, text, spare=False):
     from websockets.sync.client import connect
-    self.urls, self.spare, self.heard, self.known, self.made = relay_urls(text), spare, [], set(), time.monotonic()
+    self.urls, self.spare, self.heard, self.pdf, self.known, self.made = relay_urls(text), spare, [], [], set(), time.monotonic()
     def reach(url):
       with suppress(Exception): return connect(url, open_timeout=8, close_timeout=2, max_size=8 * 1024 * 1024).__enter__()
     self.sockets = list(filter(None, self.together(reach, self.urls)))
@@ -639,6 +640,7 @@ class Line:
     packet = None
     with suppress(ValueError): packet = json.loads(socket.recv(timeout=timeout))
     if isinstance(packet, list) and packet[:2] == ["EVENT", "live"] and packet[2]["id"] not in self.known and packet[2]["id"] not in SENT: self.heard.append(packet[2])
+    if isinstance(packet, list) and packet[:2] == ["EVENT", "pdf"]: self.pdf.append(packet[2])
     return packet if isinstance(packet, list) else []
   def ask(self, socket, message, finish):
     """Send something and read until the relay has answered it."""
@@ -712,10 +714,11 @@ class Line:
     self.known = known
     for socket in self.sockets:
       with suppress(Exception): socket.send(compact(["REQ", "live", {"kinds": [30078], "authors": [owner.pubkey], "#t": [owner.label("rows")], "since": since}]))
+      with suppress(Exception): socket.send(compact(["REQ", "pdf", {"kinds": [PDF_KIND], "authors": [owner.pubkey], "#d": [owner.label("pdf")], "since": int(time.time()) - 30}]))
   def wait(self, seconds):
     """Wait for news, and take all that is there."""
     end, more = time.monotonic() + seconds, False
-    while self.sockets and (more or not self.heard and time.monotonic() < end):
+    while self.sockets and (more or not self.heard and not self.pdf and time.monotonic() < end):
       more = False
       for socket in list(self.sockets):
         try:
@@ -1219,7 +1222,7 @@ class Syncer(threading.Thread):
   """Syncs by itself in the background: soon after each change here, and as soon as another device sends something."""
   def __init__(self):
     super().__init__(daemon=True)
-    self.stopped, self.error, self.at, self.busy, self.line, self.step = threading.Event(), "", 0, False, None, ("", 0, 0)
+    self.stopped, self.error, self.at, self.busy, self.line, self.step, self.wanted = threading.Event(), "", 0, False, None, ("", 0, 0), None
   def on(self): return (settings := sync_settings())["method"] == "link" and bool(settings["file"]) or settings["method"] in ("code", "nostr") and bool(keyring_value("key"))
   def state(self):
     files, settings = {}, sync_settings()
@@ -1231,7 +1234,46 @@ class Syncer(threading.Thread):
       text, done, total = self.step
       return f"{text}…  {bar(done, total)}  {done} of {total}" if total > 8 else "Syncing…"
     if self.error: return f"Not synced: {self.error.rstrip('.')}. It keeps trying." if self.on() else f"Not synced: {self.error}"
-    return f"Synced {when_ago(self.at)}. {'The relay doesn’t answer, so backup relays stand in.' if self.line and self.line.spare else 'Changes sync by themselves.'}" if self.at and self.on() else ""
+    return f"Synced {when_ago(self.at)}. {'The relay doesn’t answer, so backup relays stand in.' if self.line and self.line.spare else 'Changes sync by themselves.'}" + self.pdf_text() if self.at and self.on() else ""
+  def pdf_text(self):
+    if not (wanted := self.wanted): return ""
+    return f" Getting a PDF from another device: {100 * len(wanted['parts']) // piece_count(wanted['size'])}%." if wanted["parts"] else f" {wanted['name']} isn’t on this device yet. Keep the app open on a device that has it."
+  def trade(self):
+    """Give other devices the PDFs they ask for, and get the missing ones of this device's decks. All of it is encrypted."""
+    heard, self.line.pdf, wanted = self.line.pdf, [], self.wanted
+    if not heard and not (wanted and time.monotonic() > wanted["until"]): return
+    owner, me, said = Owner(keyring_value("key")), read_memory()["device"], []
+    say = lambda message: said.append(owner.seal(owner.label("pdf"), compact({"pdf": {"from": me, **message}}), int(time.time()), kind=PDF_KIND))
+    ask = False
+    for event in heard:
+      with suppress(Exception):
+        message = owner.open(event)["pdf"]
+        if message["from"] == me or message.get("to") not in (None, "", me): continue
+        if message.get("need"):
+          path = next(path for source in all_sources() if source["id"] == message["need"] and (path := source_path(source)).is_file())
+          with path.open("rb") as file:
+            for number in message["pieces"][:PIECES_AT_ONCE]:
+              file.seek(number * PIECE_SIZE)
+              if part := file.read(PIECE_SIZE): say({"to": message["from"], "id": message["need"], "n": number, "part": base64.b64encode(part).decode()})
+        elif wanted and message.get("id") == wanted["id"] and message["n"] in range(piece_count(wanted["size"])):
+          wanted["parts"][message["n"]] = base64.b64decode(message["part"])
+          wanted.update({"from": wanted["from"] or message["from"], "until": time.monotonic() + 5, "missed": 0})
+          wanted["asked"].discard(message["n"])
+          ask = not wanted["asked"]
+    if wanted and len(wanted["parts"]) == piece_count(wanted["size"]):
+      data = b"".join(wanted["parts"][number] for number in sorted(wanted["parts"]))
+      if source_id(data) == wanted["id"] and data.startswith(b"%PDF-"): write_bytes(source_path(wanted), data)
+      self.want()
+      wanted, ask = self.wanted, True
+    if wanted and (ask or time.monotonic() > wanted["until"]):
+      if not ask: wanted.update({"missed": wanted["missed"] + 1, "from": ""})  # No answer, so ask any device.
+      pieces = [number for number in range(piece_count(wanted["size"])) if number not in wanted["parts"]][:PIECES_AT_ONCE]
+      wanted.update(asked=set(pieces), until=time.monotonic() + min(60, 5 * 2 ** min(wanted["missed"], 4)))
+      say({"to": wanted["from"], "need": wanted["id"], "pieces": pieces})
+    if said: self.line.send_all(said)
+  def want(self):
+    missing = next((source for source in all_sources() if not source_path(source).is_file()), None)
+    if (self.wanted or {}).get("id") != (missing or {}).get("id"): self.wanted = missing and {**missing, "parts": {}, "asked": set(), "from": "", "missed": 0, "until": 0}
   def run(self):
     done, tries, fresh = None, 0, True
     while not self.stopped.is_set():
@@ -1254,7 +1296,9 @@ class Syncer(threading.Thread):
           finally: HANDS.release()
           done, tries, fresh = state, 0, False  # What changed meanwhile, also by this sync, is looked at once more.
         elif link: self.stopped.wait(1)
-        else: self.line.wait(.05)
+        else:
+          self.line.wait(.05)
+          self.trade()
       except Exception as error:
         self.error, self.busy = str(error) or type(error).__name__, False
         self.hang_up()
@@ -1271,6 +1315,7 @@ class Syncer(threading.Thread):
         if fresh:
           memory = read_memory()
           self.line.listen(Owner(keyring_value("key")), max(0, memory["newest"] - 60), {row[0] for row in memory["seen"].values()})
+        self.want()
       self.error, self.at = "", clock()
       if received: refresh_home()
     finally: self.busy = False
@@ -1775,11 +1820,13 @@ def local_manual(url):
   return isinstance(url, str) and bool(re.fullmatch(r'file:///[A-Za-z]:/[^\\"]+\.pdf', url, re.I)) and Path(unquote_to_bytes(url[8:]).decode(errors='replace')).is_file()
 
 MAX_SOURCE = 100_000_000
-def valid_source(source): return isinstance(source, dict) and bool(re.fullmatch("[0-9a-f]{32}", str(source.get("id")))) and isinstance(source.get("name"), str)
+def valid_source(source): return isinstance(source, dict) and bool(re.fullmatch("[0-9a-f]{32}", str(source.get("id")))) and isinstance(source.get("name"), str) and type(source.get("size")) is int and 0 < source["size"] <= MAX_SOURCE
 def sources_of(metadata):
   """The PDFs that a deck brings along, by link. They are files beside the deck, and inside a saved copy."""
   files = (metadata.get("manual") or {}).get("files")
   return {link: source for link, source in files.items() if valid_source(source)} if isinstance(files, dict) else {}
+def all_sources(): return [source for path in deck_files() for source in sources_of(read_deck(path)["metadata"]).values()]
+def piece_count(size): return -(-size // PIECE_SIZE)
 def source_path(source): return files_folder() / source_name(source)
 def source_id(data): return hashlib.sha256(data).hexdigest()[:32]
 def keep_sources(raw):

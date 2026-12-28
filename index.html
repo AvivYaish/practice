@@ -181,7 +181,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
     <p id="syncAbout" aria-live="polite"></p>
     <button id="link" type="button">Choose a file</button>
     <div id="nostrSettings">
-      <p id="syncStatus" role="status"></p>
+      <p id="syncStatus" role="status"></p><p id="pdfStatus"></p>
       <div id="syncProgress" hidden><progress aria-label="Sync progress"></progress><small aria-hidden="true"></small></div>
       <div id="accountSettings">
         <label>Sign in with<select id="syncSigner" autocomplete="off"><option value="key">Account key</option><option value="extension">Browser extension</option><option value="amber">Amber</option></select></label>
@@ -1032,7 +1032,7 @@ const narrow = matchMedia('(width<=52em)')
 const manualSize = {...recall(manualKey)}
 // ---- Source files in a deck ----
 // A deck can bring a PDF for any of its links. `manual.files` says which: {link:{id,name,size}}, with an ID made from what is in it. The PDF itself is in this browser's database.
-// Saved decks hold it too. It never goes through a relay: devices that are open at the same time pass it on directly.
+// Saved decks hold it too. Devices that are open at the same time pass it on.
 const copies = new Map() // The ID and address of a copy, by link.
 const noWeb = link => link.startsWith(ownPDF) || localManual.test(link)
 // Every link to an embedded PDF opens the embedded one, on every device.
@@ -1048,9 +1048,13 @@ async function keepSource(bytes,id) {
   if (new TextDecoder().decode(bytes.slice(0,5)) !== '%PDF-') throw Error('That is not a PDF.')
   if (id && found !== id) throw Error('That source file is damaged.')
   await onDisk(store => store.put({bytes,at:Date.now()},'source '+found),'readwrite')
+  setTimeout(openCopies)
   return found
 }
+let copiesOf = ''
+const filesNow = () => JSON.stringify(data.metadata.manual?.files)
 async function openCopies() {
+  copiesOf = filesNow()
   const own = sourcesOf(data)
   for (const [link,{id}] of copies) if (id && !own.some(([address,source]) => address === link && source.id === id)) copies.delete(link)
   for (const [link,{id}] of own) {
@@ -1166,7 +1170,11 @@ function closeManual() {
 }
 document.addEventListener('click',e => {
   const link = e.target.closest('a[href]')
-  if (link && missesCopy(link.getAttribute('href').split('#')[0])) notice('This deck’s PDF isn’t on this device yet, so this is the web version. To get it, open the app on a device that has it, or load the saved deck here.')
+  if (link && missesCopy(link.getAttribute('href').split('#')[0])) {
+    e.preventDefault()
+    // The web version opens only if you ask for it.
+    return void openCopies().then(() => link.href.startsWith('blob:') ? link.click() : notice((pdfStatus() || 'This deck’s PDF isn’t on this device. Load the deck file that has it, or turn on sync.')+' ',false,Object.assign(document.createElement('button'),{textContent:'Open the web version',onclick:() => open(link.href,'_blank','noopener')})))
+  }
   if (!link?.dataset.manual || !framesPDF || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
   e.preventDefault(); openManual(link)
 })
@@ -1323,6 +1331,7 @@ function save(synced=false) {
   unsaved = file?.linked ? null : failure
   if (saved || file?.linked) writeFile()
   if (synced !== true) syncSoon()
+  if (filesNow() !== copiesOf) setTimeout(openCopies)
   updateTags()
   return saved
 }
@@ -1746,7 +1755,7 @@ const editors = {
   },fill:link => {
     const source = sourceOf(link), own = noWeb(link)
     $('editLink').value = readableLink(link); $('linkUse').textContent = `Used by ${editors.link.rows().find(row => row[0] === link)?.[2].split(',')[0] || 'no questions'}. Pages and highlights stay.`
-    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. ${own ? 'It is part of this deck' : 'It opens instead of the link'}, also without internet.${missesCopy(link) ? ' It isn’t on this device yet. Open the app on a device that has it.' : ''}` : 'Pick your copy of this PDF on this device. It becomes part of the deck and opens instead of the link, also without internet.'
+    $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. ${own ? 'It is part of this deck' : 'It opens instead of the link'}, also without internet.${missesCopy(link) ? ' It isn’t on this device yet.' : ''}` : 'Pick your copy of this PDF on this device. It becomes part of the deck and opens instead of the link, also without internet.'
     $('linkFile').hidden = $('embed').hidden = !isPDF(link); $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed this PDF'
   }},
   tag:{rows:() => tagNames().map(tag => [tag,tag,plural(bank.filter(q => questionTags(q).includes(tag)).length,'question')]),fill:tag => { $('editTagName').value = tag; $('editTagDescription').value = tagDescription(tag) }}
@@ -1776,7 +1785,7 @@ function addPointer({page,url,text}={},focus=false) {
 // Under each source: whether its PDF is in the deck, or a button to put it there.
 function showEmbedding(row) {
   const link = storedLink(row.firstElementChild.value), source = link && sourceOf(link)
-  row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet. Open the app on a device that has it.' : `${icon('check')} Embedded. Opens without internet.` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
+  row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet.' : `${icon('check')} Embedded. Opens without internet.` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
 }
 $('editPointers').addEventListener('input',e => { if (e.target.matches('[list]')) showEmbedding(e.target.parentElement) })
 const embedInRow = row => embedPDF(storedLink(row.firstElementChild.value),link => {
@@ -2858,7 +2867,6 @@ function takeRows(lists) {
     if (parts.size || Object.keys(list).length) takeEverything({rows:parts,list},'sync')
   }
   const changed = sumOf(ownRows()) !== before
-  if (changed) setTimeout(openCopies)
   if (changed && !save(true)) throw unsaved || Error('This deck was deleted in another tab')
   return changed
 }
@@ -2967,12 +2975,12 @@ async function readEvent(owner,event) {
 }
 const nextStamp = (...others) => Math.max(Math.floor(Date.now()/1000),...others.map(at => (at || 0)+1))
 const endsIn = seconds => ['expiration',String(nextStamp()+seconds)]
-async function sealEvent(owner,label,value,created_at,tags=[]) {
+async function sealEvent(owner,label,value,created_at,tags=[],kind=syncKind) {
   const payload = await compress(JSON.stringify({...value,at:created_at}))
   if (payload.length > 65535) throw Object.assign(Error('Something is too large to sync. Shorten its text or remove a picture.'),{large:true})
   const content = await owner.nip44.encrypt(owner.pubkey,payload)
   if (!/^A[g-v]/.test(content)) throw Error('Your signer did not encrypt the text, so nothing was sent.') // How every NIP-44 text starts. Ours starts with H4sI.
-  const template = {kind:syncKind,created_at,tags:[['d',label],...tags],content}, event = await owner.signEvent(template)
+  const template = {kind,created_at,tags:[['d',label],...tags],content}, event = await owner.signEvent(template)
   if (!NostrSync.verifyEvent(event) || event.pubkey !== owner.pubkey || event.kind !== template.kind || event.created_at !== created_at || event.content !== content || !same(event.tags,template.tags)) throw Error('Your signer changed what it signed.')
   return event
 }
@@ -3079,6 +3087,7 @@ async function syncOnce(asked) {
   if (!now.heard) {
     now.heard = true
     now.listen({authors:[owner.pubkey],'#d':greetings.map(name => owner.label(name)),since:nextStamp()-30},hearGreeting); greetedAt = 0; setTimeout(sayHello,300)
+    now.listen({kinds:[pdfKind],authors:[owner.pubkey],'#d':[owner.label('pdf')],since:nextStamp()-30},event => readEvent(owner,event).then(({pdf}) => hearPDF(pdf,false)).catch(() => {})); askSource()
     now.listen({...from,since:Math.max(0,memory.newest-60)},event => {
       if (memory.seen[tagOf(event,'d')]?.[0] === event.id || sentIds.has(event.id)) return
       heardOf.set(event.id,event); syncSoon(Date.now()-syncedAt < 1000 ? 300 : 20,true)
@@ -3180,6 +3189,7 @@ function syncShow() {
   $('syncNow').setAttribute('aria-busy',!!doing); spin(!!doing); $('syncNow').classList.toggle('failed',nostr && !doing && !!syncError)
   $('syncNow').title = nostr && syncError ? 'Not synced: '+syncError : tips['#syncNow']; $('syncLabel').textContent = nostr && !doing && syncError ? 'Not synced' : doing && counted ? percent+'%' : 'Sync'
   $('syncStatus').textContent = doing ? doing+'…' : syncError ? `Not synced: ${syncError}.${syncOn() ? ' It keeps trying.' : ''}` : !syncOn() ? syncBy === 'code' ? 'Not syncing yet. Add a device here, or enter a code from one that syncs already.' : 'Sign in to start syncing. Your devices sync if they use the same account.' : tooLarge.size ? `Synced, except what is too large: ${[...tooLarge].join(', ')}. Remove a picture or some text.` : syncedAt ? `Synced ${ago(syncedAt)}. ${line?.spare ? 'The relay doesn’t answer, so backup relays stand in.' : 'Changes sync by themselves.'}` : 'Changes sync by themselves.'
+  $('pdfStatus').textContent = pdfStatus()
   $('deviceList').innerHTML = !syncOn() ? '' : `<div class="device"><span>${escapeHTML(deviceName())}</span><small>This device</small></div>`+others.map(([id,{name,at}]) => `<div class="device"><span>${escapeHTML(name)}</span><small${online(id) ? ' class="online">Open now' : '>'+ago(at)}</small>${squareButton('close','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" onclick="removeDevice(this.dataset.id)"`)}</div>`).join('')
   $('addButton').hidden = !syncOn() && syncBy !== 'code'; $('joinRow').hidden = syncBy !== 'code' || syncOn() && !!others.length; $('keyButtons').hidden = $('syncAsk').hidden = !syncOn(); $('signIn').textContent = syncOn() ? 'Sign in again' : 'Sign in'
 }
@@ -3233,6 +3243,7 @@ function sayHello() { if (Date.now()-greetedAt > 10000) { greetedAt = Date.now()
 async function hearGreeting(event) {
   const message = await readEvent(keyOwner(syncSecret),event).catch(() => null), id = message?.from
   if (!validAddress(id) || id === memory.device || message.to && message.to !== memory.device) return
+  if (!online(id)) askSource()
   heardAt[id] = Date.now()
   if (message.answer) calls.get(message.answer)?.(message.sdp)
   else if (message.offer) meet(id,message).catch(() => links.get(id)?.drop())
@@ -3245,15 +3256,15 @@ async function hearGreeting(event) {
 async function meet(id,call) {
   if (!window.RTCPeerConnection || links.has(id) && !call) return
   links.get(id)?.drop()
-  const peer = new RTCPeerConnection(), link = {peer,channel:null,lacks:new Set(),drop() { clearTimeout(late); peer.close(); if (sourceWanted?.link === link) missSource(); if (links.get(id) === link) { links.delete(id); delete heardAt[id]; syncShow() } }}
+  const peer = new RTCPeerConnection(), link = {peer,channel:null,drop() { clearTimeout(late); peer.close(); if (links.get(id) === link) { links.delete(id); delete heardAt[id]; syncShow() } }}
   const late = setTimeout(() => { if (!linked(id)) { missedLinks[id] = (missedLinks[id] || 0)+1; link.drop() } },20000)
   links.set(id,link)
   const use = channel => {
     let text = ''
-    link.channel = channel; channel.binaryType = 'arraybuffer'; channel.onclose = link.drop
-    channel.onopen = () => { missedLinks[id] = 0; told ||= ownRows(); syncShow(); askSource() }
+    link.channel = channel; channel.onclose = link.drop
+    channel.onopen = () => { missedLinks[id] = 0; told ||= ownRows(); syncShow(); if (wanted?.from === id) wanted.direct = true; else askSource() }
     if (channel.readyState === 'open') channel.onopen()
-    channel.onmessage = ({data}) => { if (!string(data)) return hearSource(link,data); text += data.slice(1); if (data[0] === '.') { const whole = text; text = ''; hearRows(whole,link) } } // Long messages come in pieces.
+    channel.onmessage = ({data}) => { if (!string(data)) return; text += data.slice(1); if (data[0] === '.') { const whole = text; text = ''; hearRows(whole,link) } } // Long messages come in pieces.
   }
   peer.onconnectionstatechange = () => { if (peer.connectionState === 'failed') link.drop() }
   if (call) { peer.ondatachannel = e => use(e.channel); await peer.setRemoteDescription({type:'offer',sdp:call.offer}) } else use(peer.createDataChannel('sync'))
@@ -3268,38 +3279,58 @@ async function meet(id,call) {
   calls.delete(key)
   if (theirs) await peer.setRemoteDescription({type:'answer',sdp:theirs}); else link.drop()
 }
-// Get the open deck's missing source files from a linked device, one at a time.
-let sourceWanted = null
+// Get the open deck's missing PDFs from any device that has them, in small pieces. They come directly where devices are linked. Where a network blocks that, they go through the relay, encrypted like all else, in messages that it passes on and doesn't keep.
+const pdfKind = 20078, pieceSize = 29000, piecesAtOnce = 8
+let wanted = null, giving = {}
+const pieceCount = size => Math.ceil(size/pieceSize)
 function askSource() {
-  if (sourceWanted) return
-  for (const [address,source] of sourcesOf(data)) if (copies.get(address)?.id !== source.id) for (const link of links.values()) if (link.channel?.readyState === 'open' && !link.lacks.has(source.id)) {
-    sourceWanted = {...source,link,parts:[],got:0}; waitSource()
-    return link.channel.send('.'+JSON.stringify({need:source.id}))
+  const found = syncOn() && sourcesOf(data).find(([link]) => missesCopy(link)), id = found && found[1].id
+  if (wanted && wanted.id === id && wanted.from) return
+  clearTimeout(wanted?.timer)
+  wanted = found ? {parts:new Map(),...(wanted?.id === id && wanted),...found[1],from:'',missed:0,direct:true} : null
+  askPieces()
+}
+function askPieces() {
+  const now = wanted, pieces = []
+  if (!now) return
+  for (let n = 0; n < pieceCount(now.size) && pieces.length < piecesAtOnce; n++) if (!now.parts.has(n)) pieces.push(n)
+  now.asked = new Set(pieces); passPDF({to:now.from,need:now.id,pieces},now.direct); awaitPieces(); syncShow()
+}
+// Without an answer it tries the other way, and then any other device.
+function awaitPieces() {
+  const now = wanted
+  clearTimeout(now.timer); now.timer = setTimeout(() => { if (now !== wanted) return; now.direct = !now.direct; if (++now.missed > 1) now.from = ''; askPieces() },Math.min(60000,5000*2**Math.max(0,now.missed-2)))
+}
+async function passPDF(message,direct) {
+  const value = {pdf:{from:memory.device,...message}}, open = [...links].filter(([id,{channel}]) => channel?.readyState === 'open' && (!message.to || id === message.to))
+  if (direct && open.length) for (const [,{channel}] of open) say(channel,JSON.stringify(value))
+  else if (syncOn() && line) { const owner = keyOwner(syncSecret); await line.send(await sealEvent(owner,owner.label('pdf'),value,nextStamp(),[],pdfKind)).catch(() => {}) }
+}
+async function hearPDF({from,to,need,pieces,id,n,part},direct) {
+  if (!validAddress(from) || from === memory.device || to && to !== memory.device) return
+  if (need) {
+    if (giving.id !== need) giving = {id:need,blob:/^[0-9a-f]{32}$/.test(need) && await readSource(need)}
+    const {blob} = giving
+    if (!blob) return void (giving = {})
+    for (const n of pieces.slice(0,piecesAtOnce)) if (whole(n,0,pieceCount(blob.size)-1)) {
+      const bytes = new Uint8Array(await blob.slice(n*pieceSize,(n+1)*pieceSize).arrayBuffer())
+      void passPDF({to:from,id:need,n,part:btoa(Array.from(bytes,b => String.fromCharCode(b)).join(''))},direct)
+    }
+  } else if (wanted?.id === id && whole(n,0,pieceCount(wanted.size)-1) && string(part) && part.length < 40000) {
+    const now = wanted
+    now.parts.set(n,Uint8Array.from(atob(part),c => c.charCodeAt())); now.asked.delete(n)
+    if (!now.from) { now.from = from; now.direct = direct }
+    now.missed = 0
+    if (now.asked.size) return awaitPieces()
+    if (now.parts.size < pieceCount(now.size)) return askPieces()
+    clearTimeout(now.timer)
+    try { await keepSource(await new Blob([...now.parts].sort(([a],[b]) => a-b).map(([,bytes]) => bytes)).arrayBuffer(),now.id) } catch { now.parts.clear(); now.from = ''; return awaitPieces() }
+    wanted = null; await openCopies(); syncShow(); notice('This deck’s PDF has arrived.')
   }
 }
-function waitSource() { clearTimeout(sourceWanted.timer); sourceWanted.timer = setTimeout(missSource,30000) }
-function missSource() {
-  if (!sourceWanted) return
-  clearTimeout(sourceWanted.timer); sourceWanted.link.lacks.add(sourceWanted.id); sourceWanted = null; askSource()
-}
-async function hearSource(link,part) {
-  if (sourceWanted?.link !== link) return
-  const {parts,size,id} = sourceWanted
-  parts.push(part); waitSource()
-  if ((sourceWanted.got += part.byteLength) < size) return
-  clearTimeout(sourceWanted.timer)
-  try { await keepSource(await new Blob(parts).arrayBuffer(),id) } catch { return missSource() }
-  sourceWanted = null; void openCopies()
-}
-async function giveSource({channel},id) {
-  const blob = /^[0-9a-f]{32}$/.test(id) && await readSource(id)
-  if (!blob) return channel.send('.'+JSON.stringify({lacks:id}))
-  channel.bufferedAmountLowThreshold = 1e6
-  for (let at = 0; at < blob.size && channel.readyState === 'open'; at += 65536) {
-    channel.send(await blob.slice(at,at+65536).arrayBuffer())
-    if (channel.bufferedAmount > 4e6) await new Promise(resolve => { channel.onbufferedamountlow = channel.onclosing = resolve })
-  }
-}
+const pdfStatus = () => !wanted ? '' : wanted.parts.size ? `Getting this deck’s PDF from another device: ${Math.floor(100*wanted.parts.size/pieceCount(wanted.size))}%.` : 'This deck’s PDF isn’t on this device yet. Keep the app open on a device that has it.'
+// Long messages go in pieces.
+function say(channel,text) { for (let i = 0; i < text.length; i += 15000) try { channel.send((i+15000 < text.length ? '+' : '.')+text.slice(i,i+15000)) } catch { break } }
 // Tell linked devices what changed since they were last told. A whole new deck goes by the relay.
 function tellRows() {
   const open = [...links.values()].filter(link => link.channel?.readyState === 'open')
@@ -3307,15 +3338,14 @@ function tellRows() {
   const rows = ownRows(), changed = told ? [...rows].filter(([key,value]) => !told.has(key) || rowText(told.get(key)) !== rowText(value)) : [], text = JSON.stringify(changed)
   told = rows
   if (!changed.length || text.length > 1e6) return
-  for (const {channel} of open) for (let i = 0; i < text.length; i += 15000) try { channel.send((i+15000 < text.length ? '+' : '.')+text.slice(i,i+15000)) } catch { break }
+  for (const {channel} of open) say(channel,text)
 }
 function hearRows(text,link) {
-  if ($('editor').open) return void setTimeout(() => hearRows(text,link),1000) // Nothing changes under your hands.
   let rows
   try {
     const said = JSON.parse(text)
-    if (said.need) return void giveSource(link,said.need).catch(() => {})
-    if (said.lacks) return missSource()
+    if (said.pdf) return void hearPDF(said.pdf,true).catch(() => {})
+    if ($('editor').open) return void setTimeout(() => hearRows(text,link),1000) // Nothing changes under your hands.
     rows = said.filter(row => Array.isArray(row) && string(row[0]))
   } catch { return }
   try { takeRows([new Map(rows)]) } catch (error) { if (error.moved) { useKey(''); notice('Not synced: '+why(error),true) } syncError = why(error).replace(/\.$/,''); return syncShow() }
