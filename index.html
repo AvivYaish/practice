@@ -887,7 +887,7 @@ const readyNumber = n => String(Math.round(n*10)/10)
 function updateReady(pool) {
   const counts = readyCounts(pool), size = Math.min(onePerGroup(pool).length,study.mock.count)
   $('readyTitleText').textContent = pool.length ? `${Math.floor(100*counts.score/pool.length+1e-9)}% ready` : 'Readiness'
-  $('readyText').textContent = pool.length ? `${readyNumber(counts.score)} of ${pool.length}` : 'No questions'
+  $('readyText').textContent = pool.length ? `${Math.floor(counts.score+1e-9)} of ${pool.length}` : 'No questions'
   $('readyMeter').innerHTML = meterHTML(counts); $('readyButton').disabled = !pool.length
   $('mockText').textContent = plural(size,study.mock.tailor ? 'tailored question' : 'question'); $('mockStart').disabled = !size
 }
@@ -2231,7 +2231,7 @@ async function start(kind='practice') {
     const pool = onePerGroup(studyPool()), picked = study.mock.tailor ? tailoredExam(pool,Math.min(pool.length,study.mock.count)) : pool.slice(0,study.mock.count)
     questions = study.mock.shuffleQuestions ? picked : bank.filter(q => picked.includes(q))
   }
-  else questions = shuffle(filterPool())
+  else questions = shuffle([...filterPool()]) // Without a filter that's the deck itself, which keeps its order.
   if (!questions.length) return screen('home')
   mode = kind; mock = kind === 'exam' ? study.mock : null; skipped = 0; passedOver.clear(); orders.clear()
   index = 0; selected = -1; answers = []; times = []; guessing = false; revealed.clear(); started = Date.now()
@@ -2867,8 +2867,19 @@ function questionRow(q,version) {
   return row[1]
 }
 const missesPicture = ([,q]) => questionPictures(q).some(({src}) => src[0] === '#' && !pictureById.has(src.slice(1)))
+// One answer changes one row of thousands, so the others are kept from the last time.
+const madeRows = new Map(), plainRow = value => JSON.parse(canon(value))
+function madeRow(name,value,make) {
+  const text = JSON.stringify(value)
+  if (madeRows.get(name)?.[0] !== text) madeRows.set(name,[text,make(value)])
+  return madeRows.get(name)[1]
+}
+function answersRow(track) {
+  const {viewed,wrong,correct,skipped} = mergeRow(track)
+  return viewed || wrong || correct || skipped ? plainRow({viewed,wrong:wrong?.map(({at,answer}) => ({at,answer})),correct:correct?.map(({at,guess}) => guess ? {at,guess} : {at}),skipped}) : null
+}
 function ownRows() {
-  const rows = new Map(), {decks} = readDecks(), put = (kind,id,key,value) => rows.set(rowKey(kind,id,key),JSON.parse(canon(value)))
+  const rows = new Map(), {decks} = readDecks(), put = (kind,id,key,value,make=plainRow) => { const name = rowKey(kind,id,key), row = madeRow(name,value,make); if (row) rows.set(name,row) }
   const putQuestion = (id,key,version,q) => {
     if (!q) return put('question',id,key,[version,null])
     rows.set(rowKey('question',id,key),questionRow(q,version))
@@ -2881,10 +2892,7 @@ function ownRows() {
     for (const [key,version] of Object.entries(tags)) put('tag',id,key,[version,Object.hasOwn(definitions,key) ? definitions[key] : null])
     for (const q of deck.questions) if (!Object.hasOwn(questions,q.id)) putQuestion(id,q.id,null,q)
     for (const [key,text] of Object.entries(definitions)) if (!Object.hasOwn(tags,key)) put('tag',id,key,[null,text])
-    for (const [key,track] of Object.entries(deck.tracking)) {
-      const {viewed,wrong,correct,skipped} = mergeRow(track), row = {viewed,wrong:wrong?.map(({at,answer}) => ({at,answer})),correct:correct?.map(({at,guess}) => guess ? {at,guess} : {at}),skipped}
-      if (viewed || wrong || correct || skipped) put('answers',id,key,row)
-    }
+    for (const [key,track] of Object.entries(deck.tracking)) put('answers',id,key,track,answersRow)
     const {filters,filters_updated,study,resets,exams} = progressOf({filters:defaultFilters,...deck}), {manual} = deck.metadata, extras = deckExtras(deck)
     const info = {filters:Object.fromEntries(['included','excluded'].map(key => [key,filters[key].map(pair => JSON.stringify(pair)).filter(pair => key === 'excluded' || !filters.excluded.some(other => JSON.stringify(other) === pair)).sort().map(JSON.parse)])),filters_updated,study,resets,exams,...(manual?.edited && {manual}),...(Object.keys(extras).length && {extras})}
     if (filters_updated || study || info.manual || info.extras || exams.length || Object.keys(resets).length) put('info',id,'',info)
