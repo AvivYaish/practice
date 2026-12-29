@@ -24,7 +24,7 @@ showTheme(); systemDark.onchange = showTheme
 <style>
 :root{color-scheme:light;font:100%/1.5 system-ui,sans-serif;--page:#fff;--surface:#fff;--soft:#e9eef6;--border:#6b7788;--ink:#080b12;--muted:#3d4757;--accent:#0a4fc4;--on-accent:#fff;--good:#0b6b31;--good-bg:#d3f3df;--bad:#ab1d15;--bad-bg:#fcdedb;--gold:#8a4b00;--dock-b:0px;background:var(--page);color:var(--ink)}
 .dark{color-scheme:dark;--page:#000;--surface:#000;--soft:#1b2029;--border:#8490a3;--ink:#f3f5f8;--muted:#c3cad5;--accent:#8db9ff;--on-accent:#00132e;--good:#74e6a0;--good-bg:#06371c;--bad:#ffa39b;--bad-bg:#4c100c;--gold:#ffc85a}.dark :is(.picture img,.choice-picture){filter:brightness(.92)}
-*{box-sizing:border-box}html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#shade{position:fixed;inset:0;z-index:30;background:#000a;opacity:0;pointer-events:none}@media(prefers-reduced-motion:no-preference){button,.button,input,select{transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,scale .1s}button:enabled:active{scale:.98}progress::-webkit-progress-value{transition:inline-size .3s}progress::-moz-progress-bar{transition:inline-size .3s}#home,#quiz,#results,#feedback,#filterBody,#manual,dialog[open],dialog::backdrop,details[open]>:not(summary){animation:appear .22s cubic-bezier(.2,.8,.2,1)}@keyframes appear{from{opacity:.3}}::view-transition{pointer-events:none}#notice{transition:opacity .2s,display .2s allow-discrete}#notice[hidden]{opacity:0}}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
+*{box-sizing:border-box}html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#shade{position:fixed;inset:0;z-index:30;background:#000a;opacity:0;pointer-events:none}@media(prefers-reduced-motion:no-preference){button,.button,input,select{transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,scale .1s}button:enabled:active{scale:.98}progress::-webkit-progress-value{transition:inline-size .3s}progress::-moz-progress-bar{transition:inline-size .3s}#feedback,#manual,dialog[open],dialog::backdrop{animation:appear .22s cubic-bezier(.2,.8,.2,1)}@keyframes appear{from{opacity:.3}}details::details-content{transition:opacity .22s}details:not([open])::details-content{opacity:.3}::view-transition{pointer-events:none}#notice{transition:opacity .2s,display .2s allow-discrete}#notice[hidden]{opacity:0}}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
 main{max-width:47.5rem;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{font-size:1.875rem;line-height:1.2;margin:16px 0 4px}h2{font-size:1.375rem;line-height:1.35;margin:28px 0 12px;overflow-wrap:anywhere;outline:none}h3{font-size:1rem;margin:16px 0 8px}p{margin:10px 0}.note{margin:10px 0}.heading{margin:12px 0 6px;font-weight:700}.h1{font-size:1.25em}.h2{font-size:1.125em}blockquote:not(.quote){margin:8px 0;padding-left:12px;border-left:3px solid var(--border)}pre{margin:8px 0;padding:10px;overflow:auto;background:var(--soft);border-radius:5px}pre code{padding:0}.table{overflow:auto;font-size:.9375rem}.table table{border-collapse:collapse}.table th,.table td{padding:6px 10px;border:1px solid var(--border);text-align:start}mark{background:#ffe27a;color:#1a1f2b;border-radius:5px;padding:0 2px}.placed{display:inline-block;max-width:100%;max-height:220px;border-radius:5px;vertical-align:middle}.event .placed,#choices .placed{max-height:110px}.caption{margin-top:6px;font-size:.9375rem;font-weight:400;text-align:center}summary{cursor:pointer;font-weight:600}summary::-webkit-details-marker{display:none}[open]>summary>.icon{transform:rotate(180deg)}.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 32px;margin:24px 0;padding:24px;border:1.5px solid var(--border);border-radius:16px}.result h1{margin:0}.result #score{text-align:inherit}.result .actions{margin-top:16px}#resultRing svg{display:block;width:140px}#resultRing circle{fill:none;stroke:var(--soft);stroke-width:12}#resultRing .share{stroke:var(--good);transform:rotate(-90deg);transform-origin:center}#resultRing text{font:700 28px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.result:has(#resultRing[hidden]){grid-template-columns:1fr}@media(width<=40em){.result{grid-template-columns:1fr;justify-items:center;margin:8px 0;padding:20px 16px;text-align:center}.result>div:last-child{width:100%}#resultRing svg{width:120px}}ul,ol{margin:6px 0;padding-left:1.5em}code{padding:1px 5px;background:var(--soft);border-radius:5px;overflow-wrap:anywhere}small,.muted{font-size:.875rem;color:var(--muted)}
 .icon{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1744,7 +1744,7 @@ function foldSources(closed) { remember(sourcesKey,closed ? 0 : 1); updateTags()
 function foldFilters(closed,store=true) {
   $('filterToggle').setAttribute('aria-expanded',String(!closed)); $('filterBody').hidden = closed
   if (!store) return
-  remember(filtersKey,closed ? 0 : 1); updateTags()
+  remember(filtersKey,closed ? 0 : 1); updateTags(); ease($('filterBody'),{opacity:.3})
   if (tourStep >= 0) tour(tourStep)
 }
 $('tagOptions').onclick = e => {
@@ -1931,6 +1931,7 @@ function editItem(kind,id='') {
 // The editor is one window with two steps, a list and a form. Back goes from the form to the list, then to the decks.
 function editView(kind,form) {
   for (const other of Object.keys(editors)) $(other+'Tools').hidden = other !== kind || form
+  if ($('editor').open && $(kind+'List').hidden !== form) arrive($(kind+(form ? 'Form' : 'List')),form ? 14 : -14)
   $(kind+'List').hidden = form; $(kind+'Form').hidden = !form
   const names = {question:'Questions',link:'Links, PDFs',tag:'Tags'}[kind], from = form ? `Back to all ${kind}s` : 'Back to decks'
   if (!$(kind+'Panel').hidden) $('editor').querySelector('h2').textContent = $('editor').ariaLabel = !form ? names : `${editId ? 'Edit' : 'New'} ${kind}`
@@ -2215,6 +2216,7 @@ function screen(name) {
   tour(-1)
   dialog.close()
   state = name
+  if ($(name).hidden) ease($(name),{opacity:.3})
   for (const id of ['home','quiz','results']) $(id).hidden = id !== name
   updateTags(); stepSoon()
   document.querySelector(`#${name} h1`).focus({preventScroll:true})
@@ -2434,7 +2436,8 @@ function tick() {
 function enlarge({target:img,clientX}) {
   if (img.closest('summary')) return // There, a tap opens the answer.
   const {left,width} = img.getBoundingClientRect(), at = clientX === undefined ? .5 : (clientX-left)/width, box = img.parentElement
-  img.classList.toggle('big'); box.scrollLeft = at*img.offsetWidth-box.clientWidth/2
+  const big = img.classList.toggle('big'); box.scrollLeft = at*img.offsetWidth-box.clientWidth/2
+  ease(img,big ? {scale:width/img.offsetWidth,transformOrigin:`${100*at}% 0`} : {opacity:.3}) // Shrinking it would widen the page for a moment.
 }
 document.addEventListener('keydown',e => { if (e.key.toLowerCase() === 'z' && !e.repeat && shortcut(e)) for (const img of (openedDialog() || document).querySelectorAll('.picture img,.placed')) if (img.checkVisibility()) enlarge({target:img}) })
 function popup(kind) {
