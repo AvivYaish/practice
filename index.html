@@ -35,7 +35,7 @@ button,.button{text-decoration:none;display:inline-flex;align-items:center;justi
 button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}@media(hover:hover){button:enabled:hover,.button:hover{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}}
 input,select,textarea{width:100%;font-weight:400;min-width:0;min-height:44px;padding:9px 11px}input[type=file]{padding:7px}textarea{resize:vertical}label{display:grid;gap:4px;font-size:.9375rem;font-weight:600}
 .primary,.bar-tools [aria-pressed=true],#historyFilter [aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.square{width:48px;padding:0}.danger{color:var(--bad)}.quote{margin:10px 0;padding:2px 0 2px 12px;border-left:3px solid var(--border);white-space:pre-line}.cited{margin-top:4px;font-size:.875rem}.refs{margin:8px 0;font-size:.9375rem;overflow-wrap:anywhere}.refs,.cited{line-height:1.75}.refs kbd,.quote kbd{margin-left:6px}.refs a,.quote a{padding:4px 0;color:var(--accent);font-weight:600}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.actions>button{flex:1 1 110px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.actions>button{flex:1 1 110px}.actions>.square{flex:none}
 .rule{display:flex;align-items:center;gap:12px;margin:28px 0 14px;font-size:1rem;text-align:center}.rule::before,.rule::after{content:"";flex:1;border-top:1.5px solid var(--border)}
 /* Home */
 #home{padding-top:clamp(12px,7vh,64px)}
@@ -69,7 +69,7 @@ header{display:flex;align-items:center;gap:10px}header label{font-size:1.125rem;
 .number{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:.9375rem;font-weight:700}.number .icon{width:18px;height:18px;stroke-width:3.5}
 #choices .selected,#choices .selected:disabled{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);color:var(--ink)}#choices :is(.correct,.wrong):disabled{background:var(--tone-bg);border-color:var(--tone);color:var(--ink);box-shadow:none}#choices .correct{font-weight:700}:is(.correct,.wrong) .number{background:var(--tone);color:var(--page)}
 .mark{font-weight:700;color:var(--muted)}.mark.wrong{color:var(--bad)}.mark.right{color:var(--good)}.mark.guess{color:var(--gold)}
-#feedback{margin-top:14px;padding:4px 16px;border-left:5px solid var(--border);background:var(--soft);border-radius:0 10px 10px 0}#feedback[data-result=right]{border-color:var(--good)}#feedback[data-result=wrong]{border-color:var(--bad)}.verdict{font-size:1.125rem;font-weight:700}.line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 20px}
+#feedback{margin-top:14px;padding:4px 16px;border-left:5px solid var(--border);background:var(--soft);border-radius:0 10px 10px 0}#feedback[data-result=right]{border-color:var(--good)}#feedback[data-result=wrong]{border-color:var(--bad)}.line:first-child .cheer{display:inline-block}.cheer{color:var(--gold);font-weight:600}.cheer .icon{width:1.1em;height:1.1em;vertical-align:-.15em;margin-right:4px}.verdict{font-size:1.125rem;font-weight:700}.line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 20px}
 /* The answer buttons stay in reach at the bottom, however long the explanation is. */
 #answerActions{position:sticky;bottom:var(--dock-b);z-index:1;margin-top:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--page)}#guess[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.quiz-tools button{max-width:10rem}.quiz-tools{grid-template-columns:repeat(auto-fit,minmax(3.6rem,1fr));margin-top:16px;padding-top:24px;border-top:1.5px solid var(--border)}
 #tag{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}.badge{font-size:.8125rem;color:var(--muted);background:var(--soft);border-radius:5px;padding:3px 8px;overflow-wrap:anywhere}kbd{min-width:20px;padding:0 5px;border:1px solid;border-radius:5px;font:600 .8125rem/1.4 system-ui,sans-serif;text-align:center;opacity:.85}@media(hover:none){kbd{display:none}}
@@ -115,7 +115,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
 @media(forced-colors:active){#notice{border:2px solid}[role=tab][aria-selected=false]{border-color:Canvas}.cue{display:none}.meter>span,#streakDays i,.key i,progress{forced-color-adjust:none}[aria-selected=true],[aria-pressed=true],#choices .selected,.chip[data-state]:not([data-state=""]){outline:3px solid Highlight;outline-offset:-4px}}
 @media(pointer:coarse){input,select,textarea{font-size:1rem}}
 </style>
-<svg hidden><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol><symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 7"/></symbol><symbol id="i-cards" viewBox="0 0 24 24"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></symbol><symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol><symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol><symbol id="i-exam" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 11h6M9 15h4"/></symbol><symbol id="i-boss" viewBox="0 0 24 24"><path d="M4 18h16M4 18L3 7l5 4 4-7 4 7 5-4-1 11"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-options" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2.500-5 0 2 1 3 2 3 1-3-1-5 1.500-9z"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".5"/></symbol><symbol id="i-deck" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 1-1 1.700M12 17h.01"/></symbol></svg>
+<svg hidden><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol><symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8zM8.500 8.500h.01"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 7"/></symbol><symbol id="i-cards" viewBox="0 0 24 24"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></symbol><symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol><symbol id="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol><symbol id="i-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol><symbol id="i-exam" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 11h6M9 15h4"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-boss" viewBox="0 0 24 24"><path d="M4 18h16M4 18L3 7l5 4 4-7 4 7 5-4-1 11"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol><symbol id="i-options" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2.500-5 0 2 1 3 2 3 1-3-1-5 1.500-9z"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".5"/></symbol><symbol id="i-deck" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol><symbol id="i-load" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5zM9 9h6M9 13h4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 1-1 1.700M12 17h.01"/></symbol></svg>
 <main hidden>
   <section id="home">
     <h1 id="pageTitle" class="sr" tabindex="-1"></h1>
@@ -213,7 +213,7 @@ legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-heig
   </form>
   <form id="studyForm" novalidate>
     <div id="studyFields" class="fields"></div>
-    <div class="actions"><button type="button" onclick="fillDefaults(this.form)">Defaults</button><button id="resetButton" type="button" class="danger" onclick="resetApp()" data-icon="reset">Reset app</button></div>
+    <div class="actions"><button id="sound" class="square" type="button" data-icon="mute"></button><button type="button" onclick="fillDefaults(this.form)">Defaults</button><button id="resetButton" type="button" class="danger" onclick="resetApp()" data-icon="reset">Reset app</button></div>
   </form>
 </dialog>
 <dialog id="codeDialog" aria-label="Code"><div id="codePanel">
@@ -1073,9 +1073,10 @@ function streakInfo() {
   }
   return {current,best,today:answers.get(today) || 0,left:Math.max(0,misses-(used.get(period(today)) || 0)),week:Array.from({length:7},(_,i) => addDays(today,i-6)).map(day => done(day) ? 'done' : free.has(day) ? 'free' : '')}
 }
+const streakText = days => `${days}-day streak`
 function updateStreak() {
   const s = streakInfo(), goal = study.streak.answers
-  $('streakTitle').textContent = s.current ? `${plural(s.current,'day')} streak`.replace(' days ','-day ').replace(' day ','-day ') : 'No streak yet'
+  $('streakTitle').textContent = s.current ? streakText(s.current) : 'No streak yet'
   $('streakDays').innerHTML = s.week.map(type => `<i class="${type}"></i>`).join('')
   $('streakText').textContent = [s.today >= goal ? 'Done today' : `${s.today} of ${goal} today`,s.best > s.current ? `best ${plural(s.best,'day')}` : ''].filter(Boolean).join(', ')
   $('streak').title = `Days in a row you reached your goal. ${s.left} off left this ${study.streak.per}`
@@ -1461,6 +1462,29 @@ $('theme').onclick = () => {
   if (lively.matches && document.startViewTransition) document.startViewTransition(change).ready.catch(() => {}); else change()
 }
 nameTheme()
+// Sounds are made here, note by note, so they need no files. A note counts half steps up from G4. They rest soon after, to save power.
+const soundKey = 'practice-sound', scale = [0,2,4,7,9,12,14,16]
+let audio, audioRest
+function play(...notes) {
+  if (!recall(soundKey)) return
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient' // On iPhones, your music goes on and the silent switch counts.
+    audio ||= new AudioContext(); audio.resume().catch(() => {})
+    notes.forEach((note,i) => {
+      const voice = audio.createOscillator(), level = audio.createGain(), at = audio.currentTime+.02+i*.09
+      voice.type = 'triangle'; voice.frequency.value = 392*2**(note/12)
+      level.gain.setValueAtTime(0,at); level.gain.linearRampToValueAtTime(.12,at+.012); level.gain.exponentialRampToValueAtTime(.0005,at+.45)
+      voice.connect(level).connect(audio.destination); voice.start(at); voice.stop(at+.46)
+    })
+    clearTimeout(audioRest); audioRest = setTimeout(() => audio.suspend(),5000)
+  } catch {} // Without sound, everything else still works.
+}
+function nameSound() {
+  const on = !!recall(soundKey), button = $('sound')
+  button.querySelector('use').setAttribute('href',on ? '#i-sound' : '#i-mute'); button.title = button.ariaLabel = `Sounds: ${on ? 'on' : 'off'}`
+}
+$('sound').onclick = () => { if (recall(soundKey)) forget(soundKey); else remember(soundKey,true); nameSound(); play(0,7) }
+nameSound()
 $('fullScreen').hidden = !document.fullscreenEnabled
 $('fullScreen').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(error => notice(why(error),true))
 document.onfullscreenchange = () => $('fullScreen').setAttribute('aria-pressed',!!document.fullscreenElement)
@@ -2272,6 +2296,10 @@ function answerOrder({choices}) {
 }
 const orderOf = q => orders.get(q) || orders.set(q,answerOrder(q)).get(q)
 const isRight = (choice,i) => questions[i].answer !== null && choice === questions[i].answer, rightCount = () => answers.filter(isRight).length
+// Right answers in a row, up to and with this one.
+const runAt = i => { let run = 0; while (i >= run && isRight(answers[i-run],i-run)) run++; return run }
+let goalAt // The answer that reached today's goal.
+const answerAt = () => index+' '+times[index]
 const examOver = () => mock && (mock.endRight && rightCount() >= mock.endRight || mock.endWrong && session().length >= mock.endWrong)
 const lastOne = () => index+1 === questions.length || examOver()
 // A browser that runs out of room may clear a page's storage, unless it was asked to keep it. Firefox asks you about it, so this happens once, and not for the demo.
@@ -2358,7 +2386,8 @@ function feedbackHTML(q,choice,showKey) {
   const plan = choice === undefined || q.answer === null ? null : schedule(q.id), answer = q.answer === null ? '' : `<p${choice === undefined || right ? ' class="sr"' : ''}>${keyHTML(q)}</p>`
   const repeat = mode === 'today' && questions.indexOf(q,index+1)-index
   const boss = mode === 'boss' && verdict ? `<p>${bossText(q.id)}</p>` : ''
-  return `<div class="line">${verdict+answer+boss}</div>${pictureHTML(q,'answer')+noteHTML(q)}<div class="line">`+
+  const run = right ? runAt(index) : 0, cheers = (run > 2 ? `<p class="cheer">${run} in a row</p>` : '')+(goalAt === answerAt() ? `<p class="cheer">${icon('flame')}Daily goal reached: ${streakText(streakInfo().current)}</p>` : '')
+  return `<div class="line">${verdict+answer+boss+cheers}</div>${pictureHTML(q,'answer')+noteHTML(q)}<div class="line">`+
     (plan ? `<p class="muted">${repeat > 0 ? `Back ${repeat === 1 ? 'next' : `in ${repeat} questions`}, then ${whenText(plan.due)}` : `Back ${whenText(plan.due)}`}</p>` : '')+(choice === undefined ? '' : historyHTML(q.id))+'</div>'
 }
 const rightAt = i => tracking[questions[i].id]?.correct?.find(e => e.at === times[i])
@@ -2419,7 +2448,10 @@ function advance(place=selected) {
       saveNext()
     }
     if (mock ? mock.result || mock.key : study.feedback) {
+      const right = isRight(choice,index), run = runAt(index), today = q.answer !== null && streakInfo().today === study.streak.answers
+      if (today) goalAt = answerAt()
       show()
+      if (q.answer !== null) play(...!right ? [-5,-8] : today ? [0,4,7,12,16] : mode === 'boss' && bossState(q.id).beaten ? [0,7,12] : [scale[Math.min(run,8)-1],...isGuess(index) ? [] : [scale[Math.min(run,8)-1]+7]])
       for (const button of $('choices').querySelectorAll('.correct,.wrong')) ease(button,{backgroundColor:'transparent',borderColor:'var(--border)'},{duration:300})
       return
     }
@@ -2472,11 +2504,17 @@ function finish(reason='',again=false) {
     if (!early) { title = passed(score) ? 'Passed' : 'Not passed yet'; total = score.total; if (!again) data.exams = [...readScores(data.exams),score] }
     text = early ? `${correct} of ${total} right. Not saved.` : `${reason ? 'Time is up. ' : ''}${correct} right, ${session().filter(({choice}) => choice >= 0).length} wrong${missed.length ? `, ${missed.length} skipped` : ''}. ${Math.ceil(total*score.pass/100)} of ${total} needed. Time: ${clockText(score.seconds)}.`
   } else text = `${correct} of ${total} right.`
+  if (mode !== 'exam') {
+    const best = Math.max(0,...answers.map((_,i) => runAt(i)))
+    if (best > 2) text += ` Best run: ${best} in a row.`
+    if (!early && total > 4 && right === total) title = 'Perfect'
+  }
   save(); updateStreak()
   // The ring fills up with the share you got right.
   const share = total ? Math.floor(100*right/total) : 0
   $('resultRing').innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/>${share ? `<circle class="share" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${share} 100"/>` : ''}<text x="60" y="70">${share}%</text></svg>`
   $('resultRing').hidden = !total
+  if (!again) { if (share) ease($('resultRing').querySelector('.share'),{strokeDasharray:'0 100'},{duration:700}); if (!early) play(...['Perfect','Passed'].includes(title) ? [0,4,7,12,16] : [7,12]) }
   $('resultTitle').textContent = title; $('score').textContent = total ? text : 'Nothing answered.'
   $('again').hidden = !next; $('again').lastElementChild.textContent = next
   $('resultChart').innerHTML = ''; if (mode === 'exam' && !early) drawScores($('resultChart'))
@@ -3748,7 +3786,7 @@ async function sync() {
 }
 const startSync = () => setUp(async () => { await signIn(); await syncNow(true) })
 // Pick up what another tab saved right away. If it erased this deck, start again. A sync or a file being read finishes first.
-window.addEventListener('storage',e => { if (e.key === themeKey) { showTheme(); nameTheme() } })
+window.addEventListener('storage',e => { if (e.key === themeKey) { showTheme(); nameTheme() } if (e.key === soundKey) nameSound() })
 window.addEventListener('storage',e => { if (e.key === syncKey) { const before = relay+syncSecret; readSyncSettings(); if (relay+syncSecret !== before) { unlinkAll(); hangUp(); syncSoon() } $('syncMethod').value = syncMethod(); if ($('studyDialog').open) syncView() } })
 window.addEventListener('storage',e => { if (e.key === storageKey && !e.newValue) restart(); else if (e.key === storageKey && !syncBusy && !fileBusy && mergeTab()) updateTags() })
 window.addEventListener('focus',() => { if (state === 'home' && !$('editor').open && !fileBusy && !fileWrites) refreshFile() })
