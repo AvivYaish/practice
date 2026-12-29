@@ -14,6 +14,7 @@ function showTheme() {
   const dark = theme ? theme === 'dark' : systemDark.matches
   document.documentElement.classList.toggle('dark',dark)
   document.querySelector('[name=color-scheme]').content = dark ? 'dark' : 'light'; document.querySelector('[name=theme-color]').content = dark ? '#000' : '#fff'
+  for (const motion of document.getAnimations()) if (motion.transitionProperty) motion.finish() // The colors change all at once.
 }
 showTheme(); systemDark.onchange = showTheme
 </script>
@@ -23,7 +24,7 @@ showTheme(); systemDark.onchange = showTheme
 <style>
 :root{color-scheme:light;font:100%/1.5 system-ui,sans-serif;--page:#fff;--surface:#fff;--soft:#e9eef6;--border:#6b7788;--ink:#080b12;--muted:#3d4757;--accent:#0a4fc4;--on-accent:#fff;--good:#0b6b31;--good-bg:#d3f3df;--bad:#ab1d15;--bad-bg:#fcdedb;--gold:#8a4b00;--dock-b:0px;background:var(--page);color:var(--ink)}
 .dark{color-scheme:dark;--page:#000;--surface:#000;--soft:#1b2029;--border:#8490a3;--ink:#f3f5f8;--muted:#c3cad5;--accent:#8db9ff;--on-accent:#00132e;--good:#74e6a0;--good-bg:#06371c;--bad:#ffa39b;--bad-bg:#4c100c;--gold:#ffc85a}.dark :is(.picture img,.choice-picture){filter:brightness(.92)}
-*{box-sizing:border-box}html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
+*{box-sizing:border-box}html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#shade{position:fixed;inset:0;z-index:30;background:#000a;opacity:0;pointer-events:none}@media(prefers-reduced-motion:no-preference){button,.button,input,select{transition:border-color .15s,background-color .15s,color .15s,box-shadow .15s,scale .1s}button:enabled:active{scale:.98}progress::-webkit-progress-value{transition:inline-size .3s}progress::-moz-progress-bar{transition:inline-size .3s}#home,#quiz,#results,#feedback,#filterBody,#manual,dialog[open],dialog::backdrop,details[open]>:not(summary){animation:appear .22s cubic-bezier(.2,.8,.2,1)}@keyframes appear{from{opacity:.3}}::view-transition{pointer-events:none}#notice{transition:opacity .2s,display .2s allow-discrete}#notice[hidden]{opacity:0}}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
 main{max-width:47.5rem;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{font-size:1.875rem;line-height:1.2;margin:16px 0 4px}h2{font-size:1.375rem;line-height:1.35;margin:28px 0 12px;overflow-wrap:anywhere;outline:none}h3{font-size:1rem;margin:16px 0 8px}p{margin:10px 0}.note{margin:10px 0}.heading{margin:12px 0 6px;font-weight:700}.h1{font-size:1.25em}.h2{font-size:1.125em}blockquote:not(.quote){margin:8px 0;padding-left:12px;border-left:3px solid var(--border)}pre{margin:8px 0;padding:10px;overflow:auto;background:var(--soft);border-radius:5px}pre code{padding:0}.table{overflow:auto;font-size:.9375rem}.table table{border-collapse:collapse}.table th,.table td{padding:6px 10px;border:1px solid var(--border);text-align:start}mark{background:#ffe27a;color:#1a1f2b;border-radius:5px;padding:0 2px}.placed{display:inline-block;max-width:100%;max-height:220px;border-radius:5px;vertical-align:middle}.event .placed,#choices .placed{max-height:110px}.caption{margin-top:6px;font-size:.9375rem;font-weight:400;text-align:center}summary{cursor:pointer;font-weight:600}summary::-webkit-details-marker{display:none}[open]>summary>.icon{transform:rotate(180deg)}.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 32px;margin:24px 0;padding:24px;border:1.5px solid var(--border);border-radius:16px}.result h1{margin:0}.result #score{text-align:inherit}.result .actions{margin-top:16px}#resultRing svg{display:block;width:140px}#resultRing circle{fill:none;stroke:var(--soft);stroke-width:12}#resultRing .share{stroke:var(--good);transform:rotate(-90deg);transform-origin:center}#resultRing text{font:700 28px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.result:has(#resultRing[hidden]){grid-template-columns:1fr}@media(width<=40em){.result{grid-template-columns:1fr;justify-items:center;margin:8px 0;padding:20px 16px;text-align:center}.result>div:last-child{width:100%}#resultRing svg{width:120px}}ul,ol{margin:6px 0;padding-left:1.5em}code{padding:1px 5px;background:var(--soft);border-radius:5px;overflow-wrap:anywhere}small,.muted{font-size:.875rem;color:var(--muted)}
 .icon{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -571,9 +572,17 @@ function updateCues() {
     cue.classList.toggle('shown',shown); cue.style.cssText = `left:${box.left+1}px;width:${panel ? panel.clientWidth : box.width}px;top:${top}px`
   }
 }
+// Motion shows where things come from. It never holds up a tap, and there is none if the system asks for less of it.
+const lively = matchMedia('(prefers-reduced-motion:no-preference)'), shade = document.body.appendChild(Object.assign(document.createElement('div'),{id:'shade'}))
+const ease = (part,from,options) => lively.matches ? part.animate([from,{}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)',...options}) : null
+const arrive = (parts,x,y=0) => { for (const part of [parts].flat()) ease(part,{opacity:.3,translate:`${x}px ${y}px`}) }
+// The dark behind a window fades out too.
+for (const panel of dialogs) { const close = panel.close; panel.close = () => { if (!panel.open) return; close.call(panel); if (!openedDialog()) ease(shade,{opacity:1}) } }
 function openDialog(id,title) {
   if (title) $(id).querySelector('h2').textContent = $(id).ariaLabel = title
-  if (!$(id).open) { $(id).showModal(); $(id).querySelector('[role=tab][aria-selected=true]')?.focus() } // Otherwise the first tab would get the focus.
+  if (!$(id).open) {
+    $(id).showModal(); $(id).querySelector('[role=tab][aria-selected=true]')?.focus() // Otherwise the first tab would get the focus.
+  }
   hostManual(); stepSoon()
 }
 // All messages go through this one notice. It hops into whichever dialog is open, since nothing behind a dialog can be read.
@@ -582,7 +591,7 @@ function notice(message,error=false,link='') {
   const box = $('notice')
   ;(openedDialog() || document.body).append(box)
   // [Save a copy] and [Reset app] in a message become buttons.
-  box.replaceChildren(...message.split(/\[(Save a copy|Reset app)\]/).map((part,i) => i%2 ? Object.assign(document.createElement('button'),{textContent:part,onclick:part === 'Reset app' ? resetApp : download}) : part),link); box.dataset.error = error; box.role = error ? 'alert' : 'status'; box.hidden = false
+  box.replaceChildren(...message.split(/\[(Save a copy|Reset app)\]/).map((part,i) => i%2 ? Object.assign(document.createElement('button'),{textContent:part,onclick:part === 'Reset app' ? resetApp : download}) : part),link); box.dataset.error = error; box.role = error ? 'alert' : 'status'; box.hidden = false; arrive(box,0,-10)
   clearTimeout(noticeTimer); noticeIsNew = !!box.querySelector('button,a'); if (!error && !noticeIsNew) noticeTimer = setTimeout(() => box.hidden = true,Math.max(4000,80*message.length))
 }
 // The first Tab goes to a message's own buttons, if it has any.
@@ -932,6 +941,7 @@ function showPage(name,rows,wanted,box,render) {
   showPager(name,page,count)
   box.innerHTML = render(shown) || '<p class="center">Nothing here.</p>'
   // A full page spreads its rows over the whole window.
+  if (last && last.page !== page) arrive(box,14*Math.sign(page-last.page))
   box.classList.toggle('page',shown.length === size); box.style.minHeight = count > 1 ? roomFor(box)+'px' : ''
 }
 function turnPage(control,page) {
@@ -1445,7 +1455,8 @@ function nameTheme() {
 $('theme').onclick = () => {
   const order = ['auto',...systemDark.matches ? ['light','dark'] : ['dark','light']], next = order[(order.indexOf(recall(themeKey) || 'auto')+1)%3]
   if (next === 'auto') forget(themeKey); else remember(themeKey,next)
-  showTheme(); nameTheme()
+  const change = () => { showTheme(); nameTheme() }
+  if (lively.matches && document.startViewTransition) document.startViewTransition(change).ready.catch(() => {}); else change()
 }
 nameTheme()
 $('fullScreen').hidden = !document.fullscreenEnabled
@@ -1935,7 +1946,9 @@ function editBack() {
 function editDone(message) { if (save()) notice(message); editList(editKind()) }
 // Each tab shows the one part of the dialog it names. Arrow keys move between tabs.
 function showTab(tab) {
-  for (const other of tab.parentElement.children) {
+  const tabs = [...tab.parentElement.children], from = tabs.findIndex(other => other.getAttribute('aria-selected') === 'true')
+  if (tabs[from] !== tab && tab.closest('dialog').open) arrive($(tab.getAttribute('aria-controls')),14*Math.sign(tabs.indexOf(tab)-from))
+  for (const other of tabs) {
     const panel = $(other.getAttribute('aria-controls'))
     other.setAttribute('aria-selected',other === tab); other.tabIndex = other === tab ? 0 : -1
     panel.hidden = other !== tab; panel.setAttribute('aria-labelledby',other.id); if (panel.tagName !== 'FORM') panel.role = 'tabpanel'
@@ -2186,7 +2199,7 @@ function tour(step) {
   ;(openedDialog() || document.body).append(card)
   element.classList.add('touring'); element.scrollIntoView({block:'center'})
   $('tourText').textContent = text; $('tourCount').textContent = `${tourStep+1}/${steps.length}`
-  placeTour(); seen(true)
+  placeTour(); arrive(card,0); seen(true)
   $('tourBack').disabled = !tourStep; $('tourNext').textContent = tourStep+1 < steps.length ? 'Next' : 'Done'; $('tourNext').focus({preventScroll:true})
 }
 // Put the tip under the thing it explains, or above it, or at the bottom of the screen if neither fits.
@@ -2325,11 +2338,12 @@ function show(step=0) {
   $('continue').hidden = choice === undefined
   $('continue').innerHTML = `${lastOne() ? 'Finish' : 'Next'}${icon('next')}<kbd>Enter</kbd>`
   $('prompt').focus({preventScroll:true}); tick()
+  if (step) arrive([$('prompt'),$('picture'),$('choices')],14*Math.sign(step))
   if (step || choice === undefined) window.scrollTo(0,0)
   else {
     // Pictures change the page height once they load, so wait for them before scrolling.
     const at = index, pictures = [...$('quiz').querySelectorAll('img')].map(img => img.decode().catch(() => {}))
-    Promise.all(pictures).then(() => { if (state === 'quiz' && index === at) $('feedback').scrollIntoView({block:'nearest'}) })
+    Promise.all(pictures).then(() => { if (state === 'quiz' && index === at) $('feedback').scrollIntoView({block:'nearest',behavior:lively.matches ? 'smooth' : 'auto'}) })
   }
 }
 function feedbackHTML(q,choice,showKey) {
@@ -2400,7 +2414,11 @@ function advance(place=selected) {
       requeue(q,repeatGap(q,wrong ? 'wrong' : guess ? 'guess' : 'right'))
       saveNext()
     }
-    if (mock ? mock.result || mock.key : study.feedback) return show()
+    if (mock ? mock.result || mock.key : study.feedback) {
+      show()
+      for (const button of $('choices').querySelectorAll('.correct,.wrong')) ease(button,{backgroundColor:'transparent',borderColor:'var(--border)'},{duration:300})
+      return
+    }
   }
   next()
 }
