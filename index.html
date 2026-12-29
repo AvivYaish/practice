@@ -25,7 +25,7 @@ showTheme(); systemDark.onchange = showTheme
 .dark{color-scheme:dark;--page:#000;--surface:#000;--soft:#1b2029;--border:#8490a3;--ink:#f3f5f8;--muted:#c3cad5;--accent:#8db9ff;--on-accent:#00132e;--good:#74e6a0;--good-bg:#06371c;--bad:#ffa39b;--bad-bg:#4c100c;--gold:#ffc85a}.dark :is(.picture img,.choice-picture){filter:brightness(.92)}
 *{box-sizing:border-box}html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:72px 0 calc(84px + var(--dock-b))}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}body{margin:0;padding-bottom:var(--dock-b)}
 main{max-width:47.5rem;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-h1{font-size:1.875rem;line-height:1.2;margin:16px 0 4px}h2{font-size:1.375rem;line-height:1.35;margin:28px 0 12px;overflow-wrap:anywhere;outline:none}h3{font-size:1rem;margin:16px 0 8px}p{margin:10px 0}.note{margin:10px 0}.heading{margin:12px 0 6px;font-weight:700}.h1{font-size:1.25em}.h2{font-size:1.125em}blockquote:not(.quote){margin:8px 0;padding-left:12px;border-left:3px solid var(--border)}pre{margin:8px 0;padding:10px;overflow:auto;background:var(--soft);border-radius:5px}pre code{padding:0}.table{overflow:auto;font-size:.9375rem}.table table{border-collapse:collapse}.table th,.table td{padding:6px 10px;border:1px solid var(--border);text-align:left}mark{background:#ffe27a;color:#1a1f2b;border-radius:5px;padding:0 2px}.placed{display:inline-block;max-width:100%;max-height:220px;border-radius:5px;vertical-align:middle}.event .placed,#choices .placed{max-height:110px}.caption{margin-top:6px;font-size:.9375rem;font-weight:400;text-align:center}summary{cursor:pointer;font-weight:600}summary::-webkit-details-marker{display:none}[open]>summary>.icon{transform:rotate(180deg)}.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 32px;margin:24px 0;padding:24px;border:1.5px solid var(--border);border-radius:16px}.result h1{margin:0}.result #score{text-align:inherit}.result .actions{margin-top:16px}#resultRing svg{display:block;width:140px}#resultRing circle{fill:none;stroke:var(--soft);stroke-width:12}#resultRing .share{stroke:var(--good);transform:rotate(-90deg);transform-origin:center}#resultRing text{font:700 28px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.result:has(#resultRing[hidden]){grid-template-columns:1fr}@media(width<=40em){.result{grid-template-columns:1fr;justify-items:center;margin:8px 0;padding:20px 16px;text-align:center}.result>div:last-child{width:100%}#resultRing svg{width:120px}}ul,ol{margin:6px 0;padding-left:1.5em}code{padding:1px 5px;background:var(--soft);border-radius:5px;overflow-wrap:anywhere}small,.muted{font-size:.875rem;color:var(--muted)}
+h1{font-size:1.875rem;line-height:1.2;margin:16px 0 4px}h2{font-size:1.375rem;line-height:1.35;margin:28px 0 12px;overflow-wrap:anywhere;outline:none}h3{font-size:1rem;margin:16px 0 8px}p{margin:10px 0}.note{margin:10px 0}.heading{margin:12px 0 6px;font-weight:700}.h1{font-size:1.25em}.h2{font-size:1.125em}blockquote:not(.quote){margin:8px 0;padding-left:12px;border-left:3px solid var(--border)}pre{margin:8px 0;padding:10px;overflow:auto;background:var(--soft);border-radius:5px}pre code{padding:0}.table{overflow:auto;font-size:.9375rem}.table table{border-collapse:collapse}.table th,.table td{padding:6px 10px;border:1px solid var(--border);text-align:start}mark{background:#ffe27a;color:#1a1f2b;border-radius:5px;padding:0 2px}.placed{display:inline-block;max-width:100%;max-height:220px;border-radius:5px;vertical-align:middle}.event .placed,#choices .placed{max-height:110px}.caption{margin-top:6px;font-size:.9375rem;font-weight:400;text-align:center}summary{cursor:pointer;font-weight:600}summary::-webkit-details-marker{display:none}[open]>summary>.icon{transform:rotate(180deg)}.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 32px;margin:24px 0;padding:24px;border:1.5px solid var(--border);border-radius:16px}.result h1{margin:0}.result #score{text-align:inherit}.result .actions{margin-top:16px}#resultRing svg{display:block;width:140px}#resultRing circle{fill:none;stroke:var(--soft);stroke-width:12}#resultRing .share{stroke:var(--good);transform:rotate(-90deg);transform-origin:center}#resultRing text{font:700 28px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.result:has(#resultRing[hidden]){grid-template-columns:1fr}@media(width<=40em){.result{grid-template-columns:1fr;justify-items:center;margin:8px 0;padding:20px 16px;text-align:center}.result>div:last-child{width:100%}#resultRing svg{width:120px}}ul,ol{margin:6px 0;padding-left:1.5em}code{padding:1px 5px;background:var(--soft);border-radius:5px;overflow-wrap:anywhere}small,.muted{font-size:.875rem;color:var(--muted)}
 .icon{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button,.button,select,input,textarea{font:inherit;color:inherit;background:var(--surface);border:1.5px solid var(--border);border-radius:10px}
 button,.button{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -62,7 +62,7 @@ header{display:flex;align-items:center;gap:10px}header label{font-size:1.125rem;
 .choice-picture{display:block;max-width:100%;max-height:110px;border-radius:5px}.event .choice-picture{display:inline-block;max-height:48px;vertical-align:middle}.picture{margin:0 0 16px}.picture img{display:block;margin:auto;max-width:100%;max-height:220px;border-radius:5px;cursor:zoom-in}#feedback .picture{margin:10px 0}#feedback .picture img{max-height:130px}
 #feedback .picture img.wide{max-height:min(60vh,440px);width:100%;object-fit:contain}
 .event .picture img.wide{max-height:min(60vh,400px);width:100%;max-width:680px;object-fit:contain;object-position:left top}.event .picture{margin:4px 0}.event .picture img{max-height:56px;margin:0}.pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;align-items:center;margin-bottom:16px}.pictures .picture{margin:0}.event .pictures{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));margin:4px 0}:has(>img.big){overflow-x:auto}main img.big,dialog img.big{width:100%!important;max-width:none!important;max-height:none!important;cursor:zoom-out}main img.wide.big,dialog img.wide.big{width:max(100%,min(250%,1100px))!important}
-#choices{display:grid;gap:12px}#choices button{justify-content:flex-start;gap:12px;min-height:58px;padding:10px 14px;text-align:left;font-size:1rem;font-weight:500;line-height:1.35;overflow-wrap:break-word}#choices button>span:last-child{min-width:0}#choices button:disabled{opacity:1;color:var(--muted);border-color:var(--soft)}
+#choices{display:grid;gap:12px}#choices button{justify-content:flex-start;gap:12px;min-height:58px;padding:10px 14px;text-align:left;font-size:1rem;font-weight:500;line-height:1.35;overflow-wrap:break-word}:is(#prompt,p,li,td,textarea,.event>div,.item>span,#choices button>span){unicode-bidi:plaintext}#choices>*,#editChoiceRows>*,#choices button>span:last-child{min-width:0}#choices button:disabled{opacity:1;color:var(--muted);border-color:var(--soft)}
 .number{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:.9375rem;font-weight:700}.number .icon{width:18px;height:18px;stroke-width:3.5}
 #choices .selected,#choices .selected:disabled{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);color:var(--ink)}#choices :is(.correct,.wrong):disabled{background:var(--tone-bg);border-color:var(--tone);color:var(--ink);box-shadow:none}#choices .correct{font-weight:700}:is(.correct,.wrong) .number{background:var(--tone);color:var(--page)}
 .mark{font-weight:700;color:var(--muted)}.mark.wrong{color:var(--bad)}.mark.right{color:var(--good)}.mark.guess{color:var(--gold)}
@@ -96,7 +96,7 @@ form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:12px 0}.fi
 .item{display:flex;justify-content:space-between;align-items:center;gap:4px 16px;width:100%;min-height:44px;padding:9px 4px;border:0;border-top:1px solid var(--border);border-radius:0;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none;min-width:min-content;max-width:40%;text-align:right}
 legend:has(.add){display:flex;align-items:center;gap:8px}.add{flex:none;min-height:44px;width:44px;margin-block:-6px}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 48px 48px;gap:8px;margin-bottom:8px}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}.pointer p{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:.875rem}.pointer p:empty{display:none}.pointer p button{flex:none}.pointer+.pointer{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}
 .pager{display:flex;align-items:center;gap:6px}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:8px;white-space:nowrap}.pager input{width:3.5em;padding-inline:4px;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{border-top:1px solid var(--border)}.rule+.entry,.entry:first-child{border:0}.entry summary{grid-template-columns:24px 1fr 20px;font-weight:400}.entry summary>.icon{width:20px;height:20px;color:var(--muted)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:56px}.entry-more{padding:0 0 14px 32px;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:10px}.entry-more .picture img{max-height:min(50vh,320px);margin:0}.choice-row{display:flex;align-items:center;gap:10px}label.choice-row{min-height:44px}.choice-row>label{display:grid;place-content:center;width:44px;height:44px;margin:0 -10px}#choices p,.event div>p{margin:4px 0}#editChoiceRows{display:grid;row-gap:8px}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(64px,120px) 1fr 48px;align-items:start;gap:8px;margin-bottom:12px}.picture-row span{position:relative}.picture-row b{position:absolute;top:4px;left:4px;min-width:24px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:.875rem;line-height:24px;text-align:center}.picture-row img{width:100%;height:96px;object-fit:contain}.picture-row>div{display:grid;gap:8px}.button:focus-within{outline:3px solid var(--accent);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}dialog .cue.down{border-radius:0 0 16px 16px}@media(width<=40em){dialog{--top:10px}.tabs button{flex:1;padding-inline:4px;white-space:nowrap}.dialog-bar h2{padding-left:4px;font-size:1rem}.pager{gap:4px}.pager label{gap:4px}.pager input{width:3em}.pager .square{width:44px}@media(width<=24em){.bar-tools>[id$=Pager]{order:1}#historyDialog h2,#historyDialog .tabs .icon{display:none}#historyPager{order:0;margin-right:auto}.bar-tools input[type=search]{min-width:70px}}.picture-row{grid-template-columns:52px 1fr 48px}.picture-row img{height:52px}.pointer{grid-template-columns:4.5em 1fr 48px 48px}.pointer input:first-child{grid-column:1/-1}.pointer input:nth-child(2){grid-column:1/3}.pointer .square:has(+.square){grid-column:3}.pointer textarea{grid-area:3/1/4/5}}
-#feedback{scroll-margin-top:28px}.cue{position:fixed;z-index:3;height:40px;display:grid;place-items:end center;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(transparent,var(--page) 85%);color:var(--muted)}.cue.shown{opacity:1}.cue .icon{width:20px;height:20px}.cue.up{place-items:start center;background:linear-gradient(var(--page) 15%,transparent)}.cue.up .icon{transform:rotate(180deg)}
+#feedback{scroll-margin-top:28px;overflow-wrap:anywhere}.cue{position:fixed;z-index:3;height:40px;display:grid;place-items:end center;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(transparent,var(--page) 85%);color:var(--muted)}.cue.shown{opacity:1}.cue .icon{width:20px;height:20px}.cue.up{place-items:start center;background:linear-gradient(var(--page) 15%,transparent)}.cue.up .icon{transform:rotate(180deg)}
 @media(width>47em){.chips:not(:has(>:nth-child(5))){--n:4}}
 @media(width<=40em){[for=deckSelect]{font-size:0;margin-right:-10px}.chips{--n:2}.five{--n:3}.chip,.tools button{font-size:.8125rem}.tools{gap:8px}#reset{grid-template-columns:repeat(4,1fr)}#clearFilters{grid-column:1/-1}#filterLegend{gap:4px 10px;font-size:.8125rem}#reset button{padding-inline:1px;font-size:min(.875rem,3.9vw)}#filterBody{padding:12px 8px}:is(#todayStart,.tools) kbd{display:none}.tile{padding-inline:3px;font-size:1rem}.tile small{font-size:.875rem}#stats>*{padding-inline:8px}#stats .stat{font-size:.9375rem}.event{padding:10px 0}.chip i{width:16px;height:16px}}
 /* Phones, upright or sideways: the same parts, closer together, so there is less to scroll. */
@@ -456,8 +456,18 @@ function textOnce(make) {
 }
 // Browsers keep only 5 MB for a page, so questions are stored compressed. This level is a fifth faster than the usual one, for 3% more space.
 const pack = text => toBase64(Packer.deflateSync(new TextEncoder().encode(text),{level:4}))
-const unpack = text => new TextDecoder().decode(Packer.inflateSync(fromBase64(text)))
-const questionsInFile = textOnce(questions => JSON.stringify(packPictures({questions}),null,2)), storedQuestions = questions => JSON.stringify({packed:pack(JSON.stringify(packPictures({questions})))}), questionsInStorage = textOnce(storedQuestions)
+// Questions are compressed in groups, so an edit costs only its own group. The others are known from before.
+const packedParts = new Map()
+const unpack = part => { const text = new TextDecoder().decode(Packer.inflateSync(fromBase64(part))); packedParts.set(text,part); return JSON.parse(text) }
+function storedQuestions(all) {
+  const {questions,...rest} = packPictures({questions:all}), texts = [JSON.stringify(rest)]
+  for (let i = 0; i < questions.length; i += 200) texts.push(JSON.stringify(questions.slice(i,i+200)))
+  const parts = texts.map(text => packedParts.get(text) || pack(text))
+  if (packedParts.size > 99) packedParts.clear()
+  texts.forEach((text,i) => packedParts.set(text,parts[i]))
+  return JSON.stringify({packed:parts})
+}
+const questionsInFile = textOnce(questions => JSON.stringify(packPictures({questions}),null,2)), questionsInStorage = textOnce(storedQuestions)
 function deckText(deck,title,questionsText=questions => JSON.stringify(packPictures({questions}),null,2).slice(1)) {
   const {questions,...rest} = deck
   return JSON.stringify({...rest,metadata:{...rest.metadata,title}},null,2).slice(0,-2)+','+questionsText(questions)
@@ -626,7 +636,7 @@ function listHTML(items,inline) {
   return lists.map(({number,items}) => { const tag = number ? 'ol' : 'ul'; return `<${tag}${number > 1 ? ` start="${number}"` : ''}>${items.map(({text,inner}) => `<li>${inline(text)}${inner.length ? listHTML(inner,inline) : ''}</li>`).join('')}</${tag}>` }).join('')
 }
 // Markdown over several lines: paragraphs, # headings, lists inside lists, > quotes, tables, ``` code and --- lines.
-function markdown(text,q,links=true) {
+function markdown(text,q,links=true,depth=0) {
   const lines = String(text ?? '').split('\n'), blocks = [], inline = line => inlineMarkdown(line,q,links)
   const take = test => { const found = []; while (lines.length && test(lines[0])) found.push(lines.shift()); return found }
   const cells = (row,tag) => `<tr>${row.trim().replace(/^\||\|$/g,'').split('|').map(cell => `<${tag}>${inline(cell.trim())}</${tag}>`).join('')}</tr>`
@@ -636,7 +646,7 @@ function markdown(text,q,links=true) {
     else if (/^\s*```/.test(line)) { lines.shift(); blocks.push(`<pre><code>${escapeHTML(take(line => !/^\s*```/.test(line)).join('\n'))}</code></pre>`); lines.shift() }
     else if (heading) { lines.shift(); blocks.push(`<p class="heading h${heading[1].length}">${inline(heading[2])}</p>`) }
     else if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { lines.shift(); blocks.push('<hr>') }
-    else if (/^\s*>/.test(line)) blocks.push(`<blockquote>${markdown(take(line => /^\s*>/.test(line)).map(line => line.replace(/^\s*>\s?/,'')).join('\n'),q,links)}</blockquote>`)
+    else if (/^\s*>/.test(line) && depth < 9) blocks.push(`<blockquote>${markdown(take(line => /^\s*>/.test(line)).map(line => line.replace(/^\s*>\s?/,'')).join('\n'),q,links,depth+1)}</blockquote>`)
     else if (/^\s*\|/.test(line) && /^\s*\|[\s:|-]+$/.test(lines[1] || '')) { const [head,,...rows] = take(line => /^\s*\|/.test(line)); blocks.push(`<div class="table"><table>${cells(head,'th')}${rows.map(row => cells(row,'td')).join('')}</table></div>`) }
     else if (listItem.test(line)) blocks.push(listHTML(take(line => listItem.test(line)).map(line => listItem.exec(line)),inline))
     else blocks.push([lines.shift(),...take(line => line.trim() && !startsBlock.test(line))].map(inline).join('<br>'))
@@ -767,6 +777,7 @@ function schedule(id) {
   if (!events.length) return null
   let step = 0, due = -Infinity
   for (const {at,result} of events) {
+    if (at > Date.now()+864e5) break // The clock was wrong then. It would put off the question until that day.
     if (result !== 'right') { step = 0; due = dueAfter(id,at,study[result].after) }
     // Getting it right before it's due is just extra practice. It doesn't earn a longer wait.
     else if (at >= due) { step++; due = dueAfter(id,at,study.right[Math.min(step,study.right.length)-1]) }
@@ -845,7 +856,7 @@ function updateToday() {
     exam === 0 ? 'Exam today' : exam > 0 ? `Exam in ${plural(exam,'day')}` : ''].filter(Boolean).join('. ')
   $('todayStart').disabled = empty
 }
-function saveStudy(next) { data.study = {...next,updated:Date.now()}; study = readStudy(next); save() }
+function saveStudy(next) { data.study = {...next,updated:newer(data.study?.updated)}; study = readStudy(next); save() }
 const rulesOf = form => Object.entries(studyRules).filter(([id]) => form.contains($('study'+id)))
 function fillStudy(form,source) {
   for (const [id,[path,test]] of rulesOf(form)) { const field = $('study'+id), value = getPath(source,path); if (test === flag) field.checked = value; else field.value = [value].flat().join(', ') }
@@ -1144,7 +1155,7 @@ async function takeSources(input) {
 }
 function setSource(link,source) {
   const {[link]:old,...files} = data.metadata.manual?.files || {}
-  data.metadata.manual = {...data.metadata.manual,files:{...files,...(source && {[link]:source})},edited:Date.now()}
+  data.metadata.manual = {...data.metadata.manual,files:{...files,...(source && {[link]:source})},edited:newer(data.metadata.manual?.edited)}
   save(); return openCopies()
 }
 // Which words to highlight in the manual, by question and page. Chrome marks from the first words to the last words. Firefox can only search for one phrase, so a page with several passages gets a link for each.
@@ -1169,7 +1180,7 @@ function pointerURL({page,url,text,ends}) {
   if (pdf && firefox) return `${link}#${at ? `page=${at}&` : ''}zoom=page-width&pagemode=none${text ? `&search=${encodeURIComponent(text)}&phrase=true` : ''}`
   return `${link}#${pdf ? `${at ? `page=${at}&` : ''}navpanes=0&view=FitH` : part}${text ? `:~:text=${(ends || (words.length > 10 ? [words.slice(0,5).join(' '),words.slice(-5).join(' ')] : [text])).map(encode).join(',')}` : ''}`
 }
-const linkHTML = (url,text,extra='') => /^(https?:\/\/|blob:)/.test(url = withCopy(url)) && !url.startsWith(ownPDF) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
+const linkHTML = (url,text,extra='') => /^(https?:\/\/|blob:)/.test(url = withCopy(url ?? '')) && !url.startsWith(ownPDF) || onWindowsDisk && localManual.test(url.split('#')[0]) ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener"${extra}>${escapeHTML(text)}</a>` : ''
 const placeName = ({page,url}) => { const at = url && splitPage(url).page; return url ? (url.startsWith(ownPDF) ? readableLink(splitPage(url).link).replace(/\.pdf$/i,'') : new URL(url).hostname.replace(/^www\./,'') || decodeURIComponent(splitPage(url).link).split('/').pop())+(at ? `, page ${at}` : '') : `page ${page}` }
 const pointerLink = (pointer,text) => linkHTML(pointerURL(pointer),text,` data-manual="${escapeHTML(placeName(pointer))}" title="Opens beside the question (6 or M)"`)
 function sizeManual(change=0) {
@@ -1304,7 +1315,12 @@ function storeSnapshot({questions,tracking,...rest},answers=JSON.stringify(track
 }
 function readStored(text) {
   const saved = JSON.parse(text)
-  if (string(saved?.packed)) { Object.assign(saved,JSON.parse(unpack(saved.packed))); delete saved.packed }
+  if (saved?.packed) {
+    const {packed} = saved, questions = []
+    delete saved.packed
+    for (const part of [packed].flat().map(unpack)) if (Array.isArray(part)) questions.push(...part); else Object.assign(saved,part)
+    saved.questions ||= questions // Before December 2026, all of them were in one part.
+  }
   unpackPictures(saved)
   return saved
 }
@@ -1364,7 +1380,7 @@ function save(synced=false) {
   clearTimeout(saveTimer); saveTimer = 0
   if (leaving) return false
   const filters = currentFilters()
-  if (!same(filters,data.filters)) data.filters_updated = Date.now()
+  if (!same(filters,data.filters)) data.filters_updated = newer(data.filters_updated)
   data.filters = filters
   let saved = true, failure = null
   try {
@@ -1538,7 +1554,7 @@ const defaultFilters = {included:[],excluded:[...excludedByDefault].map(JSON.par
 // A new deck takes the place of a demo that nobody used.
 let arrived = false
 function openArrived() { if (arrived && !syncBusy && !syncing && state === 'home' && !$('editor').open) { arrived = false; leaveDemo(); const size = id => readable(id)?.questions.length || 0; openDeck(liveDecks(readDecks().decks).filter(id => id).sort((a,b) => size(b)-size(a))[0]) } }
-function leaveDemo(state=readDecks()) { if (!demoUsed()) { state.decks[''] = {name:'',updated:Date.now(),deleted:true}; writeDecks(state) } }
+function leaveDemo(state=readDecks()) { if (!demoUsed()) { state.decks[''] = {name:'',updated:newer(state.decks['']?.updated),deleted:true}; writeDecks(state) } }
 const rewritten = new WeakSet() // Decks whose text changed in ways that deckKey doesn't look at.
 function joinDecks(own,input,how) {
   const next = {...own,metadata:{...input.metadata,sync_edits:{},...structuredClone(own.metadata)},questions:[...own.questions]}
@@ -1560,7 +1576,8 @@ function joinDecks(own,input,how) {
   if (how !== 'sync') { mine.resets = keptResets(mine.resets,theirs); theirs.resets = {} }
   Object.assign(next,how === 'replace' ? {...theirs,study:theirs.study || mine.study} : mergeProgress(mine,theirs)); delete next.updated
   if (how === 'add') Object.assign(next,{filters:theirs.filters,study:mine.study || theirs.study})
-  if (how !== 'sync') next.filters_updated = Date.now()
+  if (how !== 'sync') next.filters_updated = newer(Math.max(mine.filters_updated,theirs.filters_updated))
+  if (how === 'replace' && next.study) next.study = {...next.study,updated:newer(Math.max(mine.study?.updated || 0,next.study.updated || 0))}
   next.progress_updated = how === 'sync' ? Math.max(mine.updated,theirs.updated) : newer(Math.max(mine.updated,theirs.updated))
   pruneTracking(next)
   return next
@@ -1986,8 +2003,8 @@ $('linkForm').onsubmit = e => {
   const key = sourceKey(old), source = sourceOf(old)
   if (old === manualLink()) {
     // A copy on this computer opens where it can. Other devices keep using the online one.
-    const {url,page_offset,files} = data.metadata.manual
-    data.metadata.manual = localManual.test(next) ? {...data.metadata.manual,local:next,edited:Date.now()} : {url:next,page_offset,files,edited:Date.now()}
+    const {url,page_offset,files,edited:before} = data.metadata.manual, edited = newer(before)
+    data.metadata.manual = localManual.test(next) ? {...data.metadata.manual,local:next,edited} : {url:next,page_offset,files,edited}
   }
   for (const q of users) setQuestion(bank,q.id,{...q,validation:{...q.validation,pointers:q.validation.pointers.map(pointer => {
     if (!uses(q).includes(pointer)) return pointer
@@ -2062,7 +2079,7 @@ function mergeBank(input) {
 }
 // A reset is [when it was made, drop records up to this time]. The newest reset per field wins, so merging can't bring the records back.
 const readResets = input => Object.fromEntries(entriesOf(input).filter(([field,v]) => ['wrong','correct','skipped','viewed','exams'].includes(field) && Array.isArray(v) && v.length === 2 && v.every(timestamp)))
-function markReset(field,before=Date.now()) { data.resets = {...readResets(data.resets),[field]:[Date.now(),before]} }
+function markReset(field,before=Date.now()) { const resets = readResets(data.resets); data.resets = {...resets,[field]:[newer(resets[field]?.[0]),before]} }
 function mergeResets(a,b) {
   const result = readResets(a)
   for (const [field,v] of Object.entries(readResets(b))) if (!result[field] || v[0] > result[field][0] || v[0] === result[field][0] && v[1] > result[field][1]) result[field] = v
@@ -2121,13 +2138,13 @@ function validLink(url) { return string(url) && (/^https:\/\//.test(url) && URL.
 function validQuestion(q) {
   return object(q) && nonempty(q.id) && nonempty(q.question) && validChoices(q.choices)
     && (q.answer === null || Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length) && array(q.tags,string)
-    && [q.topic,q.note,q.overlap].every(text => text == null || string(text)) && array(q.validation?.pages,Number.isFinite) && (q.validation?.quote === undefined || object(q.validation.quote) && Number.isFinite(q.validation.quote.page) && string(q.validation.quote.text)) && (q.validation?.marks === undefined || object(q.validation.marks) && Object.values(q.validation.marks).every(list => Array.isArray(list) && list.every(mark => Array.isArray(mark) && Array.isArray(mark[0]) && mark[0].every(string) && string(mark[1])))) && array(q.validation?.references,object) && array(q.validation?.pointers,p => object(p) && (Number.isFinite(p.page) || validLink(p.url)) && (p.text === undefined || string(p.text)))
+    && [q.topic,q.note,q.overlap].every(text => text == null || string(text)) && array(q.validation?.pages,Number.isFinite) && (q.validation?.quote === undefined || object(q.validation.quote) && Number.isFinite(q.validation.quote.page) && string(q.validation.quote.text)) && (q.validation?.marks === undefined || object(q.validation.marks) && Object.values(q.validation.marks).every(list => Array.isArray(list) && list.every(mark => Array.isArray(mark) && Array.isArray(mark[0]) && mark[0].every(string) && string(mark[1])))) && array(q.validation?.references,r => object(r) && (r.url == null || string(r.url))) && array(q.validation?.pointers,p => object(p) && (p.url == null || string(p.url)) && (Number.isFinite(p.page) || validLink(p.url)) && (p.text === undefined || string(p.text)))
     && validPicture(q.image) && array(q.images,image => image && validPicture(image)) && array(q.choiceImages,validPicture) && object(q.validation) && Array.isArray(q.sources) && q.sources.every(s => object(s) && string(s.url) && (s.name == null || string(s.name)))
 }
 const eventTests = {wrong:e => object(e) && string(e.at) && string(e.answer),correct:e => object(e) && string(e.at),skipped:string}
 function valid(input) {
   const metadata = input?.metadata
-  return object(input) && object(metadata) && (metadata.manual == null || object(metadata.manual)) && object(input.tracking) && Array.isArray(input.questions)
+  return object(input) && object(metadata) && (metadata.manual == null || object(metadata.manual) && ['name','url'].every(key => metadata.manual[key] == null || string(metadata.manual[key]))) && object(input.tracking) && Array.isArray(input.questions)
     && (metadata.tag_definitions === undefined || object(metadata.tag_definitions) && Object.values(metadata.tag_definitions).every(string))
     && (metadata.sets === undefined || object(metadata.sets) && Object.values(metadata.sets).every(Array.isArray))
     && (metadata.sync_edits === undefined || object(metadata.sync_edits) && Object.keys(metadata.sync_edits).every(type => ['questions','tags'].includes(type) && object(metadata.sync_edits[type]) && Object.entries(metadata.sync_edits[type]).every(([key,v]) => key.trim() && validVersion(v))))
@@ -2585,9 +2602,8 @@ async function attachPictures(files) {
     const q = bank.find(q => q.id.toLowerCase() === pictureId(file))
     if (!q) continue
     const [first,...rest] = picturesOf(q)
-    setQuestion(bank,q.id,setPictures({...q},await fitPictures([{...first,src:file},...rest]))); ids.push(q.id)
+    setQuestion(bank,q.id,setPictures({...q},await fitPictures([{...first,src:file},...rest]))); markEdit('questions',[q.id]); ids.push(q.id)
   }
-  markEdit('questions',ids)
   if (save()) notice(ids.length ? `Added ${plural(ids.length,'picture')}.${ids.length < files.length ? ` ${files.length-ids.length} did not match.` : ''}` : 'No match. Name pictures after question IDs, or add them in Edit.')
 }
 // Whatever ends a running mock exam asks first.
