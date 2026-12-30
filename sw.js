@@ -1,3 +1,4 @@
+// Made by build.py from shared/sw.js. Edit that, not this file.
 // Optional. With this file beside index.html on a website, the app opens at once from the copy on this device, also without internet. Each visit fetches the newest page meanwhile, and the app then changes to it by itself.
 const store = () => caches.open('practice'), place = url => { const {origin,pathname} = new URL(url); return origin+pathname.replace(/index\.html$/,'') } // Without what follows ? or #, which can hold a code.
 let last // The latest visit's fetch.
@@ -6,7 +7,7 @@ async function renew(url) {
   if (!answer.ok || answer.redirected) return {answer}
   try {
     const text = await answer.clone().text(), pages = await store(), kept = await pages.match(place(url)), newer = !!kept && await kept.text() !== text
-    if (!/<title>Practice Test<\/title>[^]*<\/html>\s*$/.test(text)) return {answer} // Another page, or one that was cut off.
+    if (!text.includes('<title>Practice Test</title>') || !/<\/html>\s*$/.test(text)) return {answer} // Another page, or one that was cut off.
     if (newer || !kept) await pages.put(place(url),answer.clone())
     return {answer,newer}
   } catch { return {answer} } // Without working storage, the page still opens from the network.

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache, partial
 from copy import deepcopy
 from uuid import uuid4
-from urllib.parse import quote, unquote_to_bytes
+from urllib.parse import quote, unquote, unquote_to_bytes
 from urllib.request import urlopen
 from itertools import count
 from types import SimpleNamespace
@@ -595,7 +595,7 @@ class Owner:
     from nostr_sdk import EventBuilder, Kind, Tag, Timestamp
     return json.loads(EventBuilder(Kind(kind), content).tags(list(map(Tag.parse, tags))).custom_created_at(Timestamp.from_secs(created)).finalize(self.keys).as_json())
   def seal(self, label, text, created, *tags, kind=30078):
-    text = f'{text[:-1]}{"," * (text != "{}")}"at":{created}}}'  # Inside, a relay can't change it.
+    text = f'{text[:-1]}{"," * (text != "{}")}"made":{created}}}'  # Inside, a relay can't change it.
     if len(packed := pack(text)) > 65535: raise TooLarge("Something is too large to sync. Shorten its text or remove a picture.")
     return self.sign(kind, self.keys.nip44_encrypt(self.public_key, packed), [["d", label], *tags], created)
   def open(self, event): return unpack(self.keys.nip44_decrypt(self.public_key, event["content"]))
@@ -663,7 +663,7 @@ class Line:
     while again < 2:
       page, size = self.ask(socket, ["REQ", uuid4().hex, {"kinds": [30078], "limit": 500, "authors": [owner.pubkey], **wanted, **({"until": until} if until else {})}], "EOSE"), len(events)
       events.update((event["id"], event) for event in page if event["kind"] == 30078 and event["pubkey"] == owner.pubkey and event["id"] not in events and Event.from_json(json.dumps(event)).verify())
-      if len(page) < 100: break  # No relay stops this early.
+      if len(page) < 10: break  # No relay stops this early.
       oldest, again = min(event["created_at"] for event in page), 0 if len(events) > size else again + 1
       until = oldest - 1 if again else oldest
     return list(events.values())
@@ -873,7 +873,7 @@ def sync_rows(line, owner, memory, fresh):
       if batch and (len(batch) == 64 or first(batch[-1][0]) != first(label)): flush()
       together = {**kept, **mine}
       text = f'{{"groups":{memory["groups"]},"rows":[' + ",".join(f"[{compact(key)},{text}]" for key, text in together.items()) + "]}"
-      try: event = owner.seal(label, text, max(start + number // 50, memory["seen"].get(label, (0, 0))[1] + 1), ["t", mark], *([["expiration", str(int(time.time()) + 604800)]] if line.spare else []))
+      try: event = owner.seal(label, text, max(start + number // 10, memory["seen"].get(label, (0, 0))[1] + 1), ["t", mark], *([["expiration", str(int(time.time()) + 604800)]] if line.spare else []))
       except TooLarge:
         if len(mine) > 1:
           memory["groups"] *= 2
@@ -1087,7 +1087,8 @@ def add_device():
   return view("Add a device", [Label(qr_text(text), dont_extend_width=True), Label(text, style="bold"), Label("On the other device, press Sync, then scan or enter this code. It works once."), Label(""), Label(lambda: status[0], style="class:muted")], [("Close", None)], waiting=wait) or ""
 
 def join_device(text):
-  """Join with a code from another device, or with a saved sync key."""
+  """Join with a code from another device, the link that holds it, or a saved sync key."""
+  if "#join=" in text: text = unquote(text.split("#join=", 1)[1])
   saved, code = re.match(r"\s*(sync1[a-z\d]{58})(?![a-z\d])(.*)", text, re.I | re.S), CODE.match(text)
   require(not re.match(r"\s*nsec1", text, re.I), "That is an account key. Choose “Nostr account” to sign in with it.")
   require(saved or code, "That isn’t a device code. It has 16 letters and digits.")
@@ -2083,7 +2084,7 @@ def history(data):
     tab = action[1] if isinstance(action, tuple) else tab if action in ('clear', 'notes', 'wrong', 'skipped') else None
 
 def options(data, tab='Study'):
-  """Options has a Study tab and a Sync tab, like the web app. """
+  """Settings has a Study tab and a Sync tab, like the web app. """
   while tab:
     if tab == 'Study':
       with HANDS: tab = options_form(data)
@@ -2130,7 +2131,7 @@ def ready_text(data, study):
   return f"Ready means right on {plural(study['readyDays'], 'day')} with no miss since.\n\n" + '\n'.join(lines)
 
 def setting_text(study, path): return ', '.join(value) if isinstance(value := setting(study, path), list) else '' if value is None else value
-def options_form(data, rules=RULES, title='Options'):
+def options_form(data, rules=RULES, title='Settings'):
   """Change your study settings, or with EXAM_RULES the open deck's mock exam. Yes-or-no settings are buttons."""
   study, notice, tabs = read_study(data), '', [tab_row(('Study', 'Sync'), 'Study')] if rules is RULES else []
   flags, rest = [rule for rule in rules if rule[2] == 'flag'], [rule for rule in rules if rule[2] != 'flag']
@@ -2346,7 +2347,7 @@ def home(data, notice='', work=None):
       control('Boss round: ' + ', '.join(f'{len(rows)} {word}' for rows, word in ((bosses, 'ready'), (minis, 'mini')) if rows) if bosses or minis else f'Boss round: done today. {min(len(extra), study["boss"]["size"])} more?' if extra else 'Boss round: none yet', 'boss', enabled=bool(bosses or minis or extra))),
     line(), Label(streak_text(data, study) + (f". Exam in {plural(days, 'day')}" if days > 0 else '. Exam today' if days == 0 else '')),
     row(control(f"{int(100 * ready / len(questions) + 1e-9)}% ready  {bar(ready, len(questions))}  {round(ready, 1):g} of {plural(len(questions), 'question')}" if questions else 'Readiness: no questions', 'ready', enabled=bool(questions))),
-    line(), row(control('History'.center(12), 'history'), control('Options'.center(12), 'options'), sync_control),
+    line(), row(control('History'.center(12), 'history'), control('Settings'.center(12), 'options'), sync_control),
     line()]
   # The filters fold away, and this device remembers how they were left. They start open.
   unfolded = filters_open()
