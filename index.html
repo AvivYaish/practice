@@ -3,7 +3,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'; manifest-src data:; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' chrome-extension: moz-extension:; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob: https:; connect-src https: wss: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; frame-src 'self' blob: file: https:; base-uri 'none'; form-action 'none'; manifest-src data:; worker-src 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- The app has its own dark look, so neither browsers ("only light") nor the Dark Reader add-on may darken the light one. -->
 <meta name="color-scheme" content="light dark">
@@ -112,7 +112,7 @@ dialog .cue.down { border-radius: 0 0 var(--r) var(--r) }
 
 /* Only here */
 :root{accent-color:var(--main);--gold:light-dark(#8a4b00,#ffc85a);--dock-b:0px;--dock:var(--dock-b);background:var(--bg)}.dark :is(.picture img,.choice-picture){filter:brightness(.92)}
-html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:4.5rem 0 calc(5.25rem + var(--dock-b))}#shade{position:fixed;inset:0;z-index:30;background:#000a;opacity:0;pointer-events:none}@media(prefers-reduced-motion:no-preference){button,.button,input,select{transition:background-color .15s,color .15s,box-shadow .15s,scale .1s}button:enabled:active{scale:.98}progress::-webkit-progress-value{transition:inline-size .3s}progress::-moz-progress-bar{transition:inline-size .3s}#feedback,#manual,dialog[open],dialog::backdrop{animation:appear .22s cubic-bezier(.2,.8,.2,1)}@keyframes appear{from{opacity:.3}}details::details-content{transition:opacity .22s}details:not([open])::details-content{opacity:.3}::view-transition{pointer-events:none}#notice{transition:opacity .2s,display .2s allow-discrete}#notice[hidden]{opacity:0}}body{padding-bottom:var(--dock-b)}
+html:has(#quiz:not([hidden])){overscroll-behavior-y:contain}html{scroll-padding:4.5rem 0 calc(5.25rem + var(--dock-b))}#shade{position:fixed;inset:0;z-index:30;background:#000a;opacity:0;pointer-events:none}@media(prefers-reduced-motion:no-preference){button,.button,input,select{transition:background-color .15s,color .15s,box-shadow .15s,scale .1s}button:enabled:active{scale:.98}progress::-webkit-progress-value{transition:inline-size .3s}progress::-moz-progress-bar{transition:inline-size .3s}#feedback,#manual,dialog[open],dialog::backdrop{animation:appear .22s cubic-bezier(.2,.8,.2,1)}@keyframes appear{from{opacity:.3}}details::details-content{transition:opacity .22s}details:not([open])::details-content{opacity:.3}::view-transition{pointer-events:none}#notice{transition:opacity .2s,display .2s allow-discrete}#notice[hidden]{opacity:0}}body{padding-bottom:var(--dock-b)}:root{--side:clamp(18.75rem,var(--manual-w,max(22.5rem,(100vw - 46.25rem)/2)),max(18.75rem,100vw - 3rem))}@media(width>52em){.reading{--give:min(var(--side),100vw - 29rem)}.reading body{margin-right:var(--give)}.reading dialog{right:var(--give);max-width:calc(100vw - var(--give))}}
 main{max-width:47.5rem;margin:auto;padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(2.5rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 h1{font-size:1.5rem;margin:1rem 0 .25rem}h2{margin:1.75rem 0 .75rem;outline:none}.note{margin:.625rem 0}.heading{margin:.75rem 0 .375rem;font-weight:700}.h1{font-size:1.25em}.h2{font-size:1.125em}blockquote:not(.quote){margin:.5rem 0;padding-left:.75rem;border-left:3px solid var(--line)}pre{margin:.5rem 0;padding:.625rem;overflow:auto;background:var(--fill);border-radius:.3125rem}pre code{padding:0}.table{overflow:auto;font-size:.9375rem}.table table{border-collapse:collapse}.table th,.table td{padding:.375rem .625rem;border:1px solid var(--line);text-align:start}mark{background:#ffe27a;color:#1a1f2b;border-radius:.3125rem;padding:0 2px}.placed{display:inline-block;max-width:100%;max-height:13.75rem;border-radius:.3125rem;vertical-align:middle}.event .placed,#choices .placed{max-height:6.875rem}.caption{margin-top:.375rem;font-size:.9375rem;font-weight:400;text-align:center}.result{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.5rem 2rem;margin:1.5rem 0;padding:1.5rem;border-radius:var(--r);background:var(--fill)}.result h1{margin:0}.result #score{text-align:inherit}.result .actions{margin-top:1rem}#resultRing svg{display:block;max-width:100%;width:8.75rem}#resultRing circle{fill:none;stroke:var(--hair);stroke-width:12}#resultRing .share{stroke:var(--good);transform:rotate(-90deg);transform-origin:center}#resultRing text{font:700 28px system-ui,sans-serif;fill:var(--ink);text-anchor:middle}.result:has(#resultRing[hidden]){grid-template-columns:1fr}@media(width<=40em){.result{grid-template-columns:1fr;justify-items:center;margin:.5rem 0;padding:1.25rem 1rem;text-align:center}.result>div:last-child{width:100%}#resultRing svg{width:7.5rem}}ul,ol{margin:.375rem 0;padding-left:1.5em}code{padding:1px .3125rem;background:var(--fill);border-radius:.3125rem;overflow-wrap:anywhere}.muted{font-size:.875rem;color:var(--dim)}
 :where(button:not(.round),.button){display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.5rem 1rem}.button{color:inherit;text-decoration:none}label.button{display:inline-flex}
@@ -166,11 +166,11 @@ header{display:flex;align-items:center;gap:.25rem}hr{width:100%;margin:.25rem 0;
 .chart svg{display:block;width:100%;touch-action:pan-y}.chart text{font:.8125rem system-ui,sans-serif;fill:var(--dim)}.readout{min-height:1.5rem;font-weight:600}.scores{width:100%;overflow-wrap:anywhere;border-collapse:collapse;font-size:.9375rem;font-variant-numeric:tabular-nums}.scores th,.scores td{padding:.5625rem .25rem;text-align:left;border-top:1px solid var(--line)}@media(width<=40em){.scores{font-size:.8125rem}.scores th,.scores td{padding-inline:2px}}
 @media(height>32em){dialog:has(.tabs){scroll-padding-top:11rem!important}}@media(height<=32em){dialog{scroll-padding:0!important}}dialog{scroll-padding:5.25rem 0 6rem;text-align:start;--in:1rem}#editor,#historyDialog,#popup,#deckDialog,#readyDialog{--wide:47.5rem}#editor,#historyDialog{height:calc(94dvh - var(--dock-b));scrollbar-gutter:stable}
 .dialog-bar{position:sticky;top:0;z-index:2;margin:0 calc(-1*var(--in)) .75rem;padding:.625rem var(--in) 0;background:var(--bg)}.find{margin:.5rem 0 .25rem}
-.deck{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.875rem 0}.deck>span{flex:1;min-width:5em;font-weight:600;overflow-wrap:break-word}.deck>div{display:flex;gap:.375rem;margin-left:auto}.deck button:not(.round){gap:.375rem;padding-inline:.5rem}@media(width<=52em){.deck>:has([data-act=question]){flex:1 0 100%}.deck>div>button{flex:1 0 auto}}@media(width<=40em){.deck>div>button{flex:1 1 0;min-width:0}.deck button:not(.round,[data-act=open],[data-act=restore]){padding:0}.deck [data-act=open]{min-width:4rem}.deck button>span{display:none}}
+.deck{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.875rem 0}.deck>span{flex:1;min-width:5em;font-weight:600;overflow-wrap:break-word}.deck>div{display:flex;gap:.375rem;margin-left:auto}.deck button:not(.round){gap:.375rem;padding-inline:.5rem}@media(width<=52em){.deck>:has([data-do=question]){flex:1 0 100%}.deck>div>button{flex:1 0 auto}}@media(width<=40em){.deck>div>button{flex:1 1 0;min-width:0}.deck button:not(.round,[data-do=open],[data-do=restore]){padding:0}.deck [data-act=open]{min-width:4rem}.deck button>span{display:none}}
 form{display:grid;grid-template-columns:minmax(0,1fr);gap:.875rem;margin:.75rem 0}.fields{display:grid;gap:.5rem}#studyDialog:has(#studyTab[aria-selected=true]) .tour-open{display:none}:is(#nostrSettings,#accountSettings):not([hidden]),#codePanel{--qr:min(100%,max(9rem,94dvh - 21rem));display:grid;gap:.875rem}#codeDialog{--wide:23.75rem}#codePanel p{text-align:center;text-wrap:balance}#codeStatus{color:var(--dim);font-size:.875rem}#codeStatus.good{color:var(--up);font-weight:600}#codeStatus.bad{color:var(--down)}#codeStatus:not([class$=d])::before{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}@media(height<=32em) and (width>=40em){#codeDialog{--wide:40rem}#codePanel{--qr:min(14rem,55dvh);grid-template-columns:var(--qr) minmax(0,1fr);align-items:center}#codePicture{grid-row:1/span 5}}:is(#syncForm,#codeDialog) p{margin:0}#codePicture:has(video){width:100%}#codePicture video{max-height:50dvh;object-fit:cover;background:#000}#codePicture{width:var(--qr);max-width:none}#nostrSettings .actions{margin:0}#nostrSettings p{color:var(--dim)}#deviceList:empty{display:none}.device .online{color:var(--up);font-weight:600}.online::before,#codeStatus::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%;background:currentColor}#syncMore>:not(summary){margin-bottom:.875rem}#syncForm .actions:not(:has(>:not([hidden]))){display:none}form details :where(input,select,textarea,button:not(.round),.button){background-color:var(--bg)}.fields label{margin-top:.5rem}.fields input[type=checkbox]{justify-self:end;width:1.5rem;height:1.5rem;min-height:0;padding:0}.fields label{grid-template-columns:minmax(0,1fr) min(50%,7.25em);align-items:center;gap:.625rem}.fields .wide{grid-template-columns:minmax(0,1fr) min(60%,11em)}label>small{grid-column:1/-1;font-weight:400}.fields input[type=date]{padding-inline:.625rem .375rem}.fields label:has([type=date]){grid-template-columns:minmax(0,1fr) min(65%,9.75em)}.fields label:has([type=checkbox]){min-height:2.75rem;grid-template-columns:minmax(0,1fr) auto}fieldset{display:grid;gap:.5rem;align-content:start;min-width:0;margin:0;padding:.75rem .875rem 1rem;border:0;border-radius:var(--r);background:var(--fill)}fieldset textarea{background:var(--bg)}legend{float:left;padding:0 0 2px;font-weight:700}#editDetails{display:grid;gap:inherit}#editDetails label{grid-template-columns:7em minmax(0,1fr);align-items:center;gap:.625rem}
 
 /* The manual floats over the page and never moves it. It starts as wide as the free space beside the page. On a narrow window it sits at the bottom. */
-#manual{position:fixed;z-index:10;inset:0 0 0 auto;width:clamp(18.75rem,var(--manual-w,max(22.5rem,(100vw - 46.25rem)/2)),max(18.75rem,100vw - 3rem));box-shadow:0 0 1.75rem #0005;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line)}#manualFrame{flex:1;min-height:0;background:var(--fill)}#manualFrame iframe{display:block;width:100%;height:100%;border:0}.resizing{user-select:none}.resizing iframe{pointer-events:none}
+#manual{position:fixed;z-index:10;inset:0 0 0 auto;width:var(--side);box-shadow:0 0 1.75rem #0005;display:flex;flex-direction:column;background:var(--bg);border-left:1px solid var(--line)}#manualFrame{flex:1;min-height:0;background:var(--fill)}#manualFrame iframe{display:block;width:100%;height:100%;border:0}.resizing{user-select:none}.resizing iframe{pointer-events:none}
 .manual-bar{display:flex;align-items:center;gap:.75rem;padding:.375rem .375rem .375rem 1.125rem;border-bottom:1px solid var(--line)}.manual-bar strong{flex:1;min-width:0;line-height:1.2}.manual-bar small{display:block}
 #manualGrip{position:absolute;z-index:1;inset:0 auto 0 -.5rem;width:1rem;cursor:col-resize;touch-action:none}#manualGrip::after{content:"";position:absolute;left:.3125rem;top:calc(50% - 1.75rem);width:.375rem;height:3.5rem;border-radius:.3125rem;background:var(--line)}#manualGrip:hover::after,.resizing #manualGrip::after{background:var(--main)}
 @media(width<=52em){.reading{--dock-b:clamp(11.25rem,var(--manual-h,50vh),max(11.25rem,100vh - 10rem))}#manual{inset:auto 0 0;width:auto;height:var(--dock-b);border-left:0;border-top:1px solid var(--line)}#manualGrip{inset:-.5rem 0 auto;width:auto;height:1rem;cursor:row-resize}#manualGrip::after{left:calc(50% - 1.75rem);top:.3125rem;width:3.5rem;height:.375rem}}
@@ -192,31 +192,31 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
 @media(height>32em) and (height<=46em) and (width>40em){#home{padding-top:0}#home-controls{gap:.875rem;margin-top:.875rem}}
 @media(height<=32em) and (orientation:landscape){#todayStart{min-height:3.75rem}.tile{padding-block:.5rem}.picture img{max-height:34vh}#prompt{font-size:1.25rem;margin:.5rem 0}.picture{margin-bottom:.625rem}}
 @media(height<=32em) and (width>40em){#choices{grid-template-columns:1fr 1fr}#feedback{display:flow-root}#feedback>.picture{float:right;width:50%;margin:0 0 .625rem 1rem}#home-controls{grid-template-columns:1fr 1fr}.tools button{justify-content:center}#home-controls>:is(#stats,#records,#tags,hr){grid-column:1/-1}#picture{float:right;max-width:34%;margin-left:.75rem}#picture img{max-height:min(13.75rem,40svh)}#feedback,.quiz-tools{clear:right}#answerActions{position:fixed;top:max(.375rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right),50vw - 22.75rem);bottom:auto;z-index:2;width:10rem;margin:0;padding:0;flex-wrap:nowrap}#answerActions button{min-height:3rem;flex-basis:0;padding-inline:.25rem;font-size:.9375rem;white-space:nowrap}#answerActions kbd,#todayStart kbd{display:none}.toolbar{margin-top:-.375rem;padding:.375rem 10.75rem 2px 0}.tile{padding-inline:.25rem;font-size:.9375rem}.tile small{font-size:.8125rem}#quiz:has(#guess:not([hidden])~button:not([hidden])){#answerActions{width:17rem}.toolbar{padding-right:17.75rem}}html{scroll-padding:4rem 0 .5rem}}
-@media(width<17em),(height<17em){.toolbar{position:static}}@media(width<17em){#answerActions{position:static!important;width:auto!important}html{scroll-padding:0}#notice{max-height:calc(100dvh - 1.5rem);overflow:auto;pointer-events:auto}}@media(width<17em){:where(button:not(.round),.button){gap:.25rem;padding-inline:.25rem}#editDetails label{grid-template-columns:minmax(0,1fr)}.pager{flex-wrap:wrap;justify-content:center}#popup .tools:not(.quiz-tools){grid-template-columns:1fr}#editChoices{min-width:0;padding-inline:.25rem}#editChoices legend{flex-wrap:wrap;width:100%}#editChoices .choice-row{gap:.25rem}#editChoices textarea{min-width:4rem}#editChoices .choice-row{flex-wrap:wrap}#stats,#records{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;justify-content:center}#deckSelect{order:-1;flex:1 0 100%}#historyFilter,.fields:has(>details),.fields label:has([type]){grid-template-columns:minmax(0,1fr)}.fields label:has([type=checkbox]){grid-template-columns:minmax(0,1fr) auto}.bar{gap:.25rem}.item{flex-direction:column;align-items:start}#editor h2{font-size:.75rem}.tiles{grid-template-columns:1fr}.chips{--n:1}.fields label,.fields .wide{grid-template-columns:1fr}}
+@media(width<17em),(height<17em){.toolbar{position:static}}@media(width<17em),(height<17em){#answerActions{position:static!important;width:auto!important}html{scroll-padding:0}#notice{max-height:calc(100dvh - 1.5rem);overflow:auto;pointer-events:auto}}@media(width<17em){:where(button:not(.round),.button){gap:.25rem;padding-inline:.25rem}#editDetails label{grid-template-columns:minmax(0,1fr)}.pager{flex-wrap:wrap;justify-content:center}#popup .tools:not(.quiz-tools){grid-template-columns:1fr}#editChoices{min-width:0;padding-inline:.25rem}#editChoices legend{flex-wrap:wrap;width:100%}#editChoices .choice-row{gap:.25rem}#editChoices textarea{min-width:4rem}#editChoices .choice-row{flex-wrap:wrap}#stats,#records{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;justify-content:center}#deckSelect{order:-1;flex:1 0 100%}#historyFilter,.fields:has(>details),.fields label:has([type]){grid-template-columns:minmax(0,1fr)}.fields label:has([type=checkbox]){grid-template-columns:minmax(0,1fr) auto}.bar{gap:.25rem}.item{flex-direction:column;align-items:start}#editor h2{font-size:.75rem}.tiles{grid-template-columns:1fr}.chips{--n:1}.fields label,.fields .wide{grid-template-columns:1fr}}
 @media(forced-colors:active){#notice{border:2px solid}[role=tab][aria-selected=false]{border-color:Canvas}.meter>span,#streakDays i,.key i,progress{forced-color-adjust:none}[aria-selected=true],[aria-pressed=true],#choices .selected,.chip[data-state]:not([data-state=""]){outline:3px solid Highlight;outline-offset:-.25rem}}
 </style>
 <main hidden>
   <section id="home">
     <h1 id="pageTitle" class="sr" tabindex="-1"></h1>
-    <header><button class="round tour-open" data-icon="help" onclick="tour(0)" aria-label="Tour"></button><button id="syncNow" class="round syncs unset" onclick="sync()" aria-busy="false" data-icon="sync"><span id="syncLabel" class="sr">Sync</span></button><select id="deckSelect" aria-label="Deck" onchange="openDeck(this.value)"></select><button class="round" data-icon="deck" onclick="openDecks()" aria-label="Decks"></button><button id="openOptions" class="round" data-icon="gear" onclick="openStudy()" aria-label="Options"></button></header>
+    <header><button class="round tour-open" data-icon="help" data-act="tour:0" aria-label="Tour"></button><button id="syncNow" class="round syncs unset" data-act="sync" aria-busy="false" data-icon="sync"><span id="syncLabel" class="sr">Sync</span></button><select id="deckSelect" aria-label="Deck"></select><button class="round" data-icon="deck" data-act="openDecks" aria-label="Decks"></button><button id="openOptions" class="round" data-icon="gear" data-act="openStudy" aria-label="Options"></button></header>
     <div id="home-controls">
-      <button id="todayStart" class="go main" onclick="start('today')" data-icon="play"><span><span id="todayTitle"></span><small id="todayCount"></small></span><kbd>Enter</kbd></button>
+      <button id="todayStart" class="go main" data-act="start:today" data-icon="play"><span><span id="todayTitle"></span><small id="todayCount"></small></span><kbd>Enter</kbd></button>
       <div class="tiles">
-        <button id="practiceStart" class="tile" onclick="start('practice')" data-icon="cards"><span>Practice all<small id="questionCount"></small></span></button>
-        <button id="mockStart" class="tile" onclick="start('exam')" data-icon="exam"><span>Mock exam<small id="mockText"></small></span></button>
-        <button id="bossStart" class="tile" onclick="start('boss')" data-icon="boss"><span>Boss round<small id="bossText"></small></span></button>
+        <button id="practiceStart" class="tile" data-act="start:practice" data-icon="cards"><span>Practice all<small id="questionCount"></small></span></button>
+        <button id="mockStart" class="tile" data-act="start:exam" data-icon="exam"><span>Mock exam<small id="mockText"></small></span></button>
+        <button id="bossStart" class="tile" data-act="start:boss" data-icon="boss"><span>Boss round<small id="bossText"></small></span></button>
       </div>
       <hr>
       <div id="stats">
-        <button id="streak" onclick="openStats()"><span class="fact" data-icon="flame"><span id="streakTitle"></span></span><span id="streakDays" aria-hidden="true"></span><small id="streakText"></small></button>
-        <button id="readyButton" onclick="openReady()"><span class="fact" data-icon="target"><span id="readyTitleText"></span></span><span id="readyMeter" class="meter" aria-hidden="true"></span><small id="readyText"></small></button>
+        <button id="streak" data-act="openStats"><span class="fact" data-icon="flame"><span id="streakTitle"></span></span><span id="streakDays" aria-hidden="true"></span><small id="streakText"></small></button>
+        <button id="readyButton" data-act="openReady"><span class="fact" data-icon="target"><span id="readyTitleText"></span></span><span id="readyMeter" class="meter" aria-hidden="true"></span><small id="readyText"></small></button>
       </div>
-      <div id="records"><button onclick="openHistory()" data-icon="clock">History</button><button onclick="openStats()" data-icon="chart">Statistics</button></div>
+      <div id="records"><button data-act="openHistory" data-icon="clock">History</button><button data-act="openStats" data-icon="chart">Statistics</button></div>
       <hr>
       <div id="tags">
-        <h2 class="filter-head"><button id="filterToggle" data-icon="chevron" aria-expanded="true" aria-controls="filterBody" onclick="foldFilters(this.getAttribute('aria-expanded') === 'true')"><span>Filters</span></button></h2>
+        <h2 class="filter-head"><button id="filterToggle" data-icon="chevron" aria-expanded="true" aria-controls="filterBody" data-act="foldFilters"><span>Filters</span></button></h2>
         <div id="filterBody">
-          <div id="reset"><button id="clearFilters" onclick="clearFilters()">Clear selection</button></div>
+          <div id="reset"><button id="clearFilters" data-act="clearFilters">Clear selection</button></div>
           <div id="filterLegend" class="legend"><span>Click once to <span data-state="include"><i data-icon="good"></i>include</span></span><span>Or, twice to <span data-state="exclude"><i data-icon="close"></i>exclude</span></span></div>
           <div id="tagOptions" role="group" aria-label="Filters"></div>
         </div>
@@ -224,47 +224,47 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
     </div>
   </section>
   <section id="quiz" hidden>
-    <div class="toolbar"><button id="end" class="round" onclick="endQuiz()" aria-label="End" data-icon="close"></button><progress id="progress" value="0" aria-label="Questions answered"></progress><span id="position"></span><span id="clock" role="timer"></span><button id="look" class="round" onclick="popup('look')" data-icon="tune" aria-label="Look and sound"></button><button class="round tour-open" data-icon="help" onclick="tour(0)" aria-label="Tips"></button></div>
+    <div class="toolbar"><button id="end" class="round" data-act="endQuiz" aria-label="End" data-icon="close"></button><progress id="progress" value="0" aria-label="Questions answered"></progress><span id="position"></span><span id="clock" role="timer"></span><button id="look" class="round" data-act="popup:look" data-icon="tune" aria-label="Look and sound"></button><button class="round tour-open" data-icon="help" data-act="tour:0" aria-label="Tips"></button></div>
     <p id="bossLine" class="muted" hidden></p>
     <h1 id="prompt" tabindex="-1"></h1>
     <div id="picture"></div>
     <div id="choices"></div>
     <div id="feedback" aria-live="polite" hidden></div>
-    <div id="answerActions" class="actions"><button id="guess" onclick="toggleGuess()"></button><button id="skip" onclick="skip()"></button><button id="continue" class="main" onclick="advance()"></button></div>
-    <div class="tools quiz-tools"><button id="back" onclick="index ? show(-1) : home()" data-icon="back"><span>Back <kbd>←</kbd></span></button><button id="note" onclick="popup('note')" data-icon="paper"><span>Note <kbd>8</kbd></span></button><button id="reveal" onclick="reveal()" data-icon="eye"><span>Reveal <kbd>9</kbd></span></button><button id="overlaps" onclick="popup('overlaps')" data-icon="cards"><span>Overlaps <kbd>O</kbd></span></button><button id="wrongButton" onclick="popup('wrong')" data-icon="list"><span><span id="wrongText"></span> <kbd>7</kbd></span></button></div>
+    <div id="answerActions" class="actions"><button id="guess" data-act="toggleGuess"></button><button id="skip" data-act="skip"></button><button id="continue" class="main" data-act="advance"></button></div>
+    <div class="tools quiz-tools"><button id="back" data-act="back" data-icon="back"><span>Back <kbd>←</kbd></span></button><button id="note" data-act="popup:note" data-icon="paper"><span>Note <kbd>8</kbd></span></button><button id="reveal" data-act="reveal" data-icon="eye"><span>Reveal <kbd>9</kbd></span></button><button id="overlaps" data-act="popup:overlaps" data-icon="cards"><span>Overlaps <kbd>O</kbd></span></button><button id="wrongButton" data-act="popup:wrong" data-icon="list"><span><span id="wrongText"></span> <kbd>7</kbd></span></button></div>
     <div id="tag"></div>
   </section>
   <section id="results" hidden>
     <div class="result"><div id="resultRing"></div><div><h1 id="resultTitle" tabindex="-1" aria-describedby="score gains"></h1><p id="score"></p><p id="gains" class="cheer"></p>
-      <div class="actions"><button id="again" class="main" onclick="start(mode)" data-icon="play"><span></span></button><button onclick="home()" data-icon="home">Home</button></div></div></div>
+      <div class="actions"><button id="again" class="main" data-act="again" data-icon="play"><span></span></button><button data-act="home" data-icon="home">Home</button></div></div></div>
     <div id="resultChart"></div>
     <div id="misses"></div>
   </section>
 </main>
 <div id="notice" role="status" hidden></div>
 <div id="tour" popover="manual"></div><div id="tip" popover="manual" role="tooltip"></div>
-<aside id="manual" aria-label="Sidebar" hidden><div id="manualGrip" role="separator" tabindex="0" aria-label="Resize the sidebar"></div><div class="manual-bar"><strong><span id="manualTitle"></span> <small id="manualPlace"></small></strong><button id="manualNext" onclick="nextManual()">Next <kbd>6</kbd></button><a id="manualTab" class="button" target="_blank" rel="noopener">New tab</a><button class="round" onclick="closeManual()" aria-label="Close the sidebar" data-icon="close"></button></div><div id="manualFrame"></div></aside>
+<aside id="manual" aria-label="Sidebar" hidden><div id="manualGrip" role="separator" tabindex="0" aria-label="Resize the sidebar"></div><div class="manual-bar"><strong><span id="manualTitle"></span> <small id="manualPlace"></small></strong><button id="manualNext" data-act="nextManual">Next <kbd>6</kbd></button><a id="manualTab" class="button" target="_blank" rel="noopener">New tab</a><button class="round" data-act="closeManual" aria-label="Close the sidebar" data-icon="close"></button></div><div id="manualFrame"></div></aside>
 <div id="dropHint" role="status">Drop decks or pictures</div>
 <dialog id="popup" aria-label="">
   <div id="popupBody"></div>
 </dialog>
 <input id="import" type="file" accept=".json,application/json,image/*" multiple aria-label="Load files" hidden>
 <dialog id="historyDialog" aria-label="Statistics">
-  <div class="bar-tools"><div class="tabs" role="tablist"><button id="overviewTab" role="tab" aria-controls="overviewBody" onclick="openStats()" data-icon="chart">Overview</button><button id="answersTab" role="tab" aria-controls="answersPanel" onclick="openHistory()" data-icon="list">Answers</button><button id="readyTab" role="tab" aria-controls="readyPanel" onclick="openReady()" data-icon="target">Topics</button><button id="scoresTab" role="tab" aria-controls="scoresBody" onclick="showScores()" data-icon="exam">Exams</button></div></div>
+  <div class="bar-tools"><div class="tabs" role="tablist"><button id="overviewTab" role="tab" aria-controls="overviewBody" data-act="openStats" data-icon="chart">Overview</button><button id="answersTab" role="tab" aria-controls="answersPanel" data-act="openHistory" data-icon="list">Answers</button><button id="readyTab" role="tab" aria-controls="readyPanel" data-act="openReady" data-icon="target">Topics</button><button id="scoresTab" role="tab" aria-controls="scoresBody" data-act="showScores" data-icon="exam">Exams</button></div></div>
   <div id="overviewBody"></div>
-  <div id="answersPanel"><div id="historyFilter" role="group" aria-label="Show only"><button aria-pressed="false" title="Show only wrong answers" onclick="filterHistory(this,'wrong')" data-icon="close"><span>Wrong</span></button><button aria-pressed="false" title="Show only skipped questions" onclick="filterHistory(this,'skipped')" data-icon="skip"><span>Skipped</span></button><button id="explainAll" aria-pressed="false" title="Explain all answers" onclick="explainAll(!historyNotes)" data-icon="paper"><span>Explain</span></button></div><div id="historyBody"></div></div>
+  <div id="answersPanel"><div id="historyFilter" role="group" aria-label="Show only"><button aria-pressed="false" title="Show only wrong answers" data-act="filterHistory:wrong" data-icon="close"><span>Wrong</span></button><button aria-pressed="false" title="Show only skipped questions" data-act="filterHistory:skipped" data-icon="skip"><span>Skipped</span></button><button id="explainAll" aria-pressed="false" title="Explain all answers" data-act="explainAll" data-icon="paper"><span>Explain</span></button></div><div id="historyBody"></div></div>
   <div id="readyPanel"><div id="readySummary"></div><div id="readyBody"></div></div>
-  <div id="scoresBody"><div id="scoresChart"></div><div id="scoresTable"></div><div class="actions"><button id="clearScores" onclick="clearScores()" class="danger" title="Erase scores on every device" data-icon="trash">Clear scores</button></div></div>
+  <div id="scoresBody"><div id="scoresChart"></div><div id="scoresTable"></div><div class="actions"><button id="clearScores" data-act="clearScores" class="danger" title="Erase scores on every device" data-icon="trash">Clear scores</button></div></div>
   <div id="historyPager" class="foot"></div>
 </dialog>
 <dialog id="deckDialog" aria-label="Decks">
   <div id="deckList"></div>
-  <div class="actions"><button onclick="$('deckFile').click()" data-icon="load">Import</button><button id="exportDeck" onclick="exportDeck()" data-icon="save">Export</button></div>
+  <div class="actions"><button data-act="pick:deckFile" data-icon="load">Import</button><button id="exportDeck" data-act="exportDeck" data-icon="save">Export</button></div>
   <input id="deckFile" type="file" accept=".json,application/json,image/*" multiple aria-label="New deck from file" hidden>
 </dialog>
 <dialog id="studyDialog" aria-label="Settings">
-  <div class="bar-tools"><div class="tabs" role="tablist"><button id="studyTab" role="tab" aria-controls="studyForm" onclick="showTab(this)" data-icon="tune">Study</button><button id="syncTab" role="tab" aria-controls="syncForm" onclick="showTab(this)" data-icon="sync">Sync</button></div><button id="fullScreen" class="round tool" data-switch="full"></button><button id="theme" class="round tool" data-switch="theme"></button><button id="sound" class="round tool" type="button" data-switch="sound"></button></div>
-  <form id="syncForm" onsubmit="return false">
+  <div class="bar-tools"><div class="tabs" role="tablist"><button id="studyTab" role="tab" aria-controls="studyForm" data-act="showTab" data-icon="tune">Study</button><button id="syncTab" role="tab" aria-controls="syncForm" data-act="showTab" data-icon="sync">Sync</button></div><button id="fullScreen" class="round tool" data-switch="full"></button><button id="theme" class="round tool" data-switch="theme"></button><button id="sound" class="round tool" type="button" data-switch="sound"></button></div>
+  <form id="syncForm">
     <label>Sync method<select id="syncMethod" autocomplete="off"><option value="off">Off</option><option value="code">Device code</option><option value="nostr">Nostr account</option><option value="link">Linked file</option></select></label>
     <p id="syncAbout" aria-live="polite"></p>
     <button id="link" type="button">Choose file</button>
@@ -272,31 +272,31 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
       <div id="accountSettings">
         <label>Sign in with<select id="syncSigner" autocomplete="off"><option value="key">Account key</option><option value="extension">Browser extension</option><option value="amber">Amber</option></select></label>
         <label id="keyRow">Account key<input id="accountKey" type="password" autocomplete="off" spellcheck="false" placeholder="nsec1…"></label>
-        <div class="actions"><button id="signIn" type="button" onclick="startSync()">Sign in</button><button id="newAccount" type="button" onclick="makeAccount()">New account</button><button id="amberNew" type="button" onclick="connectAmber()">Connect Amber</button></div>
+        <div class="actions"><button id="signIn" type="button" data-act="startSync">Sign in</button><button id="newAccount" type="button" data-act="makeAccount">New account</button><button id="amberNew" type="button" data-act="connectAmber">Connect Amber</button></div>
         <label id="bunkerRow">Or a bunker link<input id="syncBunker" type="password" autocomplete="off" spellcheck="false" placeholder="bunker:// link from Amber"></label>
       </div>
-      <div class="actions"><button id="addButton" class="main" type="button" onclick="addDevice()" data-icon="plus">Add device</button><button id="syncAsk" type="button" class="syncs" onclick="syncNow(true)" data-icon="sync"><span>Sync now</span></button></div>
-      <div id="joinRow"><label for="joinCode">Join another device</label><div class="add"><input id="joinCode" aria-label="Code from another device, or a saved sync key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code from the other device"><button id="scan" class="round" type="button" onclick="scanCode()" data-icon="camera" aria-label="Scan" title="Scan the code with the camera"></button><button class="round" type="button" onclick="joinDevice()" data-icon="right" aria-label="Join" title="Join"></button></div></div>
+      <div class="actions"><button id="addButton" class="main" type="button" data-act="addDevice" data-icon="plus">Add device</button><button id="syncAsk" type="button" class="syncs" data-act="syncNow" data-icon="sync"><span>Sync now</span></button></div>
+      <div id="joinRow"><label for="joinCode">Join another device</label><div class="add"><input id="joinCode" aria-label="Code from another device, or a saved sync key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code from the other device"><button id="scan" class="round" type="button" data-act="scanCode" data-icon="camera" aria-label="Scan" title="Scan the code with the camera"></button><button class="round" type="button" data-act="joinDevice" data-icon="right" aria-label="Join" title="Join"></button></div></div>
       <details id="devices" open><summary data-icon="chevron">Devices</summary><div id="deviceList"></div></details>
       <details id="syncMore"><summary data-icon="chevron">Relay and sync key</summary>
         <label>Relays, with spaces between<small>If the usual one is down, backups stand in and are emptied afterwards. Your own relay has none.</small><input id="syncRelay" autocomplete="off" spellcheck="false" inputmode="url"></label>
         <div class="fields"><label>Connect directly across networks<input id="syncDirect" type="checkbox"><small class="muted">Faster than through the relay. A public server then sees your IP address, but nothing you sync.</small></label></div>
-        <div id="keyButtons" class="actions"><button type="button" onclick="showKey()">Show key</button><button id="newKey" class="danger" type="button" onclick="changeKey()">New key</button></div>
+        <div id="keyButtons" class="actions"><button type="button" data-act="showKey">Show key</button><button id="newKey" class="danger" type="button" data-act="changeKey">New key</button></div>
       </details>
     </div>
     <h3>Backup</h3>
-    <div class="actions"><button id="loadFile" type="button" onclick="$('import').click()" data-icon="load">Load</button><button id="saveFile" type="button" onclick="download()" data-icon="save">Save</button></div>
+    <div class="actions"><button id="loadFile" type="button" data-act="pick:import" data-icon="load">Load</button><button id="saveFile" type="button" data-act="download" data-icon="save">Save</button></div>
     <h3>Install</h3>
     <div id="install"></div>
   </form>
   <form id="studyForm" novalidate>
     <div id="studyFields" class="fields"></div>
-    <div class="actions"><button type="button" onclick="fillDefaults(this.form)">Defaults</button><button id="resetButton" type="button" class="danger" onclick="resetApp()" data-icon="trash">Reset app</button></div>
+    <div class="actions"><button type="button" data-act="fillDefaults">Defaults</button><button id="resetButton" type="button" class="danger" data-act="resetApp" data-icon="trash">Reset app</button></div>
   </form>
 </dialog>
 <dialog id="codeDialog" aria-label="Code"><div id="codePanel">
   <div id="codePicture" class="qr" role="img" aria-label="QR code"></div>
-  <button id="codeOpen" class="main" type="button" onclick="location.href = $('codeText').value">Open Amber</button>
+  <button id="codeOpen" class="main" type="button" data-act="openAmber">Open Amber</button>
   <div id="codeRow" class="coded"><output id="codeText" class="code"></output><button id="codeCopy" class="round" type="button" aria-label="Copy" title="Copy" data-icon="copy"></button></div>
   <p id="codeHow"></p>
   <p id="codeStatus" role="status"></p>
@@ -304,7 +304,7 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
 <dialog id="examDialog" aria-label="Mock exam">
   <form id="examForm" novalidate>
     <div id="examFields" class="fields"></div>
-    <button type="button" onclick="fillDefaults(this.form)">Defaults</button>
+    <button type="button" data-act="fillDefaults">Defaults</button>
   </form>
 </dialog>
 <dialog id="editor" aria-label="Edit">
@@ -327,12 +327,12 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
   <div id="questionPanel">
     <form id="questionForm">
       <label>Question<textarea id="editQuestion" rows="2" required></textarea></label>
-      <fieldset id="editChoices"><legend>Choices. Mark the right one<button type="button" id="moreChoices" class="round extra" onclick="addChoice(true)" aria-label="Add a choice" title="Add a choice" data-icon="plus"></button></legend><div id="editChoiceRows"></div><label class="choice-row"><input type="radio" name="answer" value="">No right answer. It won’t be scored</label></fieldset>
+      <fieldset id="editChoices"><legend>Choices. Mark the right one<button type="button" id="moreChoices" class="round extra" data-act="addChoice" aria-label="Add a choice" title="Add a choice" data-icon="plus"></button></legend><div id="editChoiceRows"></div><label class="choice-row"><input type="radio" name="answer" value="">No right answer. It won’t be scored</label></fieldset>
       <div id="editDetails"><label>ID<input id="editQuestionId" placeholder="Automatic"></label>
       <label>Topic<input id="editTopic"></label>
       <label>Tags (a, b, c)<input id="editTags"></label></div>
       <label>Note<textarea id="editNote" rows="2"></textarea></label>
-      <details><summary data-icon="chevron"><span>Sidebar sources<small></small></span></summary><div id="editPointers" class="counted"></div><datalist id="knownLinks"></datalist><button type="button" onclick="addPointer({},true)" data-icon="plus">Add a source</button></details>
+      <details><summary data-icon="chevron"><span>Sidebar sources<small></small></span></summary><div id="editPointers" class="counted"></div><datalist id="knownLinks"></datalist><button type="button" data-act="addPointer" data-icon="plus">Add a source</button></details>
       <details><summary data-icon="chevron"><span>Pictures<small></small></span></summary><div id="editPictures" class="counted"></div><label class="button" data-icon="plus"><input id="editPictureFile" class="sr" type="file" accept="image/*" multiple>Add pictures</label></details>
       <details><summary data-icon="chevron">Text formatting</summary><table class="scores"><tr><td>**bold** *italic* ~~struck~~ ==marked== `code`</td></tr><tr><td># Heading</td></tr><tr><td>- list, 1. numbered list. Indent for a list inside a list</td></tr><tr><td>&gt; quote</td></tr><tr><td>| a | b | then |---|---| then more rows make a table</td></tr><tr><td>[text](https://…) links</td></tr><tr><td>![text](1) puts picture 1 right there. A web address works too</td></tr><tr><td>\* shows a plain *</td></tr></table></details>
     </form>
@@ -1015,7 +1015,7 @@ let questions = [], answers = [], revealed = new Set(), index, started, selected
 let file, fileQueue = Promise.resolve(), fileBusy = false, fileWrites = 0, relay = '', relayAddress = '', syncBy = 'code', syncSecret = '', amber = null, syncBusy = false
 // Shorter names on screen. Saved filters and records keep the long ones.
 const shownName = name => ({Unviewed:'New',Correct:'Right',correct:'right'})[name] || name
-$('reset').insertAdjacentHTML('afterbegin',labels.map((label,i) => `<button id="reset${label}" class="danger" onclick="reset('${fields[i]}')">Reset ${shownName(fields[i])}</button>`).join(''))
+$('reset').insertAdjacentHTML('afterbegin',labels.map((label,i) => `<button id="reset${label}" class="danger" data-act="reset:${fields[i]}">Reset ${shownName(fields[i])}</button>`).join(''))
 // Hover tips, all in one place.
 const tips = {'#deckSelect':'Switch decks','#home [data-icon=deck]':'Add, rename or edit decks','#home .tour-open':'Show me around','#todayStart':"What's due today, then a few new ones",
   '#practiceStart':'Everything your filters match','#mockStart':'A scored practice exam','#bossStart':'Questions you got wrong or skipped','#readyButton':'How ready you are, by topic','#overviewTab':'Your streak and the last five weeks','#readyTab':'How ready you are, by topic',
@@ -1047,9 +1047,9 @@ for (const panel of dialogs) {
   const editor = panel.id === 'editor', back = editor || panel.id === 'examDialog', tools = panel.querySelector('.bar-tools')
   panel.addEventListener('close',() => { for (const form of panel.querySelectorAll('form')) formStart.delete(form); if (panel.contains($('tour'))) tour(-1); hostManual(); stepSoon() })
   panel.addEventListener('cancel',e => { if (e.target !== panel) return; e.preventDefault(); if (back) editBack(); else shut(panel) })
-  const deck = panel.id === 'deckDialog', guide = deck || panel.id === 'studyDialog' ? roundButton('help','Show me around','onclick="tour(0)"','tour-open') : ''
-  const left = [back && roundButton('back','Back to decks',`${editor ? 'id="editBack" ' : ''}onclick="editBack()"`)]
-  const right = [editor && roundButton('trash','Delete','id="editDelete" onclick="({question:removeQuestion,tag:removeTag})[editKind()]()"','danger'),guide,deck && roundButton('plus','New deck','onclick="newDeck()"','main'),editor && roundButton('plus','New','id="editNew" onclick="editKind() === \'link\' ? embedPDF(\'\',link => editItem(\'link\',link)) : editItem(editKind())"','main'),editor && roundButton('good','Save','type="submit"','save main'),roundButton('close','Close',`onclick="shut($('${panel.id}'))"`)]
+  const deck = panel.id === 'deckDialog', guide = deck || panel.id === 'studyDialog' ? roundButton('help','Show me around','data-act="tour:0"','tour-open') : ''
+  const left = [back && roundButton('back','Back to decks',`${editor ? 'id="editBack" ' : ''}data-act="editBack"`)]
+  const right = [editor && roundButton('trash','Delete','id="editDelete" data-act="removeItem"','danger'),guide,deck && roundButton('plus','New deck','data-act="newDeck"','main'),editor && roundButton('plus','New','id="editNew" data-act="addItem"','main'),editor && roundButton('good','Save','type="submit"','save main'),roundButton('close','Close','data-act="shut"')]
   panel.insertAdjacentHTML('afterbegin',`<div class="dialog-bar"><div class="bar"><div>${left.filter(Boolean).join('')}</div><h2>${panel.ariaLabel}</h2><div>${right.filter(Boolean).join('')}</div></div></div>`)
   if (tools) { panel.firstElementChild.append(tools); const close = panel.querySelector('.bar > :last-child > :last-child'); close.before(...tools.querySelectorAll(':scope > .tool')) }
   panel.onclick = e => {
@@ -1068,7 +1068,7 @@ function goBack() {
   const panel = openedDialog()
   if (tourStep >= 0) tour(-1)
   else if (!$('manual').hidden) closeManual()
-  else if (panel) { const back = panel.querySelector('[onclick="editBack()"]'); if (back) back.click(); else shut(panel) }
+  else if (panel) { const back = panel.querySelector('[data-act=editBack]'); if (back) back.click(); else shut(panel) }
   else if (state === 'quiz' && (mode === 'exam' || !answers.length || confirm('End this quiz? Your answers are kept.'))) endQuiz()
   else if (state === 'results') home()
 }
@@ -1165,7 +1165,7 @@ const altText = image => escapeHTML(image.alt || plainText(image.caption) || 'Pi
 // Text can show an attached picture itself, by its number: ![](2). Such a picture isn't shown a second time.
 const placedPictures = q => new Set([q.question,q.note,...q.choices].flatMap(text => [...String(text ?? '').matchAll(/!\[[^\]]*\]\((\d+)\)/g)].map(match => Number(match[1])-1)))
 const pictureHTML = (q,when) => {
-  const placed = placedPictures(q), html = picturesOf(q).filter((image,i) => !placed.has(i) && (!when || (image.when || 'question') === when)).map(image => `<div class="picture"><img src="${escapeHTML(image.src)}" alt="${altText(image)}" onload="this.classList.toggle('wide',this.naturalWidth>1.4*this.naturalHeight)" title="Enlarge: Z" onclick="enlarge(event)">${image.caption ? `<div class="caption">${markdown(image.caption)}</div>` : ''}</div>`)
+  const placed = placedPictures(q), html = picturesOf(q).filter((image,i) => !placed.has(i) && (!when || (image.when || 'question') === when)).map(image => `<div class="picture"><img src="${escapeHTML(image.src)}" alt="${altText(image)}" title="Enlarge: Z" data-zoom>${image.caption ? `<div class="caption">${markdown(image.caption)}</div>` : ''}</div>`)
   return html.length > 1 ? `<div class="pictures">${html.join('')}</div>` : html.join('')
 }
 // Markdown inside a line: **bold**, *italic*, ~~struck~~, ==marked==, `code`, [links](https://…) and ![pictures](https://… or a number). A backslash keeps a sign as it is. Everything is escaped first, so nothing else gets through.
@@ -1173,7 +1173,7 @@ function inlineMarkdown(text,q,links=true) {
   const kept = [], keep = html => `\0${kept.push(html)-1}\0`, link = url => `<a href="${url}" target="_blank" rel="noopener">`, images = q ? picturesOf(q) : []
   const picture = (_,alt,place) => {
     const image = /^\d+$/.test(place) ? images[place-1] : {src:place.replaceAll('&amp;','&')}
-    return keep(image && q ? `<img class="placed" src="${escapeHTML(image.src)}" alt="${alt || altText(image)}" referrerpolicy="no-referrer"${links ? ' title="Enlarge: Z" onclick="enlarge(event)"' : ''}>` : `[${alt || 'Picture'}]`)
+    return keep(image && q ? `<img class="placed" src="${escapeHTML(image.src)}" alt="${alt || altText(image)}" referrerpolicy="no-referrer"${links ? ' title="Enlarge: Z" data-zoom' : ''}>` : `[${alt || 'Picture'}]`)
   }
   let html = escapeHTML(String(text ?? '').replaceAll('\0','')).replace(/`([^`]+)`/g,(_,code) => keep(`<code>${code}</code>`)).replace(/\\([\\`*~=[\]!#>|-])/g,(_,sign) => keep(sign))
     .replace(/!\[([^\]]*)\]\((\d+|https:\/\/[^\s)]+|data:image\/[a-z+]+;base64,[\w+/=]+)\)/g,picture)
@@ -1431,7 +1431,7 @@ function openExam() {
   fillStudy($('examForm'),study)
   openGroups('examFields'); openDialog('examDialog')
 }
-function installChanged() { $('install').innerHTML = installer ? '<div class="actions"><button type="button" onclick="install()" title="Opens in its own window, without the address bar">'+icon('phone')+'Install</button></div>' : `<p class="muted">${installText('progress')}</p>`; $('install').hidden = $('install').previousElementSibling.hidden = !installer && !installText('progress') }
+function installChanged() { $('install').innerHTML = installer ? '<div class="actions"><button type="button" data-act="install" title="Opens in its own window, without the address bar">'+icon('phone')+'Install</button></div>' : `<p class="muted">${installText('progress')}</p>`; $('install').hidden = $('install').previousElementSibling.hidden = !installer && !installText('progress') }
 function openStudy(tab='studyTab',method=syncMethod()) {
   fillStudy($('studyForm'),study)
   $('syncMethod').value = method; $('syncRelay').value = relayAddress; $('syncDirect').checked = recall(directKey) ?? true; $('syncMore').open = false; syncView()
@@ -1439,7 +1439,6 @@ function openStudy(tab='studyTab',method=syncMethod()) {
 }
 // A setting counts as soon as you leave its field. One that can't be right goes back to what it was, and a message says why.
 for (const form of [$('studyForm'),$('examForm')]) {
-  form.onsubmit = e => e.preventDefault()
   form.onchange = ({target:field}) => {
     const [id,rule] = rulesOf(form).find(([id]) => $('study'+id) === field) || []; if (!id) return
     const next = readStudy(study), refuse = why => { const name = field.labels[0].firstChild.textContent, group = field.closest('details').firstChild.textContent; fillStudy(form,study); notice(`${group}: “${name}” ${why}. Nothing changed.`,true) }
@@ -2321,7 +2320,7 @@ function updateTags() {
   // On a phone a long list of sources starts folded, and says which are picked.
   const sources = groups[2][1], folds = compact.matches && sources.length > 6, open = !folds || recall(sourcesKey) === 1, uses = set => sources.filter(tag => set.has(tag)).length, out = uses(excludedTags)
   const picked = uses(includedTags) ? `${uses(includedTags)} of ${sources.length}${out ? `, ${out} excluded` : ''}` : out ? `all but ${out}` : `all ${sources.length}`
-  $('tagOptions').innerHTML = groups.filter(([,tags]) => tags.length).map(([name,tags]) => `<h3 class="rule" title="${{Progress:'How you answered questions from the sources you picked',Tags:'Labels on questions from the sources you picked',Sources:'Where questions came from'}[name]}">${name === 'Sources' && folds ? `<button id="sourcesToggle" aria-expanded="${open}" aria-controls="sourceChips" onclick="foldSources(${open})"><span>Sources <small>${picked}</small></span>${icon('chevron')}</button>` : name}${name === 'Sources' && open ? '<small class="seen-key"><i></i>viewed</small>' : ''}</h3><div class="chips${name === 'Progress' ? ' five' : ''}"${name === 'Sources' ? ` id="sourceChips"${open ? '' : ' hidden'}` : ''}>${tags.map(chip).join('')}</div>`).join('')
+  $('tagOptions').innerHTML = groups.filter(([,tags]) => tags.length).map(([name,tags]) => `<h3 class="rule" title="${{Progress:'How you answered questions from the sources you picked',Tags:'Labels on questions from the sources you picked',Sources:'Where questions came from'}[name]}">${name === 'Sources' && folds ? `<button id="sourcesToggle" aria-expanded="${open}" aria-controls="sourceChips" data-act="foldSources"><span>Sources <small>${picked}</small></span>${icon('chevron')}</button>` : name}${name === 'Sources' && open ? '<small class="seen-key"><i></i>viewed</small>' : ''}</h3><div class="chips${name === 'Progress' ? ' five' : ''}"${name === 'Sources' ? ` id="sourceChips"${open ? '' : ' hidden'}` : ''}>${tags.map(chip).join('')}</div>`).join('')
 }
 function clearFilters() { includedTags.clear(); save() }
 // The Filters section folds away. Each browser remembers how you left it. It starts folded on a phone, and open elsewhere.
@@ -2345,7 +2344,7 @@ $('tagOptions').onclick = e => {
 let editId = '', editImages = []
 function setEditPictures(images) {
   editImages = images
-  $('editPictures').innerHTML = images.map((image,i) => `<div class="picture-row"><span><img src="${escapeHTML(image.src)}" alt=""><b>${i+1}</b></span><div><textarea rows="1" aria-label="Caption of picture ${i+1}" placeholder="Caption">${escapeHTML(image.caption)}</textarea><input aria-label="Describe picture ${i+1} for screen readers" placeholder="Description for screen readers" value="${escapeHTML(image.alt)}"><select aria-label="When to show picture ${i+1}"><option value="question">With question</option><option value="answer"${image.when === 'answer' ? ' selected' : ''}>With answer</option></select></div>${roundButton('close','Remove picture '+(i+1),`onclick="setEditPictures(readEditPictures().toSpliced(${i},1))"`)}</div>`).join('')
+  $('editPictures').innerHTML = images.map((image,i) => `<div class="picture-row"><span><img src="${escapeHTML(image.src)}" alt=""><b>${i+1}</b></span><div><textarea rows="1" aria-label="Caption of picture ${i+1}" placeholder="Caption">${escapeHTML(image.caption)}</textarea><input aria-label="Describe picture ${i+1} for screen readers" placeholder="Description for screen readers" value="${escapeHTML(image.alt)}"><select aria-label="When to show picture ${i+1}"><option value="question">With question</option><option value="answer"${image.when === 'answer' ? ' selected' : ''}>With answer</option></select></div>${roundButton('close','Remove picture '+(i+1),`data-act="removePicture:${i}"`)}</div>`).join('')
 }
 const readEditPictures = () => [...$('editPictures').children].map((row,i) => {
   const old = editImages[i], next = {...old}, typed = {caption:row.querySelector('textarea').value.trim(),alt:row.querySelector('input').value.trim()}, when = row.querySelector('select').value
@@ -2354,7 +2353,7 @@ const readEditPictures = () => [...$('editPictures').children].map((row,i) => {
 })
 // Choices: one row each. Blank ones don't count.
 function addChoice(focus=false,text='',right=false) {
-  $('editChoiceRows').insertAdjacentHTML('beforeend',`<div class="choice-row"><label><input type="radio" name="answer"${right ? ' checked' : ''}></label><textarea rows="1">${escapeHTML(text)}</textarea>${roundButton('close','Remove choice','onclick="this.parentElement.remove(); numberChoices()"')}</div>`)
+  $('editChoiceRows').insertAdjacentHTML('beforeend',`<div class="choice-row"><label><input type="radio" name="answer"${right ? ' checked' : ''}></label><textarea rows="1">${escapeHTML(text)}</textarea>${roundButton('close','Remove choice','data-act="removeChoice"')}</div>`)
   numberChoices(); if (focus) $('editChoiceRows').lastElementChild.querySelector('textarea').focus()
 }
 function numberChoices() {
@@ -2468,14 +2467,14 @@ for (const box of countedBoxes) {
 }
 function addPointer({page,url,text}={},focus=false) {
   const place = url ? splitPage(url) : {link:page === undefined ? '' : manualLink(),page}
-  $('editPointers').insertAdjacentHTML('beforeend',`<div class="pointer"><input list="knownLinks" aria-label="Link" placeholder="https://… or C:\\…" value="${escapeHTML(readableLink(place.link))}"><input inputmode="decimal" aria-label="Page" placeholder="Page" value="${escapeHTML(place.page)}"><textarea rows="1" aria-label="Words to highlight" placeholder="Words to highlight">${escapeHTML(text)}</textarea>${roundButton('eye','Show in the sidebar','onclick="showPointer(this.parentElement)"')}${roundButton('close','Remove source','onclick="this.parentElement.remove()"')}<p class="muted"></p></div>`)
+  $('editPointers').insertAdjacentHTML('beforeend',`<div class="pointer"><input list="knownLinks" aria-label="Link" placeholder="https://… or C:\\…" value="${escapeHTML(readableLink(place.link))}"><input inputmode="decimal" aria-label="Page" placeholder="Page" value="${escapeHTML(place.page)}"><textarea rows="1" aria-label="Words to highlight" placeholder="Words to highlight">${escapeHTML(text)}</textarea>${roundButton('eye','Show in the sidebar','data-act="showPointer"')}${roundButton('close','Remove source','data-act="removeRow"')}<p class="muted"></p></div>`)
   showEmbedding($('editPointers').lastElementChild)
   if (focus) { $('editPointers').parentElement.open = true; $('editPointers').lastElementChild.firstElementChild.focus() }
 }
 // Under each source: whether its PDF is in the deck, or a button to put it there.
 function showEmbedding(row) {
   const link = storedLink(row.firstElementChild.value), source = link && sourceOf(link)
-  row.lastElementChild.className = `muted${source && !missesCopy(link) ? ' done' : ''}`; row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet.' : `${icon('good')} Embedded` : !link || isPDF(link) ? `<button type="button" onclick="embedInRow(this.closest('.pointer'))">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
+  row.lastElementChild.className = `muted${source && !missesCopy(link) ? ' done' : ''}`; row.lastElementChild.innerHTML = source ? missesCopy(link) ? 'Embedded, but not on this device yet.' : `${icon('good')} Embedded` : !link || isPDF(link) ? `<button type="button" data-act="embedInRow">${icon('plus')}${link ? 'Embed this PDF' : 'Embed a PDF'}</button><span>${link ? 'To open without internet' : 'No link needed'}</span>` : ''
 }
 $('editPointers').addEventListener('input',e => { if (e.target.matches('[list]')) showEmbedding(e.target.parentElement) })
 const embedInRow = row => embedPDF(storedLink(row.firstElementChild.value),link => {
@@ -2762,8 +2761,8 @@ const tours = {
   home:{root:'#home',steps:[['header','Help and sync, then your deck. The button beside it manages decks, questions and tags. Last come the settings.'],['todayStart','Start here each day: reviews, then new questions.'],['.tiles','Practice everything, sit a mock exam, or replay misses and skips.'],
     ['stats','Your streak and how ready you are.'],['records','Look back at your answers and exam scores, or see how the last five weeks went.'],['reset','Clear your filters, or erase records on every device.'],['tagOptions','Tap a filter to include it, again to exclude, again to clear.']]},
   quiz:{root:'#quiz',steps:[['choices','Tap an answer, or press its number.'],['guess','Not sure? It comes back sooner.'],['skip','Leave this question.'],['.quiz-tools','Go back, or see the note, the answer, similar questions and your misses.'],['look','Full screen, light or dark, and sounds.'],['end','End the quiz here. Your answers are kept.']]},
-  decks:{root:'#deckDialog',steps:[['#deckList .deck','Each deck is its own set of questions, with its own progress.'],['#deckList [data-act=open]','Switch to this deck.'],['#deckList [data-act=question]','Add, change or delete questions.'],['#deckList [data-act=tag]','Name and describe the tags you filter by.'],
-    ['#deckList [data-act=link]','Embed a PDF, such as a manual, so it opens without internet. Or replace a link in all questions at once.'],['#deckList [data-act=exam]','Set the rules of the mock exam.'],['#deckList [data-act=rename]','Rename the deck.'],['#deckList [data-act=delete]','Delete the deck and its progress on every device.'],['#deckDialog .main[aria-label^=New]','Start an empty deck.'],['#deckDialog .actions','Make a deck from a file, or save only this deck.']]},
+  decks:{root:'#deckDialog',steps:[['#deckList .deck','Each deck is its own set of questions, with its own progress.'],['#deckList [data-do=open]','Switch to this deck.'],['#deckList [data-do=question]','Add, change or delete questions.'],['#deckList [data-do=tag]','Name and describe the tags you filter by.'],
+    ['#deckList [data-do=link]','Embed a PDF, such as a manual, so it opens without internet. Or replace a link in all questions at once.'],['#deckList [data-do=exam]','Set the rules of the mock exam.'],['#deckList [data-do=rename]','Rename the deck.'],['#deckList [data-do=delete]','Delete the deck and its progress on every device.'],['#deckDialog .main[aria-label^=New]','Start an empty deck.'],['#deckDialog .actions','Make a deck from a file, or save only this deck.']]},
   sync:{root:'#studyDialog',steps:[['syncMethod','Device code: your devices keep each other up to date, no account needed. Nostr account: the same, but each device signs in. Linked file: one file with everything in it.'],['addButton','On a device you already use, press this to get a code for the next one.'],['joinCode','On the next device, type or scan that code here. That’s all.'],['accountSettings','Sign in the same way on each device. No account yet? Make one here.'],['syncMore','Several relays, or a copy of your sync key for the day you lose your devices.'],['link','Pick the file to keep everything in.'],['loadFile','Load decks, progress and settings from a file. You choose whether they add to yours or replace them.'],['saveFile','Save everything to one file, whichever way you sync.']]}
 }
 let tourStep = -1
@@ -2781,7 +2780,7 @@ function tour(step) {
   if (tourStep < 0) { if (box.matches(':popover-open')) box.hidePopover(); if (open) document.querySelector(`${root} .tour-open`)?.focus(); return }
   const [target,text] = steps[step], host = openedDialog() || document.body
   if (box.parentElement !== host) { if (box.matches(':popover-open')) box.hidePopover(); host.append(box) }
-  spotlight(box,{target,html:`<p id="tourText">${text}</p><div class="bar"><div>${roundButton('close','Close the tour','onclick="tour(-1)"')}${step ? roundButton('back','Back','id="tourBack" onclick="tour(tourStep-1)"') : ''}</div><small>${step+1} of ${steps.length}</small><div>${roundButton(last ? 'good' : 'forward',last ? 'Done' : 'Next','id="tourNext" onclick="tour(tourStep+1)"','main')}</div></div>`})
+  spotlight(box,{target,html:`<p id="tourText">${text}</p><div class="bar"><div>${roundButton('close','Close the tour','data-act="tour:-1"')}${step ? roundButton('back','Back','id="tourBack" data-act="tourBack"') : ''}</div><small>${step+1} of ${steps.length}</small><div>${roundButton(last ? 'good' : 'forward',last ? 'Done' : 'Next','id="tourNext" data-act="tourNext"','main')}</div></div>`})
   seen(true); $('tourNext').focus({preventScroll:true})
 }
 // The screen stays on during a quiz, until nothing has happened for five minutes.
@@ -2909,7 +2908,7 @@ function show(step=0) {
   $('reveal').disabled = exam || showKey; $('overlaps').disabled = exam || !overlapsOf(q).length
   $('choices').innerHTML = order.map((i,at) => {
     const correct = i === q.answer, mine = i === choice, style = correct && (showKey || told && mine) ? 'correct' : told && mine && q.answer !== null ? 'wrong' : mine ? 'selected' : ''
-    return `<button class="${style}"${choice != null ? ' disabled' : ''} onclick="advance(${at})" onfocus="highlight(${at})"><span class="number">${style === 'correct' ? icon('good') : style === 'wrong' ? icon('close') : at+1}</span>`+
+    return `<button class="${style}"${choice != null ? ' disabled' : ''} data-act="advance:${at}"><span class="number">${style === 'correct' ? icon('good') : style === 'wrong' ? icon('close') : at+1}</span>`+
       `<span>${style ? `<span class="sr">${{correct:'Correct answer',wrong:'Your answer, wrong',selected:'Your answer'}[style]}: </span>` : ''}${choiceHTML(q,q.choices[i])}</span></button>`
   }).join('')
   highlight()
@@ -3239,7 +3238,7 @@ function updateDecks() {
   const {decks} = readDecks(), ids = Object.keys(decks).filter(id => !decks[id].deleted)
   $('deckSelect').innerHTML = ids.map(id => `<option value="${id}">${escapeHTML(deckTitle(id,decks))}</option>`).join(''); $('deckSelect').value = deckId
   document.title = $('pageTitle').textContent = deckTitle()
-  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-act="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-act="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-act="link" aria-label="Links, PDFs" title="Embed PDFs in the deck, or replace links">${icon('link')}<span>Links, PDFs</span></button><button data-act="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${roundButton('edit','Rename','data-act="rename"')}${roundButton('trash','Delete','data-act="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-act="restore" title="Restore the original deck">Bring back</button></div>` : '')
+  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-do="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-do="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-do="link" aria-label="Links, PDFs" title="Embed PDFs in the deck, or replace links">${icon('link')}<span>Links, PDFs</span></button><button data-do="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${roundButton('edit','Rename','data-do="rename"')}${roundButton('trash','Delete','data-do="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-do="restore" title="Restore the original deck">Bring back</button></div>` : '')
 }
 function openDecks() { updateDecks(); openDialog('deckDialog'); seen() }
 // A linked file may just be being read. That takes a moment.
@@ -3265,7 +3264,7 @@ function forgetDeck(id) {
   forget(dataKey(id))
 }
 $('deckList').onclick = async e => {
-  const action = e.target.closest('[data-act]')?.dataset.act, id = e.target.closest('.deck')?.dataset.id
+  const action = e.target.closest('[data-do]')?.dataset.do, id = e.target.closest('.deck')?.dataset.id
   if (!action || id === undefined) return
   if (action === 'open') return openDeck(id)
   if (action === 'exam') { $('deckDialog').close(); openExam(); return }
@@ -3765,7 +3764,7 @@ function syncShow() {
   for (const [i,button] of document.querySelectorAll('.syncs').entries()) { button.style.setProperty('--done',percent || 0); button.setAttribute('aria-busy',syncDoing); button.lastElementChild.textContent = percent || (i ? 'Sync now' : failed ? 'Not synced' : 'Sync') }
   spin(syncDoing); $('syncNow').classList.toggle('alert',failed); $('syncNow').classList.toggle('unset',!syncOn() && !file)
   $('syncNow').title = relay && syncError ? 'Not synced: '+syncError : tips['#syncNow']; $('devices').hidden = !syncOn()
-  $('deviceList').innerHTML = !syncOn() ? '' : deviceHTML(deviceName(),'This device')+others.map(([id,{name,at}]) => deviceHTML(name,online(id) ? '<span class="online">Open now</span>' : 'Last seen '+ago(at),roundButton('trash','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" onclick="removeDevice(this.dataset.id)"`,'danger'))).join('')
+  $('deviceList').innerHTML = !syncOn() ? '' : deviceHTML(deviceName(),'This device')+others.map(([id,{name,at}]) => deviceHTML(name,online(id) ? '<span class="online">Open now</span>' : 'Last seen '+ago(at),roundButton('trash','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" data-act="removeDevice"`,'danger'))).join('')
   $('addButton').hidden = !syncOn() && syncBy !== 'code'; $('joinRow').hidden = syncBy !== 'code' || syncOn() && !!others.length; $('keyButtons').hidden = $('syncAsk').hidden = !syncOn(); $('signIn').textContent = syncOn() ? 'Sign in again' : 'Sign in'
 }
 document.addEventListener('visibilitychange',wakeLine)
@@ -4095,6 +4094,25 @@ if (navigator.locks && !matchMedia('(display-mode:standalone)').matches) navigat
 fileReady.then(() => { const code = location.hash.startsWith('#join=') && codeIn(location.hash); if (code) { history.replaceState(null,'',location.pathname+location.search); if (confirm('Sync everything here with the device this code came from?')) { setMethod('code').then(() => joinDevice(code)) } } else syncSoon(0) })
 setInterval(async () => { if (document.hidden || state !== 'home' || !file?.linked || fileBusy || fileWrites || $('editor').open) return; const current = file, at = (await current.handle.getFile().catch(() => null))?.lastModified; if (at && at !== current.modified) { current.modified = at; refreshFile() } },3000)
 setInterval(() => { if (state === 'home' && !document.hidden) updateToday() },60000) // Reviews come due, and midnight passes, while the page is open.
+// ---- What the buttons do ----
+// What a button does: data-act="name:text" calls ACTIONS.name('text'), with the button as `this`. So the page has no code in its attributes, and the browser refuses any that gets there.
+const doAct = (call,button) => { const [name,...texts] = call.split(':'); return ACTIONS[name].apply(button,texts) }
+const ACTIONS = {
+  addDevice,changeKey,clearFilters,clearScores,closeManual,connectAmber,download,editBack,endQuiz,exportDeck,home,install,joinDevice,makeAccount,newDeck,nextManual,openDecks,openHistory,openReady,openStats,openStudy,popup,reset,resetApp,reveal,scanCode,showKey,skip,start,startSync,sync,toggleGuess,
+  tour:step => tour(+step), tourBack:() => tour(tourStep-1), tourNext:() => tour(tourStep+1), showScores:() => showScores(),
+  advance:at => advance(at && +at), back:() => index ? show(-1) : home(), again:() => start(mode), openAmber:() => { location.href = $('codeText').value },
+  foldFilters() { foldFilters(this.ariaExpanded === 'true') }, foldSources() { foldSources(this.ariaExpanded === 'true') }, explainAll:() => explainAll(!historyNotes), filterHistory(kind) { filterHistory(this,kind) },
+  pick:id => $(id).click(), shut() { shut(this.closest('dialog')) }, showTab() { showTab(this) }, fillDefaults() { fillDefaults(this.form) }, syncNow:() => syncNow(true), removeDevice() { removeDevice(this.dataset.id) },
+  addItem:() => editKind() === 'link' ? embedPDF('',link => editItem('link',link)) : editItem(editKind()), removeItem:() => ({question:removeQuestion,tag:removeTag})[editKind()](),
+  addChoice:() => addChoice(true), removeChoice() { this.parentElement.remove(); numberChoices() }, addPointer:() => addPointer({},true), removeRow() { this.parentElement.remove() },
+  showPointer() { showPointer(this.parentElement) }, embedInRow() { embedInRow(this.closest('.pointer')) }, removePicture:i => setEditPictures(readEditPictures().toSpliced(i,1))
+}
+document.addEventListener('click',e => { const button = e.target.closest?.('[data-act]:not(:disabled)'); if (button) doAct(button.dataset.act,button) })
+document.addEventListener('click',e => { if (e.target.matches('[data-zoom]')) enlarge(e) })
+document.addEventListener('submit',e => e.preventDefault())
+document.addEventListener('load',e => { const img = e.target; if (img.matches?.('.picture img')) img.classList.toggle('wide',img.naturalWidth > 1.4*img.naturalHeight) },true)
+$('choices').addEventListener('focusin',e => { const button = e.target.closest('[data-act^=advance]'); if (button) highlight(+button.dataset.act.slice(8)) })
+$('deckSelect').onchange = e => openDeck(e.target.value)
 watchCues(document.body)
 document.addEventListener('visibilitychange',() => { tick(); if (state === 'quiz' && document.hidden) save(); if (!document.hidden) updateTags() })
 </script>
