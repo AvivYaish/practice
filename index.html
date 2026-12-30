@@ -133,16 +133,15 @@ header{display:flex;align-items:center;gap:.25rem}hr{width:100%;margin:.25rem 0;
 #streakDays{display:flex;justify-content:center;align-items:center;gap:.25rem;margin:.625rem 0 .375rem}#streakDays i{flex:1;max-width:1.625rem;height:.625rem;border-radius:.3125rem;background:var(--hair)}#streakDays .done{background:var(--gold)}#streakDays .free{border:2px solid var(--gold)}
 .meter{display:flex;height:.625rem;margin:.625rem 0 .375rem;border-radius:.3125rem;overflow:hidden;background:var(--hair)}.meter>span{flex:none;background:var(--main)}.meter>.started,.key .started{background:repeating-linear-gradient(45deg,var(--main) 0 3px,transparent 3px .375rem)}
 /* Filters is one box: its heading opens and closes it. */
-#tags{border:1.5px solid var(--line);border-radius:var(--r)}.filter-head{margin:0;line-height:1.2}#filterBody{padding:1.25rem 1rem 1.125rem;border-top:1px solid var(--hair)}#filterLegend{flex-wrap:wrap;justify-content:center;gap:.25rem 1.25rem;margin:1.5rem 0 .75rem;font-weight:400;color:var(--dim)}#filterLegend [data-state]{font-weight:600}
+#tags{border:1.5px solid var(--line);border-radius:var(--r)}.filter-head{margin:0;line-height:1.2}#filterBody{padding:1.25rem 1rem 1.125rem;border-top:1px solid var(--hair)}#filterLegend{flex-direction:column;align-items:center;gap:.25rem;margin:.25rem 0 .75rem;font-weight:400;color:var(--dim)}#filterLegend [data-state]{font-weight:600}
 #filterToggle{position:relative;width:100%;min-height:3.5rem;border:0;border-radius:calc(var(--r) - 1.5px);box-shadow:none;font-size:1.2rem;font-weight:700}#filterToggle[aria-expanded=true]{border-radius:calc(var(--r) - 1.5px) calc(var(--r) - 1.5px) 0 0;background:var(--fill)}#filterToggle .ico{position:absolute;right:1.125rem;transform:rotate(180deg)}#filterToggle[aria-expanded=false] .ico{transform:none}
-#tagOptions .rule{color:var(--dim);font-size:.9375rem}#tagOptions .rule:has(button){display:flex}#sourcesToggle{flex:1;justify-content:space-between;color:var(--ink);font-size:1rem}#sourcesToggle small,summary small{margin-left:.375rem;color:var(--dim);font-weight:400}#sourcesToggle[aria-expanded=true] .ico{transform:rotate(180deg)}#reset{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem}#reset button{min-width:0;padding-inline:.25rem;overflow-wrap:anywhere}.legend{display:flex;gap:1rem;font-size:.875rem;font-weight:600}.legend span{display:flex;align-items:center;gap:.375rem}
+#tagOptions .rule{color:var(--dim);font-size:.9375rem}#tagOptions .rule:has(button){display:flex}#sourcesToggle{flex:1;justify-content:space-between;color:var(--ink);font-size:1rem}#sourcesToggle small,summary small{margin-left:.375rem;color:var(--dim);font-weight:400}#sourcesToggle[aria-expanded=true] .ico{transform:rotate(180deg)}.legend{display:flex;gap:1rem;font-size:.875rem;font-weight:600}.legend span{display:flex;align-items:center;gap:.375rem}
 /* --n chips on a line, and the last line is centered. */
-.chips{--n:3;--g:.75rem;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}.five{--n:5}.chip{flex:0 0 calc((100% - (var(--n) - 1)*var(--g))/var(--n) - .1px);justify-content:flex-start;gap:.5rem;min-width:5.5em;min-height:3.5rem;padding:.4375rem .75rem;font-size:.875rem;font-weight:500;line-height:1.35;text-align:left}.chip>span{flex:1;min-width:0;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.chip small{color:inherit;font-weight:700;font-variant-numeric:tabular-nums}
+.chips{--n:3;--g:.75rem;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g)}.chips>*{flex:0 0 calc((100% - (var(--n) - 1)*var(--g))/var(--n) - .1px);min-width:5.5em}.wipes{position:relative;display:flex}.wipes .chip{flex:1;padding-right:2.75rem!important}.wipe{position:absolute;inset:0 0 0 auto;width:2.75rem;min-height:0;padding:0;border:0;background:none;box-shadow:none}.wipe .ico{width:1.25rem;height:1.25rem}#clearFilters{order:1;min-height:2.75rem;padding:.25rem .75rem;font-size:.875rem;white-space:nowrap}#tagOptions .rule{gap:.5rem;overflow-wrap:normal}.chip{justify-content:flex-start;gap:.5rem;min-height:3.5rem;padding:.4375rem .75rem;font-size:.875rem;font-weight:500;line-height:1.35;text-align:left}.chip>span{flex:1;min-width:0;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.chip small{color:inherit;font-weight:700;font-variant-numeric:tabular-nums}
 .chip i,.legend i{flex:none;display:grid;place-items:center;width:1.25rem;height:1.25rem;border:1.5px solid var(--tone,var(--line));border-radius:.3125rem;background:var(--tone,none);color:var(--bg)}.chip i .ico,.legend i .ico{width:.875rem;height:.875rem;stroke-width:4}[data-state=include],.correct{--tone:var(--up);--tint:var(--up-bg)}[data-state=exclude],.wrong{--tone:var(--down);--tint:var(--down-bg)}.chip{border-color:var(--tone,var(--line));background-color:var(--tint,var(--bg));color:var(--tone,inherit);--seen-tone:var(--tone,var(--main))}.legend [data-state=include]{color:var(--up)}.legend [data-state=exclude]{color:var(--down)}
 /* A line along the bottom of each source fills up as you view its questions. */
 .seen,.seen-key i{background-image:linear-gradient(90deg,var(--seen-tone,var(--main)) var(--seen,60%),color-mix(in srgb,var(--line) 35%,transparent) 0);background-position:bottom;background-size:100% 3px;background-repeat:no-repeat}.seen-key{display:flex;align-items:center;gap:.375rem;font-size:.8125rem;font-weight:400}.seen-key i{width:1.25rem;height:3px}
-/* The five progress filters fit on one line, like the buttons above them. */
-.five .chip{gap:.375rem;padding-inline:.625rem}@media(width<=52em){.five .chip{gap:.25rem;padding-inline:.375rem;font-size:.75rem}.five .chip i{width:1rem;height:1rem}.five .chip small{font-size:.75rem}}
+@media(width<=52em){}
 /* Quiz */
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;position:sticky;top:0;z-index:1;padding:.25rem 0;background:var(--bg);font-variant-numeric:tabular-nums;font-weight:600}
 #position{white-space:nowrap}progress{flex:1;min-width:1rem;height:.625rem;border:0;border-radius:.3125rem;overflow:hidden;background:var(--hair);accent-color:var(--main)}progress::-webkit-progress-bar{background:var(--hair)}progress::-webkit-progress-value{background:var(--main)}progress::-moz-progress-bar{background:var(--main)}
@@ -184,17 +183,17 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
 .pager{display:flex;align-items:center;gap:.375rem}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.pager input{width:3.5em;padding-inline:.25rem;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{background:linear-gradient(var(--hair),var(--hair)) 50% 0/calc(100% - 5rem) 1px no-repeat}.rule+.entry,.entry:first-child{background:none}.entry summary{grid-template-columns:1.5rem 1fr 1.25rem;font-weight:400}.entry summary>.ico{width:1.25rem;height:1.25rem;color:var(--dim)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:3.5rem}.entry-more{padding:0 0 .875rem 2rem;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:.625rem}.entry-more .picture img{max-height:min(50vh,20rem);margin:0}.choice-row{display:flex;align-items:center;gap:.625rem}label.choice-row{min-height:2.75rem}.choice-row>label{display:grid;place-content:center;width:2.75rem;height:2.75rem;margin:0 -.625rem}#choices p,.event div>p{margin:.25rem 0}#editChoiceRows{display:grid;row-gap:.5rem}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:1.5rem;height:1.5rem;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(4rem,7.5rem) 1fr 3rem;align-items:start;gap:.5rem;margin-bottom:.75rem}.picture-row span{position:relative}.picture-row b{position:absolute;top:.25rem;left:.25rem;min-width:1.5rem;border-radius:.625rem;background:var(--main);color:var(--on-main);font-size:.875rem;line-height:1.5rem;text-align:center}.picture-row img{width:100%;height:6rem;object-fit:contain}.picture-row>div{display:grid;gap:.5rem}.button:focus-within{outline:3px solid var(--main);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}@media(width<=40em){.pager{gap:.25rem}.pager label{gap:.25rem}.pager input{width:3em}.pager .round{width:2.75rem}@media(width<=24em){.dialog-bar{--d:2.75rem}.pager input{width:2.6em}}.picture-row{grid-template-columns:3.25rem 1fr 3rem}.picture-row img{height:3.25rem}.pointer{grid-template-columns:4.5em 1fr 3rem 3rem}.pointer input:first-child{grid-column:1/-1}.pointer input:nth-child(2){grid-column:1/3}.pointer .round:has(+.round){grid-column:3}.pointer textarea{grid-area:3/1/4/5}}
 #feedback{scroll-margin-top:1.75rem;overflow-wrap:anywhere}
 @media(width>52em){.chips:not(:has(>:nth-child(5))){--n:4}}
-@media(width<=40em){header{--d:2.75rem;gap:2px}#deckSelect{padding-inline:.375rem 1.5rem;background-position:right .25rem center;font-size:.9375rem}.chips{--n:2}.five{--n:3}.chip,.tools button{font-size:.8125rem}.tools{gap:.5rem}#reset{grid-template-columns:repeat(4,1fr)}#clearFilters{grid-column:1/-1}#filterLegend{gap:.25rem .625rem;font-size:.8125rem}#reset button{padding-inline:1px;font-size:min(.875rem,3.9vw)}#filterBody{padding:.75rem .5rem}:is(#todayStart,.tools) kbd{display:none}.tile{padding-inline:3px;font-size:1rem}.tile small{font-size:.875rem}#stats>*{padding-inline:.5rem}#stats .fact{font-size:.9375rem}.event{padding:.625rem 0}.chip i{width:1rem;height:1rem}}
+@media(width<=40em){header{--d:2.75rem;gap:2px}#deckSelect{padding-inline:.375rem 1.5rem;background-position:right .25rem center;font-size:.9375rem}.chips{--n:2}.chip,.tools button{font-size:.8125rem}.tools{gap:.5rem}#filterLegend{font-size:.8125rem}#filterBody{padding:.75rem .5rem}:is(#todayStart,.tools) kbd{display:none}.tile{padding-inline:3px;font-size:1rem}.tile small{font-size:.875rem}#stats>*{padding-inline:.5rem}#stats .fact{font-size:.9375rem}.event{padding:.625rem 0}.chip i{width:1rem;height:1rem}}
 /* Phones, upright or sideways: the same parts, closer together, so there is less to scroll. */
-@media(width<=40em),(height<=32em){main{padding-top:max(.375rem,env(safe-area-inset-top));padding-bottom:max(.5rem,env(safe-area-inset-bottom))}html{scroll-padding:3.375rem 0 calc(3.625rem + var(--dock-b))}.item{column-gap:.5rem}#home{padding-top:0}#home-controls{gap:.625rem;margin-top:.625rem}#records{margin-top:0}hr{display:none}#todayStart{min-height:4rem;padding-block:.375rem}.tile{gap:.25rem;padding-block:.625rem}.tile .ico,#todayStart .ico{width:1.75rem;height:1.75rem}#filterToggle{min-height:3rem}.chips{--g:.375rem}#reset{gap:.375rem}.chip{gap:.3125rem;min-height:2.75rem;padding:3px .4375rem}#reset button,.fields input,.fields select{min-height:2.75rem;padding-block:.375rem}#tagOptions .rule{margin:.75rem 0 .375rem}#filterLegend{margin:.625rem 0 0}.toolbar{padding:0;gap:.25rem .5rem}#prompt,.toolbar+*+#prompt{margin:.5rem 0;font-size:1.125rem;line-height:1.3}.picture{margin-bottom:.5rem}.picture img{max-height:min(13.75rem,23svh)}#choices{gap:.375rem}#choices button{min-height:2.75rem;padding-block:.375rem}#quiz:has(#feedback:not([hidden])) :is(#picture img,#choices .choice-picture){max-height:5.5rem}#choices button:disabled{gap:.625rem;min-height:0;padding-block:3px}#choices button:disabled .number{width:1.5rem;height:1.5rem}#feedback{margin-top:.5rem;padding:2px .75rem;font-size:.9375rem}#feedback :is(p,.note,.quote,.picture){margin-block:.375rem}#feedback .line p{margin-block:3px}#feedback .line{gap:0 .625rem;margin-block:.25rem}#feedback .line>:not(.verdict){font-size:.875rem}#feedback .refs{display:inline;margin-right:.75rem;font-size:.875rem}#feedback .key-again{display:none}#choices:not(.all) button:disabled:not(.correct,.wrong,.selected)>span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#choices:not(.all) button:disabled:not(.correct,.wrong,.selected) :is(p,br){display:inline}.line{gap:0 .875rem}.past{gap:0 .3125rem}#answerActions{margin-top:.25rem;padding-top:.25rem}#answerActions button{min-height:2.75rem;padding-block:.375rem}.quiz-tools{margin-top:0;padding-top:.25rem;gap:.25rem;border:0}.quiz-tools button{min-height:2.75rem;padding:.25rem 0;gap:0;font-size:.75rem}.quiz-tools .ico{width:1.25rem;height:1.25rem}#tag{margin-top:.375rem}.rule{margin:1.125rem 0 .5rem}.fields{gap:.375rem}.fields label{margin-top:2px}form details[open]{padding-bottom:.25rem}#questionForm details[open]{padding-bottom:.75rem}.fields:has(>details){grid-template-columns:1fr 1fr}.fields>details[open],.fields>:not(details){grid-column:1/-1}.fields summary{line-height:1.2}.actions{gap:.5rem;margin-top:.5rem}fieldset{gap:.375rem;padding:.5rem .75rem .75rem}.dialog-bar{margin-bottom:.5rem;padding-top:.375rem}form{gap:.5rem;margin-top:.5rem}}
+@media(width<=40em),(height<=32em){main{padding-top:max(.375rem,env(safe-area-inset-top));padding-bottom:max(.5rem,env(safe-area-inset-bottom))}html{scroll-padding:3.375rem 0 calc(3.625rem + var(--dock-b))}.item{column-gap:.5rem}#home{padding-top:0}#home-controls{gap:.625rem;margin-top:.625rem}#records{margin-top:0}hr{display:none}#todayStart{min-height:4rem;padding-block:.375rem}.tile{gap:.25rem;padding-block:.625rem}.tile .ico,#todayStart .ico{width:1.75rem;height:1.75rem}#filterToggle{min-height:3rem}.chips{--g:.375rem}.chip{gap:.3125rem;min-height:2.75rem;padding:3px .4375rem}.fields input,.fields select{min-height:2.75rem;padding-block:.375rem}#tagOptions .rule{margin:.75rem 0 .375rem}#filterLegend{margin:0}.toolbar{padding:0;gap:.25rem .5rem}#prompt,.toolbar+*+#prompt{margin:.5rem 0;font-size:1.125rem;line-height:1.3}.picture{margin-bottom:.5rem}.picture img{max-height:min(13.75rem,23svh)}#choices{gap:.375rem}#choices button{min-height:2.75rem;padding-block:.375rem}#quiz:has(#feedback:not([hidden])) :is(#picture img,#choices .choice-picture){max-height:5.5rem}#choices button:disabled{gap:.625rem;min-height:0;padding-block:3px}#choices button:disabled .number{width:1.5rem;height:1.5rem}#feedback{margin-top:.5rem;padding:2px .75rem;font-size:.9375rem}#feedback :is(p,.note,.quote,.picture){margin-block:.375rem}#feedback .line p{margin-block:3px}#feedback .line{gap:0 .625rem;margin-block:.25rem}#feedback .line>:not(.verdict){font-size:.875rem}#feedback .refs{display:inline;margin-right:.75rem;font-size:.875rem}#feedback .key-again{display:none}#choices:not(.all) button:disabled:not(.correct,.wrong,.selected)>span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#choices:not(.all) button:disabled:not(.correct,.wrong,.selected) :is(p,br){display:inline}.line{gap:0 .875rem}.past{gap:0 .3125rem}#answerActions{margin-top:.25rem;padding-top:.25rem}#answerActions button{min-height:2.75rem;padding-block:.375rem}.quiz-tools{margin-top:0;padding-top:.25rem;gap:.25rem;border:0}.quiz-tools button{min-height:2.75rem;padding:.25rem 0;gap:0;font-size:.75rem}.quiz-tools .ico{width:1.25rem;height:1.25rem}#tag{margin-top:.375rem}.rule{margin:1.125rem 0 .5rem}.fields{gap:.375rem}.fields label{margin-top:2px}form details[open]{padding-bottom:.25rem}#questionForm details[open]{padding-bottom:.75rem}.fields:has(>details){grid-template-columns:1fr 1fr}.fields>details[open],.fields>:not(details){grid-column:1/-1}.fields summary{line-height:1.2}.actions{gap:.5rem;margin-top:.5rem}fieldset{gap:.375rem;padding:.5rem .75rem .75rem}.dialog-bar{margin-bottom:.5rem;padding-top:.375rem}form{gap:.5rem;margin-top:.5rem}}
 @media(width<=40em) and (height>46em){.fields label{margin-top:.375rem}}
 @media(24em<width<=40em){.pointer input:has(~.done):nth-child(2){grid-column:1}.pointer .done{grid-area:2/2}.done .ico{display:none}}
-@media(width<=40em){.toolbar{gap:.25rem .375rem;font-size:.875rem}}@media(width<=24em){.toolbar{gap:.25rem}.deck>div{display:grid;grid-template-columns:repeat(3,1fr)}.deck>div>.round{width:auto}.dialog-bar,.deck>div{gap:.25rem}#editor h2{font-size:.8125rem;overflow-wrap:normal}.toolbar .round{flex:none}progress{min-width:0}#stats,#records,.tiles{gap:.375rem}.fact .ico{display:none}.tile{font-size:.875rem}.tile small{font-size:.75rem}.tools{gap:.25rem}.tools button,.chip,.chip small{font-size:.75rem}.chip{padding-inline:.25rem}.fields .wide{grid-template-columns:minmax(0,1fr) 9.75rem}.five{--n:2}}
+@media(width<=40em){.toolbar{gap:.25rem .375rem;font-size:.875rem}}@media(width<=24em){.toolbar{gap:.25rem}.deck>div{display:grid;grid-template-columns:repeat(3,1fr)}.deck>div>.round{width:auto}.dialog-bar,.deck>div{gap:.25rem}#editor h2{font-size:.8125rem;overflow-wrap:normal}.toolbar .round{flex:none}progress{min-width:0}#stats,#records,.tiles{gap:.375rem}.fact .ico{display:none}.tile{font-size:.875rem}.tile small{font-size:.75rem}.tools{gap:.25rem}.tools button,.chip,.chip small{font-size:.75rem}.chip{padding-inline:.25rem}.fields .wide{grid-template-columns:minmax(0,1fr) 9.75rem}}
 @media(height>32em) and (height<=46em) and (width>40em){#home{padding-top:0}#home-controls{gap:.875rem;margin-top:.875rem}}
 @media(height<=32em) and (orientation:landscape){#todayStart{min-height:3.75rem}.tile{padding-block:.5rem}.picture img{max-height:34vh}#prompt{font-size:1.25rem;margin:.5rem 0}.picture{margin-bottom:.625rem}}
 @media(height<=32em) and (width>40em){#choices{grid-template-columns:1fr 1fr}#feedback{display:flow-root}#feedback>.picture{float:right;width:50%;margin:0 0 .625rem 1rem}#home-controls{grid-template-columns:1fr 1fr}.tools button{justify-content:center}#home-controls>:is(#stats,#records,#tags,hr){grid-column:1/-1}#picture{float:right;max-width:34%;margin-left:.75rem}#picture img{max-height:min(13.75rem,40svh)}#feedback,.quiz-tools{clear:right}#answerActions{position:fixed;top:max(.375rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right),50vw - 22.75rem);bottom:auto;z-index:2;width:10rem;margin:0;padding:0;flex-wrap:nowrap}#answerActions button{min-height:3rem;flex-basis:0;padding-inline:.25rem;font-size:.9375rem;white-space:nowrap}#answerActions kbd,#todayStart kbd{display:none}.toolbar{margin-top:-.375rem;padding:.375rem 10.75rem 2px 0}.tile{padding-inline:.25rem;font-size:.9375rem}.tile small{font-size:.8125rem}#quiz:has(#guess:not([hidden])~button:not([hidden])){#answerActions{width:17rem}.toolbar{padding-right:17.75rem}}html{scroll-padding:4rem 0 .5rem}}
 @media(width<17em),(height<17em){.toolbar{position:static}}@media(width<17em),(height<17em) and (width<=40em){#answerActions{position:static!important;width:auto!important}html{scroll-padding:0}#notice{max-height:calc(100dvh - 1.5rem);overflow:auto;pointer-events:auto}}@media(width<17em){:where(button:not(.round),.button){gap:.25rem;padding-inline:.25rem}#editDetails label{grid-template-columns:minmax(0,1fr)}.pager{flex-wrap:wrap;justify-content:center}#popup .tools:not(.quiz-tools){grid-template-columns:1fr}#editChoices{min-width:0;padding-inline:.25rem}#editChoices legend{flex-wrap:wrap;width:100%}#editChoices .choice-row{gap:.25rem}#editChoices textarea{min-width:4rem}#editChoices .choice-row{flex-wrap:wrap}#stats,#records{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;justify-content:center}#deckSelect{order:-1;flex:1 0 100%}#historyFilter,.fields:has(>details),.fields label:has([type]){grid-template-columns:minmax(0,1fr)}.fields label:has([type=checkbox]){grid-template-columns:minmax(0,1fr) auto}.bar{gap:.25rem}.item{flex-direction:column;align-items:start}#editor h2{font-size:.75rem}.tiles{grid-template-columns:1fr}.chips{--n:1}.fields label,.fields .wide{grid-template-columns:1fr}}
-@media(width<=28em){#sound,#fullScreen{display:none}}
+@media(width<=28em){#sound,#fullScreen{display:none}}@media(width<=22em){.rule #clearFilters{white-space:normal}#tagOptions .rule:has(#clearFilters){flex-wrap:wrap;justify-content:center;&::before,&::after{display:none}}}
 @media(forced-colors:active){#notice{border:2px solid}[role=tab][aria-selected=false]{border-color:Canvas}.meter>span,#streakDays i,.key i,progress{forced-color-adjust:none}[aria-selected=true],[aria-pressed=true],#choices .selected,.chip[data-state]:not([data-state=""]){outline:3px solid Highlight;outline-offset:-.25rem}}
 </style>
 <main hidden>
@@ -218,7 +217,6 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
       <div id="tags">
         <h2 class="filter-head"><button id="filterToggle" data-icon="chevron" aria-expanded="true" aria-controls="filterBody" data-act="foldFilters"><span>Filters</span></button></h2>
         <div id="filterBody">
-          <div id="reset"><button id="clearFilters" data-act="clearFilters">Clear selection</button></div>
           <div id="filterLegend" class="legend"><span>Click once to <span data-state="include"><i data-icon="good"></i>include</span></span><span>Or, twice to <span data-state="exclude"><i data-icon="close"></i>exclude</span></span></div>
           <div id="tagOptions" role="group" aria-label="Filters"></div>
         </div>
@@ -1004,7 +1002,7 @@ const originalTitle = 'Practice Test'
 function answersText(rows) { return JSON.stringify(Object.entries(rows).map(([id,row]) => [id,mergeRow(row)]).sort()) }
 const sameValue = (a,b) => a === b || object(a) && object(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(key => Object.hasOwn(b,key) && (a[key] === b[key] || same(a[key],b[key])))
 const oldKey = 'practice-tracking', dataKey = id => id ? oldKey+'-'+id : 'practice-demo', storageKey = dataKey(deckId), syncKey = 'practice-nostr', linkMemory = 'practice-tracking-file'
-const includedTags = new Set(), excludedByDefault = tagKeys('tag',['Unreliable','AI']), excludedTags = new Set(excludedByDefault), labels = ['Wrong','Correct','Skipped','Unviewed'], fields = ['wrong','correct','skipped','viewed']
+const includedTags = new Set(), excludedByDefault = tagKeys('tag',['Unreliable','AI']), excludedTags = new Set(excludedByDefault)
 const mobilePhone = navigator.userAgentData?.mobile ?? /Android.*Mobile|iPhone|iPod/i.test(navigator.userAgent)
 // While a mock exam runs, `mock` holds its rules. `orders` holds the order in which each question shows its answers.
 let result = null // Why and when the last quiz ended.
@@ -1014,15 +1012,14 @@ const orders = new Map()
 let questions = [], answers = [], revealed = new Set(), index, started, selected, state = 'home'
 let file, fileQueue = Promise.resolve(), fileBusy = false, fileWrites = 0, relay = '', relayAddress = '', syncBy = 'code', syncSecret = '', amber = null, syncBusy = false
 // Shorter names on screen. Saved filters and records keep the long ones.
-const shownName = name => ({Unviewed:'New',Correct:'Right',correct:'right'})[name] || name
-$('reset').insertAdjacentHTML('afterbegin',labels.map((label,i) => `<button id="reset${label}" class="danger" data-act="reset:${fields[i]}">Reset ${shownName(fields[i])}</button>`).join(''))
+const shownName = name => ({Unviewed:'New',Started:'In progress',Correct:'Right',correct:'right'})[name] || name
 // Hover tips, all in one place.
 const tips = {'#deckSelect':'Switch decks','#home [data-icon=deck]':'Add, rename or edit decks','#home .tour-open':'Show me around','#todayStart':"What's due today, then a few new ones",
   '#practiceStart':'Everything your filters match','#mockStart':'A scored practice exam','#bossStart':'Questions you got wrong or skipped','#readyButton':'How ready you are, by topic','#overviewTab':'Your streak and the last five weeks','#readyTab':'How ready you are, by topic',
   '#streak':'Your streak and the last five weeks','#records [data-icon=clock]':'Past answers and exam scores','#records [data-icon=chart]':'Your numbers and the last five weeks','#openOptions':'Study settings and sync','#loadFile':'Load decks, progress and settings from a file','#saveFile':'Save all decks, progress and settings to a file','#exportDeck':'Save only this deck, with your progress','#syncNow':'Sync the way you chose in Options',
   '#answersTab':'Every answer you gave','#scoresTab':'Your mock exam results','#studyTab':'Goals and repeat times','#syncTab':'Share progress between devices','#linkForm .main':'Use this link in every question',
   '#again':'Start another round','#results [data-icon=home]':'Back to the start','#manual .round':'Close the sidebar',
-  '.filter-head':'Pick which questions you practice','#filterToggle':'Show or hide the filters','#clearFilters':'Clear the included filters','#reset .danger':'Erase these records on every device',
+  '.filter-head':'Pick which questions you practice','#filterToggle':'Show or hide the filters','#clearFilters':'Clear the included filters',
   '#end':'End the quiz (0)','#look':'Full screen, light or dark, and sounds (L)','#quiz .tour-open':'What do these buttons do?','#manualTab':'Open the manual in a new tab','#manualNext':'Next link, then close (6 or M)','#manualGrip':'Drag to resize','#guess':'Not sure? It comes back sooner (5)','#back':'Previous question','#note':'Why this is the answer, with sources (8)','#reveal':'Show the answer. Counts as a guess (9)','#overlaps':'Similar questions (O)','#wrongButton':"What you've missed this session (7)",
   '#continue':'On to the next one (Enter)','#studyForm [type=button]':'Back to the recommended settings','#resetButton':'Erase this app’s data in this browser. It also fixes most storage errors','#examForm [type=button]':"Back to this deck's own rules",'#skip':'Leave this one (7)','#deckDialog .actions button':'Make a deck from a file'}
 for (const [target,tip] of Object.entries(tips)) for (const element of document.querySelectorAll(target)) element.title = tip
@@ -1226,7 +1223,7 @@ const questionSources = q => [...q.sources.map(s => s.name).filter(nonempty),...
 const tagNames = () => unique([...Object.keys(data.metadata.tag_definitions || {}),...bank.flatMap(questionTags)]).sort()
 const validChoices = choices => Array.isArray(choices) && choices.length >= 2 && choices.every(nonempty) && unique(choices.map(s => s.trim().replace(/\s+/g,' ').toLowerCase())).length === choices.length
 const tagDescription = tag => Object.hasOwn(data.metadata.tag_definitions || {},tag) ? data.metadata.tag_definitions[tag] : ''
-// Questions that test the same thing share an `overlap` name. The Unique filter keeps one from each group: the one you started first, or else the first in the deck.
+// Questions that test the same thing share an `overlap` name. The Unique filter keeps one from each group: the one you started first, or else the first in the deck. Excluding it leaves the others.
 const uniqueKey = tagKeys('tag',['Unique'])[0]
 // These tags come first, or those the deck names. The others follow by name.
 const orderTags = (names,tagOrder=[data.metadata.tag_order].flat().filter(string).concat('Unique','Overlapping','AI','Unreliable')) => names.sort((a,b) => (tagOrder.indexOf(a)+1 || 99)-(tagOrder.indexOf(b)+1 || 99) || byOrder(a,b))
@@ -1235,11 +1232,11 @@ function uniqueOnly(list) {
   for (const q of list) { const group = q.overlap, other = best.get(group); if (group && (!other || began(q) < began(other))) best.set(group,q) }
   return list.filter(q => !q.overlap || best.get(q.overlap) === q)
 }
-const historyTags = tagKeys('history',['Unviewed','Skipped','Correct','Guess','Wrong']), ofKind = (tag,kind) => tag.startsWith(`["${kind}"`), isHistory = tag => ofKind(tag,'history'), isSource = tag => ofKind(tag,'source')
+const historyTags = tagKeys('history',['Unviewed','Started','Skipped','Correct','Guess','Wrong']), startedKey = historyTags[1], ofKind = (tag,kind) => tag.startsWith(`["${kind}"`), isHistory = tag => ofKind(tag,'history'), isSource = tag => ofKind(tag,'source')
 // Seen or skipped but never answered counts as skipped, so an answer takes the question out. Resetting "skipped" makes those questions new again.
 const unanswered = row => !row?.wrong?.length && !row?.correct?.length
 const isSkipped = q => { const row = tracking[q.id]; return unanswered(row) && !!(row?.skipped?.length || row?.viewed && q.answer !== null) }
-const historyOf = q => { const {wrong,correct,viewed} = tracking[q.id] || {}, has = [!viewed,isSkipped(q),correct?.length,correct?.some(e => e.guess),wrong?.length]; return historyTags.filter((_,i) => has[i]) }
+const historyOf = q => { const {wrong,correct,viewed} = tracking[q.id] || {}, has = [!viewed,readyCounts([q]).started && q.answer !== null,isSkipped(q),correct?.length,correct?.some(e => e.guess),wrong?.length]; return historyTags.filter((_,i) => has[i]) }
 // An edit makes a new question object, so what is worked out from one can be kept with it.
 const cached = make => { const known = new WeakMap(); return q => { if (!known.has(q)) known.set(q,make(q)); return known.get(q) } }
 const tagsOf = cached(q => unique([...tagKeys('tag',questionTags(q)),...tagKeys('source',questionSources(q))]))
@@ -1257,7 +1254,8 @@ const sourcePool = () => filtered(['source'])
 // Study modes skip the history filters. The schedule already knows what's due.
 function filterPool(useHistory=true) {
   const list = filtered(['source','tag',...(useHistory ? ['history'] : [])])
-  return includedTags.has(uniqueKey) ? uniqueOnly(list) : list
+  if (includedTags.has(uniqueKey)) return uniqueOnly(list)
+  const kept = new Set(excludedTags.has(uniqueKey) ? uniqueOnly(list) : []); return list.filter(q => !kept.has(q))
 }
 // The schedule is worked out again from the answer history each time, so changing a setting reschedules everything.
 const studyDefaults = {feedback:true,exam:'',newPerDay:10,maxReviews:30,wrong:{gap:5,after:'1d'},guess:{gap:0,after:'1d'},right:['1d','3d','7d','14d'],rightGap:0,mock:{tailor:false,count:50,pass:80,minutes:0,back:true,skips:0,skipWrong:false,result:false,key:false,endRight:0,endWrong:0,shuffleQuestions:true,shuffleAnswers:false},readyDays:3,boss:{size:15,minis:5,misses:1,hits:2,window:'1d'},streak:{answers:10,misses:1,per:'week'}}
@@ -2177,7 +2175,7 @@ function joinDecks(own,input,how) {
   if ((manual?.edited || 0) > (own.metadata.manual?.edited || 0)) next.metadata.manual = manual
   const mine = progressOf({filters:defaultFilters,...own}), theirs = progressOf({filters:mine.filters,...input})
   // Loading a file means you want its records back, so an earlier reset that would drop them no longer counts.
-  if (how !== 'sync') { mine.resets = keptResets(mine.resets,theirs); theirs.resets = {} }
+  if (how !== 'sync') Object.assign(theirs,loadedInto(mine,theirs))
   Object.assign(next,how === 'replace' ? {...theirs,study:theirs.study || mine.study} : mergeProgress(mine,theirs)); delete next.updated
   if (how === 'add') Object.assign(next,{filters:theirs.filters,study:mine.study || theirs.study})
   if (how !== 'sync') next.filters_updated = newer(Math.max(mine.filters_updated,theirs.filters_updated))
@@ -2186,8 +2184,17 @@ function joinDecks(own,input,how) {
   pruneTracking(next)
   return next
 }
-const keptResets = (resets,{tracking,exams}) => Object.fromEntries(Object.entries(readResets(resets)).map(([field,[at,before]]) => [field,
-  (field === 'exams' ? readScores(exams).some(e => Date.parse(e.at) <= before) : Object.values(tracking).some(row => [row[field] || []].flat().some(e => Date.parse(timeOf(e)) <= before))) ? [Date.now(),0] : [at,before]]))
+function loadedInto(own,{tracking,exams}) {
+  const spare = (reset,events) => events.some(e => Date.parse(timeOf(e)) <= reset[1]) ? [newer(reset[0]),0] : reset
+  const eventsOf = (row,field) => field === 'guess' ? (row.correct || []).filter(e => e.guess) : [row[field] || []].flat()
+  return {
+    resets:Object.fromEntries(Object.entries(readResets(own.resets)).map(([field,reset]) => [field,spare(reset,field === 'exams' ? readScores(exams) : Object.values(tracking).flatMap(row => eventsOf(row,field)))])),
+    tracking:Object.fromEntries(Object.entries(tracking).map(([id,{reset:_,...row}]) => {
+      const reset = Object.hasOwn(own.tracking,id) && own.tracking[id].reset
+      return [id,isReset(reset) ? {...row,reset:spare(reset,['viewed','wrong','correct','skipped'].flatMap(field => eventsOf(row,field)))} : row]
+    }))
+  }
+}
 // Bring in everything from a file. All decks are stored, or none if there is no room. The caller then saves the open one.
 function takeEverything({rows,list,settings},how) {
   const state = readDecks(), before = JSON.stringify(state), writes = [], added = [], gone = []
@@ -2296,10 +2303,15 @@ async function refreshFile() {
   finally { linkState(false) }
 }
 function reset(field) {
-  if (!confirm(`Reset “${shownName(field)}” on all devices?`)) return
+  if (!confirm(field === 'started' ? 'Make the questions in progress new again, on all devices? This erases their answers.' : `Reset “${shownName(field)}” on all devices?`)) return
+  if (field === 'started') {
+    for (const q of bank) if (historyOf(q).includes(startedKey)) tracking[q.id] = {reset:[newer(tracking[q.id].reset?.[0]),Date.now()]}
+    return save()
+  }
   markReset(field)
   for (const [id,row] of Object.entries(tracking)) {
-    delete row[field]
+    if (field !== 'guess') delete row[field]
+    else if (row.correct?.some(e => e.guess)) { row.correct = row.correct.filter(e => !e.guess); if (!row.correct.length) delete row.correct }
     if (field === 'skipped' && unanswered(row)) delete row.viewed
     if (!Object.keys(row).length) delete tracking[id]
   }
@@ -2309,7 +2321,6 @@ function updateTags() {
   if (state !== 'home') return
   const count = filterPool().length
   $('questionCount').textContent = plural(count,'question'); $('practiceStart').disabled = !count
-  $('clearFilters').disabled = !includedTags.size
   updateToday()
   if ($('filterBody').hidden) return // Opening the filters fills them.
   const counts = new Map()
@@ -2318,16 +2329,21 @@ function updateTags() {
   for (const q of chosen) [...tagsOf(q).filter(tag => !isSource(tag)),...historyOf(q)].forEach(add)
   const repeats = bank.some(q => q.overlap)
   if (repeats) counts.set(uniqueKey,uniqueOnly(chosen).length)
-  for (const label of labels) $('reset'+label).disabled = label === 'Unviewed' ? bank.every(q => !tracking[q.id]?.viewed) : !everywhere.has(tagKeys('history',[label])[0])
+  // The records of some of these can be erased, on every device.
+  const wipes = {Unviewed:'viewed',Started:'started',Skipped:'skipped',Correct:'correct',Guess:'guess',Wrong:'wrong'}, wipe = tag => {
+    const label = JSON.parse(tag)[1], field = wipes[label], says = {viewed:'Make every question new again',started:'Make the questions in progress new again',guess:'Reset guesses'}[field] || `Reset ${shownName(label).toLowerCase()} answers`
+    return `<button class="wipe danger" data-act="reset:${field}" aria-label="${says}" title="${says}"${(field === 'viewed' ? bank.some(q => tracking[q.id]?.viewed) : everywhere.has(tag)) ? '' : ' disabled'}>${icon('trash')}</button>`
+  }
+  const clear = `<button id="clearFilters" data-act="clearFilters"${includedTags.size ? '' : ' disabled'}>Clear selection</button>`
   const chip = tag => {
     const label = JSON.parse(tag)[1], use = includedTags.has(tag) ? 'include' : excludedTags.has(tag) ? 'exclude' : '', count = counts.get(tag) || 0, seen = isSource(tag) && count ? Math.floor(100*(viewed.get(tag) || 0)/count) : null
-    return `<button class="chip${seen === null ? '"' : ` seen" style="--seen:${seen}%"`} data-key="${escapeHTML(tag)}" data-state="${use}"${tag === uniqueKey ? ' title="One question from each overlapping group"' : ''}><i>${use ? icon(use === 'include' ? 'check' : 'close') : ''}</i><span title="${escapeHTML(label)}${seen === null ? '' : `: ${viewed.get(tag) || 0} of ${count} viewed (${seen}%)`}">${escapeHTML(isHistory(tag) ? shownName(label) : label)}</span><small>${count}<span class="sr">${use && `, ${use}d`}${seen === null ? '' : `, ${seen}% viewed`}</span></small></button>`
+    return `<button class="chip${seen === null ? '"' : ` seen" style="--seen:${seen}%"`} data-key="${escapeHTML(tag)}" data-state="${use}"${tag === uniqueKey ? ' title="One question from each overlapping group. Exclude it to see only the others"' : ''}><i>${use ? icon(use === 'include' ? 'good' : 'close') : ''}</i><span title="${escapeHTML(label)}${seen === null ? '' : `: ${viewed.get(tag) || 0} of ${count} viewed (${seen}%)`}">${escapeHTML(isHistory(tag) ? shownName(label) : label)}</span><small>${count}<span class="sr">${use && `, ${use}d`}${seen === null ? '' : `, ${seen}% viewed`}</span></small></button>`
   }
   const groups = [['Progress',historyTags],['Tags',tagKeys('tag',orderTags(unique([...tagNames(),...(repeats ? ['Unique'] : [])])))],['Sources',unique(bank.flatMap(tagsOf).filter(isSource)).sort()]]
   // On a phone a long list of sources starts folded, and says which are picked.
   const sources = groups[2][1], folds = compact.matches && sources.length > 6, open = !folds || recall(sourcesKey) === 1, uses = set => sources.filter(tag => set.has(tag)).length, out = uses(excludedTags)
   const picked = uses(includedTags) ? `${uses(includedTags)} of ${sources.length}${out ? `, ${out} excluded` : ''}` : out ? `all but ${out}` : `all ${sources.length}`
-  $('tagOptions').innerHTML = groups.filter(([,tags]) => tags.length).map(([name,tags]) => `<h3 class="rule" title="${{Progress:'How you answered questions from the sources you picked',Tags:'Labels on questions from the sources you picked',Sources:'Where questions came from'}[name]}">${name === 'Sources' && folds ? `<button id="sourcesToggle" aria-expanded="${open}" aria-controls="sourceChips" data-act="foldSources"><span>Sources <small>${picked}</small></span>${icon('chevron')}</button>` : name}${name === 'Sources' && open ? '<small class="seen-key"><i></i>viewed</small>' : ''}</h3><div class="chips${name === 'Progress' ? ' five' : ''}"${name === 'Sources' ? ` id="sourceChips"${open ? '' : ' hidden'}` : ''}>${tags.map(chip).join('')}</div>`).join('')
+  $('tagOptions').innerHTML = groups.filter(([,tags]) => tags.length).map(([name,tags],i,shown) => `<h3 class="rule" title="${{Progress:'How you answered questions from the sources you picked',Tags:'Labels on questions from the sources you picked',Sources:'Where questions came from'}[name]}">${name === 'Sources' && folds ? `<button id="sourcesToggle" aria-expanded="${open}" aria-controls="sourceChips" data-act="foldSources"><span>Sources <small>${picked}</small></span>${icon('chevron')}</button>` : name}${name === 'Sources' && open ? '<small class="seen-key"><i></i>viewed</small>' : ''}${i === shown.length-1 ? clear : ''}</h3><div class="chips"${name === 'Sources' ? ` id="sourceChips"${open ? '' : ' hidden'}` : ''}>${tags.map(tag => name === 'Progress' ? `<div class="wipes">${chip(tag)}${wipe(tag)}</div>` : chip(tag)).join('')}</div>`).join('')
 }
 function clearFilters() { includedTags.clear(); save() }
 // The Filters section folds away. Each browser remembers how you left it. It starts folded on a phone, and open elsewhere.
@@ -2343,7 +2359,7 @@ function foldFilters(closed,store=true) {
 $('tagOptions').onclick = e => {
   const tag = e.target.closest('[data-key]')?.dataset.key
   if (!tag) return
-  const next = includedTags.has(tag) ? tag === uniqueKey ? null : excludedTags : excludedTags.has(tag) ? null : includedTags
+  const next = includedTags.has(tag) ? excludedTags : excludedTags.has(tag) ? null : includedTags
   includedTags.delete(tag); excludedTags.delete(tag); next?.add(tag)
   updateTags(); saveNext()
   ;[...$('tagOptions').querySelectorAll('[data-key]')].find(chip => chip.dataset.key === tag)?.focus({preventScroll:true})
@@ -2683,25 +2699,28 @@ function mergeBank(input) {
   return aliases
 }
 // A reset is [when it was made, drop records up to this time]. The newest reset per field wins, so merging can't bring the records back.
-const readResets = input => Object.fromEntries(entriesOf(input).filter(([field,v]) => ['wrong','correct','skipped','viewed','exams'].includes(field) && Array.isArray(v) && v.length === 2 && v.every(timestamp)))
+// A question that was made new again has a reset of its own.
+const isReset = v => Array.isArray(v) && v.length === 2 && v.every(timestamp), newestReset = (a,b) => !isReset(b) ? isReset(a) ? a : undefined : !isReset(a) || b[0] > a[0] || b[0] === a[0] && b[1] > a[1] ? b : a
+const readResets = input => Object.fromEntries(entriesOf(input).filter(([field,v]) => ['wrong','correct','guess','skipped','viewed','exams'].includes(field) && isReset(v)))
 function markReset(field,before=Date.now()) { const resets = readResets(data.resets); data.resets = {...resets,[field]:[newer(resets[field]?.[0]),before]} }
 function mergeResets(a,b) {
   const result = readResets(a)
-  for (const [field,v] of Object.entries(readResets(b))) if (!result[field] || v[0] > result[field][0] || v[0] === result[field][0] && v[1] > result[field][1]) result[field] = v
+  for (const [field,v] of Object.entries(readResets(b))) result[field] = newestReset(result[field],v)
   return result
 }
 const timeOf = e => string(e) ? e : e.at // A skip is just its time. Text has an `at` method of its own, so ask what it is first.
 function mergeRow(a={},b={},resets={}) {
-  const row = {...b,...a}
-  const kept = (field,at) => !(Date.parse(at) <= resets[field]?.[1])
-  const events = field => [...(a[field] || []),...(b[field] || [])].filter(e => kept(field,timeOf(e)))
+  const row = {...b,...a}, reset = newestReset(a.reset,b.reset)
+  const kept = (field,at) => ![resets[field],reset].some(r => Date.parse(at) <= r?.[1])
+  const events = field => [...(a[field] || []),...(b[field] || [])].filter(e => kept(field,timeOf(e)) && !(e.guess && !kept('guess',e.at)))
   const rights = new Map()
   for (const e of events('correct')) if (!rights.get(e.at)?.guess) rights.set(e.at,e)
   const fields = {
     viewed:[a.viewed,b.viewed].filter(at => at && kept('viewed',at)).sort()[0],
     wrong:[...new Map(events('wrong').map(e => [e.at+' '+e.answer,e])).entries()].sort((x,y) => byOrder(x[0],y[0])).map(([,e]) => e),
     correct:[...rights.values()].sort((x,y) => byOrder(x.at,y.at)),
-    skipped:unique(events('skipped')).sort()
+    skipped:unique(events('skipped')).sort(),
+    reset
   }
   for (const [field,value] of Object.entries(fields)) { if (value?.length) row[field] = value; else delete row[field] }
   return row
@@ -2723,7 +2742,7 @@ function mergeProgress(own,remote) {
   return {tracking:rows,filters:filters.filters,filters_updated:stamp(filters.filters_updated),study:studied.study,resets,exams:mergeScores(own.exams,remote.exams,resets.exams)}
 }
 function progressKey(p) {
-  const rows = Object.keys(p.tracking).sort().map(id => { const row = mergeRow(p.tracking[id]); return [id,row.viewed,row.wrong,row.correct?.map(e => [e.at,!!e.guess]),row.skipped] }).filter(row => row.slice(1).some(Boolean))
+  const rows = Object.keys(p.tracking).sort().map(id => { const row = mergeRow(p.tracking[id]); return [id,row.viewed,row.wrong,row.correct?.map(e => [e.at,!!e.guess]),row.skipped,row.reset] }).filter(row => row.slice(1).some(Boolean))
   const pairs = key => p.filters[key].map(pair => JSON.stringify(pair)).sort()
   return JSON.stringify([rows,pairs('included'),pairs('excluded'),p.filters_updated || 0,p.study || null,Object.entries(readResets(p.resets)).sort(),mergeScores(p.exams).map(e => [e.at,e.right,e.total,e.pass,e.seconds])])
 }
@@ -3169,6 +3188,7 @@ async function load(file,pictures=[],separate=false) {
     }
     const how = await askHow(file.name,answeredIn(tracking),answeredIn(input.tracking)), swap = how === 'replace'
     if (!how) return
+    const loaded = loadedInto({resets:data.resets,tracking},input)
     if (swap) {
       undo = {...data,questions:bank,tracking:{...tracking}}
       replace(tracking,{}); data.resets = {}; data.exams = []
@@ -3176,8 +3196,8 @@ async function load(file,pictures=[],separate=false) {
     }
     const definitions = {...data.metadata.tag_definitions}
     // Loading a file means you want its records back, so cancel any earlier reset that would drop them.
-    data.resets = keptResets(data.resets,input)
-    mergeTracking(input.tracking,mergeBank(input)); restoreFilters(input.filters)
+    data.resets = mergeResets(data.resets,loaded.resets)
+    mergeTracking(loaded.tracking,mergeBank(input)); restoreFilters(input.filters)
     if (input.exams) data.exams = mergeScores(data.exams,input.exams)
     if (!data.study && input.study) { data.study = input.study; study = readStudy(input.study) }
     screen('home')
@@ -3473,8 +3493,8 @@ function madeRow(name,value,make) {
   return madeRows.get(name)[1]
 }
 function answersRow(track) {
-  const {viewed,wrong,correct,skipped} = mergeRow(track)
-  return viewed || wrong || correct || skipped ? plainRow({viewed,wrong:wrong?.map(({at,answer}) => ({at,answer})),correct:correct?.map(({at,guess}) => guess ? {at,guess} : {at}),skipped}) : null
+  const {viewed,wrong,correct,skipped,reset} = mergeRow(track)
+  return viewed || wrong || correct || skipped || reset ? plainRow({viewed,wrong:wrong?.map(({at,answer}) => ({at,answer})),correct:correct?.map(({at,guess}) => guess ? {at,guess} : {at}),skipped,reset}) : null
 }
 function ownRows() {
   const rows = new Map(), {decks} = readDecks(), put = (kind,id,key,value,make=plainRow) => { const name = rowKey(kind,id,key), row = madeRow(name,value,make); if (row) rows.set(name,row) }
