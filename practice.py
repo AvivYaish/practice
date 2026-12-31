@@ -1157,10 +1157,17 @@ def sign_in(secret, fresh=""):
 def erase_key(line, key, tell=False):
   """Delete what the relays hold under a sync key. Devices that still have it are told that it moved."""
   old = Owner(key)
-  events = list(line.get(old)[0].values())
+  moved = old.label("moved")
+  if tell: line.send(old.seal(moved, compact({"moved": True}), next_stamp(), ["t", old.label("rows")]))  # Told first, so they don't put back what goes.
+  events = [event for label, event in line.get(old)[0].items() if label != moved]
   created = next_stamp(*(event["created_at"] for event in events))
+  # Not every relay deletes when asked, but each keeps only the newest event at a label, so an empty one takes its place first. What backup relays hold ends by itself.
+  empty = [] if line.spare else [old.sign(30078, "", [["d", next(tag[1] for tag in event["tags"] if tag[0] == "d")]], created) for event in events]
+  for start in range(0, len(empty), 20):
+    for event, taken in zip(empty[start:start + 20], line.send_all(empty[start:start + 20])):
+      if taken is not True: line.send(event)
+  events += empty
   for start in range(0, len(events), 200): line.send(old.sign(5, "", [["k", "30078"], *(["e", event["id"]] for event in events[start:start + 200])], created))
-  if tell: line.send(old.seal(old.label("moved"), compact({"moved": True}), created + 1, ["t", old.label("rows")]))
 def change_key(secret=""):
   """For a lost device: everything goes under a new key, and what was under the old one is deleted."""
   old, key = keyring_value("key"), new_key()

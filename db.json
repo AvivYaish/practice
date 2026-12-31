@@ -15,9 +15,7 @@
       "Words": "Language and punctuation.",
       "Everyday": "Time and everyday concepts.",
       "Shapes": "Basic geometry.",
-      "Reading": "Longer question text.",
-      "AI": "Demonstrates a tag excluded by default.",
-      "Unreliable": "Unscored examples, excluded by default."
+      "Reading": "Longer question text."
     }
   },
   "pictures": {},
@@ -385,8 +383,7 @@
       "answer": 1,
       "topic": "Math",
       "tags": [
-        "Math",
-        "AI"
+        "Math"
       ],
       "sources": [
         {
@@ -395,7 +392,7 @@
           "question_id": "13"
         }
       ],
-      "note": "Nine minus four is five. This example demonstrates the AI tag, which is excluded by default.",
+      "note": "Nine minus four is five.",
       "validation": {
         "status": "confirmed"
       }
@@ -412,8 +409,7 @@
       "answer": null,
       "topic": "Everyday",
       "tags": [
-        "Everyday",
-        "Unreliable"
+        "Everyday"
       ],
       "sources": [
         {
@@ -427,7 +423,7 @@
           "question_id": "14"
         }
       ],
-      "note": "This is subjective, so there is no correct answer. Any choice is unscored. Enable Unreliable to include this question.",
+      "note": "This is subjective, so there is no correct answer. Any choice is unscored.",
       "validation": {
         "status": "not_checked"
       }

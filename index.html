@@ -108,7 +108,7 @@ dialog .cue.down { border-radius: 0 0 var(--r) var(--r) }
 /* Tips and the tour */
 #tip { position: fixed; inset: auto; margin: 0; border: 0; max-width: min(17rem, 100vw - 1rem); padding: .5rem .75rem; border-radius: var(--r2); background: var(--ink); color: var(--bg); font-size: .875rem; line-height: 1.35; text-align: center; pointer-events: none }
 #tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit }
-#spot { position: absolute; border-radius: var(--r); box-shadow: 0 0 0 3px var(--main), 0 0 0 100vmax var(--shade); pointer-events: none } .unlit #spot { box-shadow: 0 0 0 100vmax var(--shade) } #card { pointer-events: auto; max-height: calc(100% - 1rem); overflow: auto; position: absolute; width: min(21rem, 100% - 1rem); padding: 1rem 1rem .6rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--bg); text-align: center } #card p { margin: 0 0 .5rem }
+.offer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .5rem; margin-top: .75rem } .offer button { min-height: 2.75rem } #spot { position: absolute; border-radius: var(--r); box-shadow: 0 0 0 3px var(--main), 0 0 0 100vmax var(--shade); pointer-events: none } .unlit #spot { box-shadow: 0 0 0 100vmax var(--shade) } #card { pointer-events: auto; max-height: calc(100% - 1rem); overflow: auto; position: absolute; width: min(21rem, 100% - 1rem); padding: 1rem 1rem .6rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--bg); text-align: center } #card p { margin: 0 0 .5rem }
 @media (forced-colors: active) { button:not(.round, .tabs button), .tile, .card, .solid, .panel { border: 1px solid } .main, .tile:has(:checked), [aria-pressed=true], .tile:is(.good, .bad), .qr { forced-color-adjust: none } }
 #notice{position:fixed;z-index:20;inset:max(.75rem,env(safe-area-inset-top)) .75rem auto;max-width:30rem;margin:auto;padding:.875rem 1.125rem;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:var(--r);font-weight:600;text-align:center;overflow-wrap:anywhere}
 #notice[data-error=true]{background:var(--bad);color:#fff}
@@ -345,7 +345,7 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
 <dialog id="popup" aria-label="">
   <div id="popupBody"></div>
 </dialog>
-<script id="data" type="text/plain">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</script>
+<script id="data" type="text/plain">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</script>
 <script id="nostrCrypto" type="text/plain">
 /* Bundled for offline use: nostr-tools 2.25.2 and its dependencies.
 Shared exports from its published NIP-46 module avoid duplicate relay and crypto code.
@@ -1056,6 +1056,12 @@ function spotlight(box,{target,around,html,free}) {
   if (!target) [x,y] = middle(); else if (around && !fits) [x,y] = middle(8) // No room beside it, so the card goes to the top.
   card.style.left = within(x,8,W-c.width-8)+'px'; card.style.top = Math.max(8,Math.min(y,H-rect(card).height-8))+'px'
 }
+// What a card says, and the ways on. The first one asks when someone is new: they can say no, and find the tour under Help later. The app brings tourEnd, tourBack and tourNext.
+function tourCard(text,step,count,isNew) {
+  const go = (act,sign,label,style='') => `<button class="round ${style}" data-act="${act}" aria-label="${label}" title="${label}">${icon(sign)}</button>`, last = step === count-1
+  return `<p id="tourText">${text}</p>`+(isNew ? '<div class="offer"><button data-act="tourEnd">Not now</button><button class="main" data-act="tourNext">Take the tour</button></div>'
+    : `<div class="bar"><div>${go('tourEnd','close','Close the tour')}${step ? go('tourBack','back','Back') : ''}</div><small>${step+1} of ${count}</small><div>${go('tourNext',last ? 'good' : 'forward',last ? 'Done' : 'Next','main')}</div></div>`)
+}
 // Tips show on hover, when you get there with the Tab key, or when you hold a finger down. Holding explains a button without pressing it.
 // The app brings: tipFor(element) (whose tip shows, or nothing) and tipsOnFocus(). It has an element #tip that is a manual popover.
 let tipTimer, held, tabbed = false, hushed
@@ -1216,7 +1222,7 @@ function deckText(deck,title,questionsText=questions => JSON.stringify(packPictu
   const {questions,...rest} = deck
   return JSON.stringify({...rest,metadata:{...rest.metadata,title}},null,2).slice(0,-2)+','+questionsText(questions)
 }
-const builtIn = unpackPictures(packed), demoTracking = JSON.stringify(builtIn.tracking), demoQuestions = new Map(builtIn.questions.map(q => [q.id,q])), emptyDeck = id => ({metadata:{deck:id},questions:[],tracking:{}}), data = deckId ? emptyDeck(deckId) : builtIn, dialog = $('popup')
+const builtIn = unpackPictures(packed), demoTracking = JSON.stringify(builtIn.tracking), demoTags = Object.keys(builtIn.metadata.tag_definitions), demoQuestions = new Map(builtIn.questions.map(q => [q.id,q])), emptyDeck = id => ({metadata:{deck:id},questions:[],tracking:{}}), data = deckId ? emptyDeck(deckId) : builtIn, dialog = $('popup')
 const bank = data.questions, tracking = data.tracking = Object.assign(Object.create(null),data.tracking)
 const originalTitle = 'Practice Test'
 function answersText(rows) { return JSON.stringify(Object.entries(rows).map(([id,row]) => [id,mergeRow(row)]).sort()) }
@@ -2656,7 +2662,8 @@ onFiles('editPictureFile',addPictures)
 // The demo's questions are always those of this page, unless you've edited them.
 function refreshDemo() {
   if (deckId) return
-  const {questions:edited} = editVersions(), known = new Set(bank.map(q => q.id))
+  const {questions:edited,tags} = editVersions(), known = new Set(bank.map(q => q.id)), {tag_definitions:described = {}} = data.metadata
+  for (const tag of Object.keys(described)) if (!Object.hasOwn(tags,tag) && !demoTags.includes(tag)) delete described[tag]
   bank.forEach((q,i) => { if (demoQuestions.has(q.id) && !Object.hasOwn(edited,q.id)) bank[i] = demoQuestions.get(q.id) })
   bank.push(...[...demoQuestions.values()].filter(q => !known.has(q.id) && !Object.hasOwn(edited,q.id)))
 }
@@ -3200,7 +3207,7 @@ function check(input) {
 }
 // The tour outlines one part of the screen at a time and says what it's for.
 const tours = {
-  home:{root:'#home',steps:[['header','Help and sync, then your deck. The button beside it manages decks, questions and tags. Last come the settings.'],['todayStart','Start here each day: reviews, then new questions.'],['.tiles','Practice everything, sit a mock exam, or replay misses and skips.'],
+  home:{root:'#home',steps:[['','<b>Welcome to Practice Test!</b><br>Answer a few questions each day. What you miss comes back sooner, what you know comes back later.'],['header','Help and sync, then your deck. The button beside it manages decks, questions and tags. Last come the settings.'],['todayStart','Start here each day: reviews, then new questions.'],['.tiles','Practice everything, sit a mock exam, or replay misses and skips.'],
     ['stats','Your streak and how ready you are.'],['records','Look back at your answers and exam scores, or see how the last five weeks went.'],['reset','Clear your filters, or erase records on every device.'],['tagOptions','Tap a filter to include it, again to exclude, again to clear.']]},
   quiz:{root:'#quiz',steps:[['choices','Tap an answer, or press its number.'],['guess','Not sure? It comes back sooner.'],['skip','Leave this question.'],['.quiz-tools','Go back, or see the note, the answer, similar questions and your misses.'],['look','Full screen, light or dark, and sounds.'],['end','End the quiz here. Your answers are kept.']]},
   decks:{root:'#deckDialog',steps:[['#deckList .deck','Each deck is its own set of questions, with its own progress. The blue line marks the open one. Tap another to open it.'],['#deckList [data-do=rename]','Rename a deck, or delete it and its progress on every device.'],['#deckList [data-do=question]','Add or change questions. Select many to tag, reset, move or delete them at once.'],
@@ -3215,15 +3222,20 @@ function seen(open) {
   if (open) remember(key,1)
   document.querySelector(`${tours[spot]?.root} .tour-open`)?.classList.toggle('main',!recall(key))
 }
+// The first visit offers the tour. After “Not now” the button stays blue.
+const homeTour = 'practice-tour-home'
+let newHere = false
 function tour(step) {
-  const {root,steps:all} = tours[tourSpot()] || {steps:[]}, steps = all.map(([target,text]) => [$(target) || document.querySelector(target),text]).filter(([element]) => element?.getClientRects().length)
+  const {root,steps:all} = tours[tourSpot()] || {steps:[]}, steps = all.map(([target,text]) => [target && ($(target) || document.querySelector(target)),text]).filter(([element]) => element === '' || element?.getClientRects().length)
   const box = $('tour'), open = tourStep >= 0, last = step === steps.length-1
   tourStep = step < steps.length ? step : -1; stepSoon(); document.querySelector('main').inert = tourStep >= 0 && !openedDialog()
-  if (tourStep < 0) { if (box.matches(':popover-open')) box.hidePopover(); if (open) document.querySelector(`${root} .tour-open`)?.focus(); return }
+  const isNew = newHere && !step && root === tours.home.root && recall(homeTour) === null
+  if (tourStep < 0) { if (open && recall(homeTour) === null) remember(homeTour,0); if (box.matches(':popover-open')) box.hidePopover(); if (open) document.querySelector(`${root} .tour-open`)?.focus(); return }
   const [target,text] = steps[step], host = openedDialog() || document.body
   if (box.parentElement !== host) { if (box.matches(':popover-open')) box.hidePopover(); host.append(box) }
-  spotlight(box,{target,html:`<p id="tourText">${text}</p><div class="bar"><div>${roundButton('close','Close the tour','data-act="tour:-1"')}${step ? roundButton('back','Back','id="tourBack" data-act="tourBack"') : ''}</div><small>${step+1} of ${steps.length}</small><div>${roundButton(last ? 'good' : 'forward',last ? 'Done' : 'Next','id="tourNext" data-act="tourNext"','main')}</div></div>`})
-  seen(true); $('tourNext').focus({preventScroll:true})
+  spotlight(box,{target:target || null,html:tourCard(text,step,steps.length,isNew)})
+  if (!isNew) seen(true)
+  box.querySelector('.main').focus({preventScroll:true})
 }
 // The screen stays on during a quiz, until nothing has happened for five minutes.
 let readingTimer
@@ -4441,6 +4453,7 @@ stepSoon()
 if (navigator.locks && !matchMedia('(display-mode:standalone)').matches) navigator.locks.request(viewKey,{ifAvailable:true},lock => { if (lock) { resumeView(); return new Promise(() => {}) } }).catch(resumeView); else setTimeout(resumeView)
 // Sync at the start, and join by a link from another device.
 fileReady.then(() => { const code = location.hash.startsWith('#join=') && codeIn(location.hash); if (code) { history.replaceState(null,'',location.pathname+location.search); if (confirm('Sync everything here with the device this code came from?')) { setMethod('code').then(() => joinDevice(code)) } } else syncSoon(0) })
+if (!stored && !location.hash && recall(homeTour) === null) { newHere = true; tour(0) }
 setInterval(async () => { if (document.hidden || state !== 'home' || !file?.linked || fileBusy || fileWrites || $('editor').open) return; const current = file, at = (await current.handle.getFile().catch(() => null))?.lastModified; if (at && at !== current.modified) { current.modified = at; refreshFile() } },3000)
 setInterval(() => { if (state === 'home' && !document.hidden) updateToday() },60000) // Reviews come due, and midnight passes, while the page is open.
 // ---- What the buttons do ----
@@ -4448,7 +4461,7 @@ setInterval(() => { if (state === 'home' && !document.hidden) updateToday() },60
 const doAct = (call,button) => { const [name,...texts] = call.split(':'); return ACTIONS[name].apply(button,texts) }
 const ACTIONS = {
   addDevice,changeKey,clearFilters,clearScores,closeManual,connectAmber,download,editBack,endQuiz,exportDeck,home,install,joinDevice,makeAccount,newDeck,nextManual,openDecks,openHistory,openReady,openStats,openStudy,popup,reset,resetApp,reveal,scanCode,showKey,skip,start,startSync,sync,toggleGuess,
-  tour:step => tour(+step), tourBack:() => tour(tourStep-1), tourNext:() => tour(tourStep+1), showScores:() => showScores(),
+  tour:step => tour(+step), tourEnd:() => tour(-1), tourBack:() => tour(tourStep-1), tourNext:() => tour(tourStep+1), showScores:() => showScores(),
   advance:at => advance(at && +at), back:() => index ? show(-1) : home(), again:() => start(mode), openAmber:() => { location.href = $('codeText').value },
   foldFilters() { foldFilters(this.ariaExpanded === 'true') }, foldSources() { foldSources(this.ariaExpanded === 'true') }, explainAll:() => explainAll(!historyNotes), filterHistory(kind) { filterHistory(this,kind) },
   pick:id => $(id).click(), shut() { shut(this.closest('dialog')) }, showTab() { showTab(this) }, fillDefaults() { fillDefaults(this.form) }, syncNow:() => syncNow(true), removeDevice,
