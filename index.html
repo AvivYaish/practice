@@ -61,7 +61,7 @@ h1, h2 { font-size: 1.2rem; margin: 0; line-height: 1.2; overflow-wrap: anywhere
 .main, .tile:has(:checked), [aria-pressed=true] { background: var(--main); border-color: var(--main); color: var(--on-main) }
 .tile.wait { border-color: var(--hair); box-shadow: none; color: var(--dim) } .tile.good { background: var(--good); border-color: var(--good); color: #fff } .tile.bad { background: var(--bad); border-color: var(--bad); color: #fff }
 .panel { border-radius: var(--r); background: var(--fill) }
-.field { width: 100%; min-width: 0; height: 3rem; padding: 0 .9rem } ::placeholder { color: var(--dim); opacity: 1 }
+.field { width: 100%; min-width: 0; height: 3rem; padding: 0 .9rem } @media (pointer: coarse) { .field:not(button) { font-size: 1rem } }   /* An iPhone zooms the page for smaller fields */ ::placeholder { color: var(--dim); opacity: 1 }
 :focus-visible, .tile:has(:focus-visible) { outline: 3px solid var(--main); outline-offset: 2px } dialog:focus-visible { outline: 0 }
 button:disabled { opacity: .45; box-shadow: none; cursor: default }
 @media (hover: hover) { :is(button:enabled, .button, label.tile):hover { border-color: var(--main); box-shadow: inset 0 0 0 9rem color-mix(in srgb, currentColor 6%, transparent) } } :is(button:enabled, .button, label.tile):active { box-shadow: inset 0 0 0 9rem color-mix(in srgb, currentColor 14%, transparent) }
@@ -110,6 +110,12 @@ dialog .cue.down { border-radius: 0 0 var(--r) var(--r) }
 #tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit }
 #spot { position: absolute; border-radius: var(--r); box-shadow: 0 0 0 3px var(--main), 0 0 0 100vmax var(--shade); pointer-events: none } .unlit #spot { box-shadow: 0 0 0 100vmax var(--shade) } #card { pointer-events: auto; max-height: calc(100% - 1rem); overflow: auto; position: absolute; width: min(21rem, 100% - 1rem); padding: 1rem 1rem .6rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--bg); text-align: center } #card p { margin: 0 0 .5rem }
 @media (forced-colors: active) { button:not(.round, .tabs button), .tile, .card, .solid, .panel { border: 1px solid } .main, .tile:has(:checked), [aria-pressed=true], .tile:is(.good, .bad), .qr { forced-color-adjust: none } }
+#notice{position:fixed;z-index:20;inset:max(.75rem,env(safe-area-inset-top)) .75rem auto;max-width:30rem;margin:auto;padding:.875rem 1.125rem;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:var(--r);font-weight:600;text-align:center;overflow-wrap:anywhere}
+#notice[data-error=true]{background:var(--bad);color:#fff}
+#notice button{display:inline;min-height:0;padding:.6875rem 2px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}
+#notice a{color:inherit;pointer-events:auto}
+@media (prefers-reduced-motion: no-preference) { #notice { animation: notice .22s ease-out } } @keyframes notice { from { opacity: .3; translate: 0 -10px } }
+@media (forced-colors: active) { #notice { border: 2px solid } }
 
 /* Only here */
 :root{accent-color:var(--main);--gold:light-dark(#8a4b00,#ffc85a);--dock-b:0px;--dock:var(--dock-b);background:var(--bg)}.dark :is(.picture img,.choice-picture){filter:brightness(.92)}
@@ -161,12 +167,14 @@ header{display:flex;align-items:center;gap:.25rem}hr{width:100%;margin:.25rem 0;
 #score,.readout,.center{text-align:center}.past{display:flex;flex-wrap:wrap;gap:2px .5rem;font-size:.9375rem}
 .event{display:grid;grid-template-columns:1.5rem 1fr auto;gap:.25rem .5rem;padding:.875rem 0;background:linear-gradient(var(--hair),var(--hair)) 50% 0/calc(100% - 5rem) 1px no-repeat;font-size:.9375rem;line-height:1.5}.rule+.event,.event:first-child,.entry .event{background:none}.event div{min-width:0;overflow-wrap:anywhere}.event time{float:right;margin-left:.5rem;color:var(--dim);font-variant-numeric:tabular-nums}
 .deck+.deck{border-top:1px solid var(--hair)}
-/* On a narrow window, the open deck has its name on one line and its editors on the next. */
 .topic summary{display:grid;min-height:2.75rem;font-weight:400;grid-template-columns:minmax(0,1fr) auto 1.25rem;align-content:center;gap:.375rem .75rem;padding:.4375rem 0;font-size:.9375rem;line-height:1.3}.topic .meter{grid-area:2/1/auto/-1;margin:0}.topic .ico{grid-area:1/3;width:1.25rem;height:1.25rem;color:var(--dim)}.topic .entry{margin-left:.5rem}.topic small{padding:0}@media(width>40em){.topic summary{grid-template-columns:14em 1fr 5.5em 1.25rem;align-items:center}.topic .meter{grid-area:1/2}.topic .count{grid-area:1/3}.topic .ico{grid-area:1/4}}.topic summary>span:first-child{overflow-wrap:anywhere}#readySummary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1rem;margin-bottom:.75rem}#readySummary .key{margin:0;font-weight:600}.count{text-align:right;font-variant-numeric:tabular-nums}.key{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem 1rem;font-size:.875rem}.key i{display:inline-block;width:.75rem;height:.75rem;margin-right:.375rem;border-radius:.3125rem;background:var(--main);vertical-align:-1px}.key .unseen{background:var(--hair)}
 .chart svg{display:block;width:100%;touch-action:pan-y}.chart text{font:.8125rem system-ui,sans-serif;fill:var(--dim)}.readout{min-height:1.5rem;font-weight:600}.scores{width:100%;overflow-wrap:anywhere;border-collapse:collapse;font-size:.9375rem;font-variant-numeric:tabular-nums}.scores th,.scores td{padding:.5625rem .25rem;text-align:left;border-top:1px solid var(--line)}@media(width<=40em){.scores{font-size:.8125rem}.scores th,.scores td{padding-inline:2px}}
 @media(height>32em){dialog:has(.tabs){scroll-padding-top:11rem!important}}@media(height<=32em){dialog{scroll-padding:0!important}}dialog{scroll-padding:5.25rem 0 6rem;text-align:start;--in:1rem}#editor,#historyDialog,#popup,#deckDialog{--wide:47.5rem}#editor,#historyDialog{height:calc(94dvh - var(--dock-b));scrollbar-gutter:stable}
 .dialog-bar{position:sticky;top:0;z-index:2;margin:0 calc(-1*var(--in)) .75rem;padding:.625rem var(--in) 0;background:var(--bg)}.find{margin:.5rem 0 .25rem}
-.deck{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.875rem 0}.deck>span{flex:1;min-width:5em;font-weight:600;overflow-wrap:break-word}.deck>div{display:flex;gap:.375rem;margin-left:auto}.deck button:not(.round){gap:.375rem;padding-inline:.5rem}@media(width<=52em){.deck>:has([data-do=question]){flex:1 0 100%}.deck>div>button{flex:1 0 auto}}@media(width<=40em){.deck>div>button{flex:1 1 0;min-width:0}.deck button:not(.round,[data-do=open],[data-do=restore]){padding:0}.deck [data-act=open]{min-width:4rem}.deck button>span{display:none}}
+.deck{padding:.375rem 0}.deck-row{display:flex;align-items:center}.deck-row .item{flex:1;min-width:0}.deck.open .item>span{font-weight:700}.deck.open .item>span::before{content:'';display:inline-block;width:.625rem;height:.625rem;margin-right:.625rem;border-radius:50%;background:var(--main)}.deck-row .round{flex:none;border-color:transparent;background:none;box-shadow:none}.round[aria-expanded=true] .ico{rotate:180deg}#allTags{border-top:1px solid var(--line);padding-block:.875rem}
+/* A row of things to do, each a word under its sign. */
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,3.6rem),1fr));gap:.375rem;margin:.25rem 0 .5rem}.tasks[hidden]{display:none}.tasks button{flex-direction:column;gap:.125rem;min-width:0;min-height:2.75rem;padding:.25rem 2px;font-size:.8125rem;font-weight:500;line-height:1.2}.options{display:grid;gap:.5rem}@media(width<=24em){.tasks{gap:.25rem}.tasks button{font-size:.75rem}}@media(width<17em){.tasks{grid-template-columns:1fr}.deck-row .item{padding-inline:0}.deck-row .item small{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}.deck.open .item>span::before{display:none}}
+.find{display:flex;flex-wrap:wrap;gap:.375rem}.find>:is(input,select){flex:1 1 6rem;min-width:0}.find .tasks{flex:1 0 100%;margin:0}.find .round{flex:none}.item[role=checkbox]{justify-content:flex-start}.item[role=checkbox]>span{flex:1}.item i{flex:none;display:grid;place-items:center;width:1.5rem;height:1.5rem;margin-right:.25rem;border:2px solid var(--line);border-radius:.3125rem}.item[aria-checked=true] i{border-color:var(--main);background:var(--main);color:var(--on-main)}.item i .ico{width:1.125rem;height:1.125rem;stroke-width:3}.uses:empty{display:none}.uses p{margin:0 0 .5rem}#popupBody form .foot{margin-top:0}
 form{display:grid;grid-template-columns:minmax(0,1fr);gap:.875rem;margin:.75rem 0}.fields{display:grid;gap:.5rem}#studyDialog:has(#studyTab[aria-selected=true]) .tour-open{display:none}:is(#nostrSettings,#accountSettings):not([hidden]),#codePanel{--qr:min(100%,clamp(9rem,94dvh - 21rem,18rem));display:grid;gap:.875rem}#codeDialog{--wide:23.75rem}#codePanel p{text-align:center;text-wrap:balance}#codeStatus{color:var(--dim);font-size:.875rem}#codeStatus.good{color:var(--up);font-weight:600}#codeStatus.bad{color:var(--down)}#codeStatus:not([class$=d])::before{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}@media(height<=32em) and (width>=40em){#codeDialog{--wide:40rem}#codePanel{--qr:min(14rem,55dvh);grid-template-columns:var(--qr) minmax(0,1fr);align-items:center}#codePicture{grid-row:1/span 5}}:is(#syncForm,#codeDialog) p{margin:0}#codePicture:has(video){width:100%}#codePicture video{max-height:50dvh;object-fit:cover;background:#000}#codePicture{width:var(--qr);max-width:none}#nostrSettings .actions{margin:0}#nostrSettings p{color:var(--dim)}#deviceList:empty{display:none}.device .online{color:var(--up);font-weight:600}.online::before,#codeStatus::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.4em;border-radius:50%;background:currentColor}#syncMore>:not(summary){margin-bottom:.875rem}#syncForm .actions:not(:has(>:not([hidden]))){display:none}form details :where(input,select,textarea,button:not(.round),.button){background-color:var(--bg)}.fields label{margin-top:.5rem}.fields input[type=checkbox]{justify-self:end;width:1.5rem;height:1.5rem;min-height:0;padding:0}.fields label{grid-template-columns:minmax(0,1fr) min(50%,7.25em);align-items:center;gap:.625rem}.fields .wide{grid-template-columns:minmax(0,1fr) min(60%,11em)}label>small{grid-column:1/-1;font-weight:400}.fields input[type=date]{padding-inline:.625rem .375rem}.fields label:has([type=date]){grid-template-columns:minmax(0,1fr) min(65%,9.75em)}.fields label:has([type=checkbox]){min-height:2.75rem;grid-template-columns:minmax(0,1fr) auto}fieldset{display:grid;gap:.5rem;align-content:start;min-width:0;margin:0;padding:.75rem .875rem 1rem;border:0;border-radius:var(--r);background:var(--fill)}fieldset textarea{background:var(--bg)}legend{float:left;padding:0 0 2px;font-weight:700}#editDetails{display:grid;gap:inherit}#editDetails label{grid-template-columns:7em minmax(0,1fr);align-items:center;gap:.625rem}
 
 /* The manual floats over the page and never moves it. It starts as wide as the free space beside the page. On a narrow window it sits at the bottom. */
@@ -175,26 +183,26 @@ form{display:grid;grid-template-columns:minmax(0,1fr);gap:.875rem;margin:.75rem 
 #manualGrip{position:absolute;z-index:1;inset:0 auto 0 -.5rem;width:1rem;cursor:col-resize;touch-action:none}#manualGrip::after{content:"";position:absolute;left:.3125rem;top:calc(50% - 1.75rem);width:.375rem;height:3.5rem;border-radius:.3125rem;background:var(--line)}#manualGrip:hover::after,.resizing #manualGrip::after{background:var(--main)}
 @media(width<=52em){.reading{--dock-b:clamp(11.25rem,var(--manual-h,50vh),max(11.25rem,100vh - 10rem))}#manual{inset:auto 0 0;width:auto;height:var(--dock-b);border-left:0;border-top:1px solid var(--line)}#manualGrip{inset:-.5rem 0 auto;width:auto;height:1rem;cursor:row-resize}#manualGrip::after{left:calc(50% - 1.75rem);top:.3125rem;width:3.5rem;height:.375rem}}
 
-#historyFilter{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}@media(17em<=width<=24em){#editor .bar,#editor .bar>div{gap:2px}#studyDialog:has(#syncTab[aria-selected=true]) .bar,#studyDialog:has(#syncTab[aria-selected=true]) .bar>div{--d:min(2.75rem,(100vw - 5.8rem)/5.18);gap:2px}#studyDialog:has(#syncTab[aria-selected=true]) .bar>h2{font-size:.875rem}}#historyFilter{display:grid;grid-template-columns:repeat(3,auto);gap:.375rem}#historyFilter button{padding-inline:.375rem;gap:.3125rem;font-size:.875rem}@media(width<=40em){#historyFilter .ico{display:none}}#overviewBody .grid{margin-bottom:var(--gap)}#overviewBody .tile{padding-block:.5rem}#historyDialog,#editor{flex-direction:column}:is(#historyDialog,#editor)[open]{display:flex}:is(#historyDialog,#editor)>*{flex:none}.foot:empty{display:none}#readySummary{margin-top:.75rem}#historyFilter button{min-height:2.75rem;padding:.375rem .75rem;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter button{padding-inline:.25rem;font-size:.8125rem}}
-#notice{position:fixed;z-index:20;inset:max(.75rem,env(safe-area-inset-top)) .75rem auto;max-width:30rem;margin:auto;padding:.875rem 1.125rem;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:var(--r);font-weight:600;text-align:center;overflow-wrap:anywhere}#notice[data-error=true]{background:var(--bad);color:#fff}#notice button{display:inline;min-height:0;padding:.6875rem 2px;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}#notice a{color:inherit;pointer-events:auto}
+#historyFilter{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}@media(17em<=width<=24em){#deckDialog>.dialog-bar :is(.bar,.bar>div){--d:min(2.75rem,(100vw - 5.9rem)/5);gap:2px}#editor .bar,#editor .bar>div{gap:2px}#studyDialog:has(#syncTab[aria-selected=true]) .bar,#studyDialog:has(#syncTab[aria-selected=true]) .bar>div{--d:min(2.75rem,(100vw - 5.8rem)/5.18);gap:2px}}#historyFilter{display:grid;grid-template-columns:repeat(3,auto);gap:.375rem}#historyFilter button{padding-inline:.375rem;gap:.3125rem;font-size:.875rem}@media(width<=40em){#historyFilter .ico{display:none}}#overviewBody .grid{margin-bottom:var(--gap)}#overviewBody .tile{padding-block:.5rem}#historyDialog,#editor{flex-direction:column}:is(#historyDialog,#editor)[open]{display:flex}:is(#historyDialog,#editor)>*{flex:none}.foot:empty{display:none}#readySummary{margin-top:.75rem}#historyFilter button{min-height:2.75rem;padding:.375rem .75rem;white-space:nowrap;font-variant-numeric:tabular-nums}@media(width<=24em){#historyFilter button{padding-inline:.25rem;font-size:.8125rem}}
+
 #syncAsk{overflow:clip}#syncAsk::after{content:'';position:absolute;inset:auto auto 0 0;width:var(--done,0);height:.25rem;background:var(--main)}
 .item{display:flex;justify-content:space-between;align-items:center;gap:.25rem 1rem;width:100%;min-height:2.75rem;padding:.5625rem .25rem;border:0;border-top:1px solid var(--hair);border-radius:0;background:none;box-shadow:none;font-size:1rem;font-weight:500;text-align:left}.item:first-child{border:0}.item span{overflow-wrap:anywhere}.item small{flex:none;min-width:min-content;max-width:40%;text-align:right}
 legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;height:2.75rem;width:2.75rem;margin-left:auto}fieldset>div:empty{display:none}.pointer{display:grid;grid-template-columns:1fr 5em 3rem 3rem;gap:.5rem;margin-bottom:.5rem}.pointer textarea{grid-area:2/1/3/5;resize:none}.pointer input{min-width:0}.pointer p{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:0;font-size:.875rem}.pointer p:empty{display:none}.pointer p button{flex:none}.pointer+.pointer{border-top:1px solid var(--line);padding-top:.75rem;margin-top:.75rem}
 .pager{display:flex;align-items:center;gap:.375rem}.event>div>:is(p:first-child,time+p){margin-top:0}.pager label{display:flex;align-items:center;gap:.5rem;white-space:nowrap}.pager input{width:3.5em;padding-inline:.25rem;text-align:center;appearance:textfield}.pager ::-webkit-inner-spin-button{display:none}.entry{background:linear-gradient(var(--hair),var(--hair)) 50% 0/calc(100% - 5rem) 1px no-repeat}.rule+.entry,.entry:first-child{background:none}.entry summary{grid-template-columns:1.5rem 1fr 1.25rem;font-weight:400}.entry summary>.ico{width:1.25rem;height:1.25rem;color:var(--dim)}.entry:not([open]) .picture img,.entry:not([open]) .picture img.wide{width:auto;max-height:3.5rem}.entry-more{padding:0 0 .875rem 2rem;font-size:.9375rem;overflow-wrap:anywhere}.entry-more>:first-child{margin-top:0}.entry-more .picture{margin-bottom:.625rem}.entry-more .picture img{max-height:min(50vh,20rem);margin:0}.choice-row{display:flex;align-items:center;gap:.625rem}label.choice-row{min-height:2.75rem}.choice-row>label{display:grid;place-content:center;width:2.75rem;height:2.75rem;margin:0 -.625rem}#choices p,.event div>p{margin:.25rem 0}#editChoiceRows{display:grid;row-gap:.5rem}.choice-row textarea{flex:1}.choice-row input[type=radio]{flex:none;width:1.5rem;height:1.5rem;min-height:0;margin:0;accent-color:var(--good)}.picture-row{display:grid;grid-template-columns:minmax(4rem,7.5rem) 1fr 3rem;align-items:start;gap:.5rem;margin-bottom:.75rem}.picture-row span{position:relative}.picture-row b{position:absolute;top:.25rem;left:.25rem;min-width:1.5rem;border-radius:.625rem;background:var(--main);color:var(--on-main);font-size:.875rem;line-height:1.5rem;text-align:center}.picture-row img{width:100%;height:6rem;object-fit:contain}.picture-row>div{display:grid;gap:.5rem}.button:focus-within{outline:3px solid var(--main);outline-offset:2px}textarea{field-sizing:content;max-height:14em}.choice-row textarea{resize:none}@media(width<=40em){.pager{gap:.25rem}.pager label{gap:.25rem}.pager input{width:3em}.pager .round{width:2.75rem}@media(width<=24em){.dialog-bar{--d:2.75rem}.pager input{width:2.6em}}.picture-row{grid-template-columns:3.25rem 1fr 3rem}.picture-row img{height:3.25rem}.pointer{grid-template-columns:4.5em 1fr 3rem 3rem}.pointer input:first-child{grid-column:1/-1}.pointer input:nth-child(2){grid-column:1/3}.pointer .round:has(+.round){grid-column:3}.pointer textarea{grid-area:3/1/4/5}}
 #feedback{scroll-margin-top:1.75rem;overflow-wrap:anywhere}
 @media(width>52em){.chips:not(:has(>:nth-child(5))){--n:4}}
-@media(width<=40em){header{--d:2.75rem;gap:2px}#deckSelect{padding-inline:.375rem 1.5rem;background-position:right .25rem center;font-size:.9375rem}.chips{--n:2}.chip,.tools button{font-size:.8125rem}.tools{gap:.5rem}#filterLegend{font-size:.8125rem}#filterBody{padding:.75rem .5rem}:is(#todayStart,.tools) kbd{display:none}.tile{padding-inline:3px;font-size:1rem}.tile small{font-size:.875rem}#stats>*{padding-inline:.5rem}#stats .fact{font-size:.9375rem}.event{padding:.625rem 0}.chip i{width:1rem;height:1rem}}
+@media(width<=40em){header{--d:2.75rem;gap:2px}#deckSelect{padding-inline:.375rem 1.5rem;background-position:right .25rem center}.chips{--n:2}.chip,.tools button{font-size:.8125rem}.tools{gap:.5rem}#filterLegend{font-size:.8125rem}#filterBody{padding:.75rem .5rem}:is(#todayStart,.tools) kbd{display:none}.tile{padding-inline:3px;font-size:1rem}.tile small{font-size:.875rem}#stats>*{padding-inline:.5rem}#stats .fact{font-size:.9375rem}.event{padding:.625rem 0}.chip i{width:1rem;height:1rem}}
 /* Phones, upright or sideways: the same parts, closer together, so there is less to scroll. */
 @media(width<=40em),(height<=32em){main{padding-top:max(.375rem,env(safe-area-inset-top));padding-bottom:max(.5rem,env(safe-area-inset-bottom))}html{scroll-padding:3.375rem 0 calc(3.625rem + var(--dock-b))}.item{column-gap:.5rem}#home{padding-top:0}#home-controls{gap:.625rem;margin-top:.625rem}#records{margin-top:0}hr{display:none}#todayStart{min-height:4rem;padding-block:.375rem}.tile{gap:.25rem;padding-block:.625rem}.tile .ico,#todayStart .ico{width:1.75rem;height:1.75rem}#filterToggle{min-height:3rem}.chips{--g:.375rem}.chip{gap:.3125rem;min-height:2.75rem;padding:3px .4375rem}.fields input,.fields select{min-height:2.75rem;padding-block:.375rem}#tagOptions .rule{margin:.75rem 0 .375rem}#filterLegend{margin:0}.toolbar{padding:0;gap:.25rem .5rem}#prompt,.toolbar+*+#prompt{margin:.5rem 0;font-size:1.125rem;line-height:1.3}.picture{margin-bottom:.5rem}.picture img{max-height:min(13.75rem,23svh)}#choices{gap:.375rem}#choices button{min-height:2.75rem;padding-block:.375rem}#quiz:has(#feedback:not([hidden])) :is(#picture img,#choices .choice-picture){max-height:5.5rem}#choices button:disabled{gap:.625rem;min-height:0;padding-block:3px}#choices button:disabled .number{width:1.5rem;height:1.5rem}#feedback{margin-top:.5rem;padding:2px .75rem;font-size:.9375rem}#feedback :is(p,.note,.quote,.picture){margin-block:.375rem}#feedback .line p{margin-block:3px}#feedback .line{gap:0 .625rem;margin-block:.25rem}#feedback .line>:not(.verdict){font-size:.875rem}#feedback .refs{display:inline;margin-right:.75rem;font-size:.875rem}#feedback .key-again{display:none}#choices:not(.all) button:disabled:not(.correct,.wrong,.selected)>span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#choices:not(.all) button:disabled:not(.correct,.wrong,.selected) :is(p,br){display:inline}.line{gap:0 .875rem}.past{gap:0 .3125rem}#answerActions{margin-top:.25rem;padding-top:.25rem}#answerActions button{min-height:2.75rem;padding-block:.375rem}.quiz-tools{margin-top:0;padding-top:.25rem;gap:.25rem;border:0}.quiz-tools button{min-height:2.75rem;padding:.25rem 0;gap:0;font-size:.75rem}.quiz-tools .ico{width:1.25rem;height:1.25rem}#tag{margin-top:.375rem}.rule{margin:1.125rem 0 .5rem}.fields{gap:.375rem}.fields label{margin-top:2px}form details[open]{padding-bottom:.25rem}#questionForm details[open]{padding-bottom:.75rem}.fields:has(>details){grid-template-columns:1fr 1fr}.fields>details[open],.fields>:not(details){grid-column:1/-1}.fields summary{line-height:1.2}.actions{gap:.5rem;margin-top:.5rem}fieldset{gap:.375rem;padding:.5rem .75rem .75rem}.dialog-bar{margin-bottom:.5rem;padding-top:.375rem}form{gap:.5rem;margin-top:.5rem}}
 @media(width<=40em) and (height>46em){.fields label{margin-top:.375rem}}
 @media(24em<width<=40em){.pointer input:has(~.done):nth-child(2){grid-column:1}.pointer .done{grid-area:2/2}.done .ico{display:none}}
-@media(width<=40em){.toolbar{gap:.25rem .375rem;font-size:.875rem}}@media(width<=24em){.toolbar{gap:.25rem}.deck>div{display:grid;grid-template-columns:repeat(3,1fr)}.deck>div>.round{width:auto}.dialog-bar,.deck>div{gap:.25rem}#editor h2{font-size:.8125rem;overflow-wrap:normal}.toolbar .round{flex:none}progress{min-width:0}#stats,#records,.tiles{gap:.375rem}.fact .ico{display:none}.tile{font-size:.875rem}.tile small{font-size:.75rem}.tools{gap:.25rem}.tools button,.chip,.chip small{font-size:.75rem}.chip{padding-inline:.25rem}.fields .wide{grid-template-columns:minmax(0,1fr) 9.75rem}}
+@media(width<=40em){.toolbar{gap:.25rem .375rem;font-size:.875rem}}@media(width<=24em){.toolbar{gap:.25rem}.dialog-bar{gap:.25rem}#editor h2{overflow-wrap:normal}@media(width<=20em){#editor h2{font-size:.8125rem}}.toolbar .round{flex:none}progress{min-width:0}#stats,#records,.tiles{gap:.375rem}.fact .ico{display:none}.tile{font-size:.875rem}.tile small{font-size:.75rem}.tools{gap:.25rem}.tools button,.chip,.chip small{font-size:.75rem}.chip{padding-inline:.25rem}.fields .wide{grid-template-columns:minmax(0,1fr) 9.75rem}}
 @media(height>32em) and (height<=46em) and (width>40em){#home{padding-top:0}#home-controls{gap:.875rem;margin-top:.875rem}}
 @media(height<=32em) and (orientation:landscape){#todayStart{min-height:3.75rem}.tile{padding-block:.5rem}.picture img{max-height:34vh}#prompt{font-size:1.25rem;margin:.5rem 0}.picture{margin-bottom:.625rem}}
-@media(height<=32em) and (width>40em){#choices{grid-template-columns:1fr 1fr}#feedback{display:flow-root}#feedback>.picture{float:right;width:50%;margin:0 0 .625rem 1rem}#home-controls{grid-template-columns:1fr 1fr}.tools button{justify-content:center}#home-controls>:is(#stats,#records,#tags,hr){grid-column:1/-1}#picture{float:right;max-width:34%;margin-left:.75rem}#picture img{max-height:min(13.75rem,40svh)}#feedback,.quiz-tools{clear:right}#answerActions{position:fixed;top:max(.375rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right),50vw - 22.75rem);bottom:auto;z-index:2;width:10rem;margin:0;padding:0;flex-wrap:nowrap}#answerActions button{min-height:3rem;flex-basis:0;padding-inline:.25rem;font-size:.9375rem;white-space:nowrap}#answerActions kbd,#todayStart kbd{display:none}.toolbar{margin-top:-.375rem;padding:.375rem 10.75rem 2px 0}.tile{padding-inline:.25rem;font-size:.9375rem}.tile small{font-size:.8125rem}#quiz:has(#guess:not([hidden])~button:not([hidden])){#answerActions{width:17rem}.toolbar{padding-right:17.75rem}}html{scroll-padding:4rem 0 .5rem}}
+@media(width<=40em) and (height>32em){main:has(#quiz:not([hidden])){display:flex;min-height:calc(100dvh - var(--dock-b));padding-bottom:0}#quiz:not([hidden]){flex:1;min-width:0;display:flex;flex-direction:column}.quiz-tools{order:1;margin-top:auto;padding-top:.5rem}#answerActions{order:2}#tag{margin-bottom:.375rem}}/* On a phone the buttons are always at the bottom, so Next never moves */@media(height<=32em) and (width>40em){#choices{grid-template-columns:1fr 1fr}#feedback{display:flow-root}#feedback>.picture{float:right;width:50%;margin:0 0 .625rem 1rem}#home-controls{grid-template-columns:1fr 1fr}.tools button{justify-content:center}#home-controls>:is(#stats,#records,#tags,hr){grid-column:1/-1}#picture{float:right;max-width:34%;margin-left:.75rem}#picture img{max-height:min(13.75rem,40svh)}#feedback,.quiz-tools{clear:right}#answerActions{position:fixed;top:max(.375rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right),50vw - 22.75rem);bottom:auto;z-index:2;width:10rem;margin:0;padding:0;flex-wrap:nowrap}#answerActions button{min-height:3rem;flex-basis:0;padding-inline:.25rem;font-size:.9375rem;white-space:nowrap}#answerActions kbd,#todayStart kbd{display:none}.toolbar{margin-top:-.375rem;padding:.375rem 10.75rem 2px 0}.tile{padding-inline:.25rem;font-size:.9375rem}.tile small{font-size:.8125rem}#quiz:has(#guess:not([hidden])~button:not([hidden])){#answerActions{width:17rem}.toolbar{padding-right:17.75rem}}html{scroll-padding:4rem 0 .5rem}}
 @media(width<17em),(height<17em){.toolbar{position:static}}@media(width<17em),(height<17em) and (width<=40em){#answerActions{position:static!important;width:auto!important}html{scroll-padding:0}#notice{max-height:calc(100dvh - 1.5rem);overflow:auto;pointer-events:auto}}@media(width<17em){:where(button:not(.round),.button){gap:.25rem;padding-inline:.25rem}#editDetails label{grid-template-columns:minmax(0,1fr)}.pager{flex-wrap:wrap;justify-content:center}#popup .tools:not(.quiz-tools){grid-template-columns:1fr}#editChoices{min-width:0;padding-inline:.25rem}#editChoices legend{flex-wrap:wrap;width:100%}#editChoices .choice-row{gap:.25rem}#editChoices textarea{min-width:4rem}#editChoices .choice-row{flex-wrap:wrap}#stats,#records{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap;justify-content:center}#deckSelect{order:-1;flex:1 0 100%}#historyFilter,.fields:has(>details),.fields label:has([type]){grid-template-columns:minmax(0,1fr)}.fields label:has([type=checkbox]){grid-template-columns:minmax(0,1fr) auto}.bar{gap:.25rem}.item{flex-direction:column;align-items:start}#editor h2{font-size:.75rem}.tiles{grid-template-columns:1fr}.chips{--n:1}.fields label,.fields .wide{grid-template-columns:1fr}}
 @media(width<=28em){#sound,#fullScreen{display:none}}
-@media(forced-colors:active){#notice{border:2px solid}[role=tab][aria-selected=false]{border-color:Canvas}.meter>span,#streakDays i,.key i,progress{forced-color-adjust:none}[aria-selected=true],[aria-pressed=true],#choices .selected,.chip[data-state]:not([data-state=""]){outline:3px solid Highlight;outline-offset:-.25rem}}
+@media(forced-colors:active){[role=tab][aria-selected=false]{border-color:Canvas}.meter>span,#streakDays i,.key i,progress{forced-color-adjust:none}[aria-selected=true],[aria-pressed=true],#choices .selected,.chip[data-state]:not([data-state=""]){outline:3px solid Highlight;outline-offset:-.25rem}}
 </style>
 <main hidden>
   <section id="home">
@@ -244,9 +252,6 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
 <div id="notice" role="status" hidden></div>
 <div id="tour" popover="manual"></div><div id="tip" popover="manual" role="tooltip"></div>
 <aside id="manual" aria-label="Sidebar" hidden><div id="manualGrip" role="separator" tabindex="0" aria-label="Resize the sidebar"></div><div class="manual-bar"><strong><span id="manualTitle"></span> <small id="manualPlace"></small></strong><button id="manualNext" data-act="nextManual">Next <kbd>6</kbd></button><a id="manualTab" class="button" target="_blank" rel="noopener">New tab</a><button class="round" data-act="closeManual" aria-label="Close the sidebar" data-icon="close"></button></div><div id="manualFrame"></div></aside>
-<dialog id="popup" aria-label="">
-  <div id="popupBody"></div>
-</dialog>
 <input id="import" type="file" accept=".json,application/json,image/*" multiple aria-label="Load files" hidden>
 <dialog id="historyDialog" aria-label="Statistics">
   <div class="bar-tools"><div class="tabs" role="tablist"><button id="overviewTab" role="tab" aria-controls="overviewBody" data-act="openStats" data-icon="chart">Overview</button><button id="answersTab" role="tab" aria-controls="answersPanel" data-act="openHistory" data-icon="list">Answers</button><button id="readyTab" role="tab" aria-controls="readyPanel" data-act="openReady" data-icon="target">Topics</button><button id="scoresTab" role="tab" aria-controls="scoresBody" data-act="showScores" data-icon="exam">Exams</button></div></div>
@@ -258,7 +263,7 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
 </dialog>
 <dialog id="deckDialog" aria-label="Decks">
   <div id="deckList"></div>
-  <div class="actions"><button data-act="pick:deckFile" data-icon="load">Import</button><button id="exportDeck" data-act="exportDeck" data-icon="save">Export</button></div>
+  <button id="allTags" class="item" data-act="openTags"></button>
   <input id="deckFile" type="file" accept=".json,application/json,image/*" multiple aria-label="New deck from file" hidden>
 </dialog>
 <dialog id="studyDialog" aria-label="Settings">
@@ -275,7 +280,7 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
         <label id="bunkerRow">Or a bunker link<input id="syncBunker" type="password" autocomplete="off" spellcheck="false" placeholder="bunker:// link from Amber"></label>
       </div>
       <div class="actions"><button id="addButton" class="main" type="button" data-act="addDevice" data-icon="plus">Add device</button><button id="syncAsk" type="button" class="syncs" data-act="syncNow" data-icon="sync"><span>Sync now</span></button></div>
-      <div id="joinRow"><label for="joinCode">Join another device</label><div class="add"><input id="joinCode" aria-label="Code from another device, or a saved sync key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code from the other device"><button id="scan" class="round" type="button" data-act="scanCode" data-icon="camera" aria-label="Scan" title="Scan the code with the camera"></button><button class="round" type="button" data-act="joinDevice" data-icon="right" aria-label="Join" title="Join"></button></div></div>
+      <div id="joinRow"><label for="joinCode">Join another device</label><div class="add"><input id="joinCode" aria-label="Code from another device, or a saved sync key" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Device code"><button id="scan" class="round" type="button" data-act="scanCode" data-icon="camera" aria-label="Scan" title="Scan the code with the camera"></button><button class="round" type="button" data-act="joinDevice" data-icon="right" aria-label="Join" title="Join"></button></div></div>
       <details id="devices" open><summary data-icon="chevron">Devices</summary><div id="deviceList"></div></details>
       <details id="syncMore"><summary data-icon="chevron">Relay and key</summary>
         <label>Relays, with spaces between<small>If the usual one is down, backups stand in and are emptied afterwards. Your own relay has none.</small><input id="syncRelay" autocomplete="off" spellcheck="false" inputmode="url"></label>
@@ -310,15 +315,15 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
     <form id="tagForm">
       <label>Name<input id="editTagName" required></label>
       <label>Description<textarea id="editTagDescription" rows="2"></textarea></label>
+      <div class="uses"></div>
     </form>
   </div>
   <div id="linkPanel">
     <form id="linkForm">
-      <label>Link<input id="editLink" required></label>
-      <p id="linkUse" class="muted"></p>
-      <button class="main" data-icon="sync">Replace all</button>
+      <label><span id="linkLabel"></span><input id="editLink" required></label>
       <p id="linkFile" class="muted"></p>
       <div class="actions"><button type="button" id="embed" data-icon="plus">Embed this PDF</button><button type="button" id="unembed" class="danger" data-icon="trash">Remove PDF</button></div>
+      <div class="uses"></div>
     </form>
   </div>
   <div id="questionPanel">
@@ -327,13 +332,16 @@ legend:has(.extra){display:flex;align-items:center;gap:.5rem}.extra{flex:none;he
       <fieldset id="editChoices"><legend>Choices. Mark the right one<button type="button" id="moreChoices" class="round extra" data-act="addChoice" aria-label="Add a choice" title="Add a choice" data-icon="plus"></button></legend><div id="editChoiceRows"></div><label class="choice-row"><input type="radio" name="answer" value="">No right answer. It won’t be scored</label></fieldset>
       <div id="editDetails"><label>ID<input id="editQuestionId" placeholder="Automatic"></label>
       <label>Topic<input id="editTopic"></label>
-      <label>Tags (a, b, c)<input id="editTags"></label></div>
+      <label>Tags (a, b, c)<input id="editTags" list="knownTags"></label></div>
       <label>Note<textarea id="editNote" rows="2"></textarea></label>
-      <details><summary data-icon="chevron"><span>Sidebar sources<small></small></span></summary><div id="editPointers" class="counted"></div><datalist id="knownLinks"></datalist><button type="button" data-act="addPointer" data-icon="plus">Add a source</button></details>
+      <details><summary data-icon="chevron"><span>Sidebar sources<small></small></span></summary><div id="editPointers" class="counted"></div><datalist id="knownLinks"></datalist><datalist id="knownTags"></datalist><button type="button" data-act="addPointer" data-icon="plus">Add a source</button></details>
       <details><summary data-icon="chevron"><span>Pictures<small></small></span></summary><div id="editPictures" class="counted"></div><label class="button" data-icon="plus"><input id="editPictureFile" class="sr" type="file" accept="image/*" multiple>Add pictures</label></details>
       <details><summary data-icon="chevron">Text formatting</summary><table class="scores"><tr><td>**bold** *italic* ~~struck~~ ==marked== `code`</td></tr><tr><td># Heading</td></tr><tr><td>- list, 1. numbered list. Indent for a list inside a list</td></tr><tr><td>&gt; quote</td></tr><tr><td>| a | b | then |---|---| then more rows make a table</td></tr><tr><td>[text](https://…) links</td></tr><tr><td>![text](1) puts picture 1 right there. A web address works too</td></tr><tr><td>\* shows a plain *</td></tr></table></details>
     </form>
   </div>
+</dialog>
+<dialog id="popup" aria-label="">
+  <div id="popupBody"></div>
 </dialog>
 <script id="data" type="text/plain">zVlhb9s2EP0rnD7sy9zUdpzEMTAMbtKhBdZ1W1IUa1cEtERbXCRSJak4QZD/vnekJMuqk6ZeEhSIA0k8kXfvHY93p+vI8gtxlro8iybOlKIX5cLxhDseTa4jJ10mokn0h+Gxk7Fgp8I6dixyHfWiRNjYyMJJrSAyZZbnRSbYnz9O2fGLHS8AuWpWruxSmLO5Njl3EP8gjH4241YkLE41TS1VIi57TBumyixjkGRcsVLZWBtIfS6xNJaiia3jrrTCkoqxVnNpcpGQDn4RTCjic7xCU7hUWkaK0HtKu7NqENLv6qlpWFlneJj/phc5vjhLxFwqSY/8Oi+4lTGuohPpzaz1sYzHRlvLnC4gQMu84S4lbYx0KdCUMQxJYFU+E8YLvNcmoal+42pR8oXw40WpYlfy2saXF8JcJfwKYqcyDyKiesZgdCwK5yc7SXlBUAQN2UJorGmuaOgvwROpFrSSVgsgUyvNnLh0JDF9jcHjxn4BaxiMZ+IyzsoE2MyuAM+cl5kXf6eMyCSfeado8BOXnnnb2/zaDQAFNK40njHcNdhFk4/XkSQyjl++edsfRKsxPHufcsdA35D9xIa/YCx4Cr0V7eJ2hN8efvvRp9rBoskA7BETeN/z4Mn0r1S3FZF4xerShOmuI8VzsullMIUttTmfaX0O+dJga0Spc4WdPH9e2boT6/x5S6jW+swbMwi+5ndOxmOR6iwB+mE975Ytl1OLZkCKLLGe6bnMnHeWm94XusWcvOcuxWqJrlY3nxq9pgl5BnNLzQoujWULeQH259Bkh52mghkxF0bAzVgm1TmbiUwviQzOipVJ5BMXPJMJD5RdV1sTC6z2ZS9q5gpY3wvRjGPJltXNHLDihlBZuc1ws9ukPJszPWeDfsd3yGfGbZ/pfwc+M3xIqodtqk+FYom8kLQvpXLaky4+lzxjC6PLouEe/yHABI/TMHIvejtk7G4mY5c5RDHLRh0uDnA7IAIHo2/YxY9JxO4adqkRooYJvkT7g6Kv4wDKLUVGkDmR222gGnWhkgA+HBMEGaK92hD1xvgdEmCD7y3sjR7ShUdr0Up5NFrgkENbiYOIjhpy6CUOW106xCcjck7JhNmGk71NnGTCOcordO63iUEORPQjSr5Ui0zalPGsSBGwXIevKQGP39Et0SYkAiuu6vsnIGtv3c2/NAUhfyGR3kx77EWPHW0D5v4mMKFRwnIBNDyCuii0xRai3ZXqLoBHOGYIDyMXqcPFb7pMvgnLx4Rw/yH9fb/NxyvtfBoQw3wW8uxZCyqhEh+NkKuJvBDIIpBbMYNsUmxD08EmmlrpKMu5OWelxYmRXYXFOTagEbFrMsoOb6QGPfrhlhj19GQdrMWTVSZ8D9u2wXS8CdOQulMQkTnekUi4sSifU3B5oxWGOzD+aiSVAL3oFFOFq/ciUfX1SUnv3AJxU0CsUG49eoIIM37I7THuhiuLDManp1WYCvj1WIVUjzVAbUPf4Tp9r5D75lxdsVyq0ldJxqdKWgkErdJ0j+k+VSe+NKGrw36bouH9KHpMZg7bYL6tbKjTGsusvHSNqVugN+jfgh7KRYWqhiU6FJpGImTBmhQ9iA6ElBKGGm+zd1dV7wq45sFT1Hf9B63L+uuhqQULHZGUgFok76EwDPcVkNtwM9gUmCyB59dTup68exJLE6PsR9BB5WDELYfwbbQ8KhvrhS2LvabeGu6dGo6sS8vi0lxQa0JT1DRXoSmj/w+WncJzirkvV9uIslJqjziZrZE3y0oRHu6wv3XJeJL4QJKjmbIabBJapLP6gmp17CB0s9Rihx3BBN84CFMjE5hpl1K2oA26MGm936qVMa2i4j2krNBxQz1MqdpBty7+alFRN5geld4HrYwHa6XxiePGeaTvwdbEN6J22c9sb+cfNa1Ya8YnbA/DAwzvY5iOqMAHoh3gd+hKUn7mKXDa8YzaLChkstCZqzRvNYagxdLwogjUI2VGM02iF0NkbhmXb6nND9mzL+ry7XpraCc+qius1ea/ExZ0SoW2FVlCLYwK142AEvjT19Th7LGlj3xecmOv81vB3VjNW8EtkkwZlp5htIPzSWFoA1Euh5TQEIalK3NFmR6aNXjSwp8a4/dN8Fqt2kel5EGL/sFoPc0Dbviz5exf5OPgtodWKSFJ2Vd9VvlUPSC0w6aUZVTfE2zz8WAHxS0hwVagYA8iIHriwzeCeyT77c8HN6QnvCo+9w3267qBjasLKZb+A8OwP9x/1h/g73QwnPT7+PuA2ZdG0ytgwn8J6UgNKqmac+pH9bqiw82iVNOjvV41Re9QZejfrEX37hLdrRax57IoSOBjV2LkJZqFx3fNtncvDPa7hq2KnsZAZE13rHPwVa3HlUQH03FlDFapevC0TOUpNA9orwMG7j7S1uvutvohRUNStzB6gW8f9qws4FX0Xv/mPw==</script>
 <script id="nostrCrypto" type="text/plain">
@@ -623,6 +631,182 @@ function wakeLine() {
   if (!line?.fit()) syncSoon(100)
 }
 addEventListener('online',() => { if (!syncing) hangUp(); syncSoon(500) })
+// When to sync: right after each change, when something arrives, when you come back and every five minutes. One sync at a time, and one tab at a time.
+// The app brings: syncOn(), syncRound(asked) (does one sync and returns whether anything moved), syncWaits(asked) (whether now is a bad time), syncPause (how long a change waits, in ms),
+// changedHere() (called at each change), showSync(), syncEnded() and useKey(''), which stops syncing. An error with moved:true means this device may no longer sync.
+let syncTimer, syncing = null, syncAgain = false, syncDue = false, syncFails = 0, syncError = '', syncedAt = 0, syncAt = 0, syncRoom = 8, syncRoomAt = 0
+const syncPending = () => syncDue
+// After a few in a row only every two seconds. The app takes 1 from syncRoom when it sends.
+function syncSoon(ms=syncPause,heard=false) {
+  if (!syncOn()) return
+  if (!heard) changedHere()
+  const now = Date.now()
+  syncRoom = Math.min(8,syncRoom+(now-syncRoomAt)/2000); syncRoomAt = now
+  const wait = document.hidden ? 0 : Math.max(ms,!heard && syncRoom < 1 ? (1-syncRoom)*2000 : 0)
+  if (syncDue && syncAt <= now+wait) return
+  clearTimeout(syncTimer); syncDue = true; syncAt = now+wait
+  syncTimer = setTimeout(() => syncNow(),wait)
+}
+// If only the connection broke, it tries once more with a new one. A backup relay would keep this device apart from the others for a minute.
+async function syncTwice(asked) {
+  try { return await syncRound(asked) }
+  catch (error) {
+    if (syncFails || error.moved || line?.up() || navigator.onLine === false || error.message === 'Cannot reach the relay') throw error
+    keepMemory(); hangUp(); await sleep(300)
+    if (!syncOn()) throw error
+    return syncRound(asked)
+  }
+}
+async function syncNow(asked=false) {
+  if (!syncOn()) return
+  clearTimeout(syncTimer); syncDue = false
+  if (syncing) { if (!asked) { syncAgain = true; return syncing } spin(true,true); await syncing; return syncNow(true) }
+  if (syncWaits(asked)) return
+  syncing = inTurn(async () => {
+    try {
+      showTick = await syncTwice(asked) || asked
+      syncFails = 0; syncError = ''; syncedAt = Date.now()
+    } catch (error) {
+      if (!error.moved && !syncOn()) return // Turned off meanwhile, and that said why.
+      keepMemory(); hangUp()
+      if (error.moved) useKey('')
+      // Said once if you asked. Then it tries again by itself: after 10 seconds, 20, 40, then every minute. Not all devices at the same moment.
+      syncError = reason(error); showTick = syncAgain = false; if (asked || error.moved) notice('Not synced: '+syncError+'.',true)
+      if (syncOn()) { syncFails++; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(),syncFailing() && backups().length ? 300 : Math.min(6e4,5000*2**Math.min(syncFails,4))*(.7+Math.random()*.3)) }
+    } finally { syncing = null; spin(false); syncEnded(); showSync(); if (syncAgain) { syncAgain = false; syncSoon() } }
+  })
+  spin(true,asked); showSync()
+  return syncing
+}
+// A phone can pause a tab in the middle of a sync, so one that gives no sign of life for 20 seconds loses its turn.
+async function inTurn(job) {
+  if (!navigator.locks?.request) return job()
+  const key = appName+'-beat', beat = () => { try { localStorage.setItem(key,Date.now()) } catch {} }, beatAt = () => { try { return Number(localStorage.getItem(key)) } catch { return 0 } }
+  for (let tries = 0, work; ; tries++) {
+    const steal = tries > 3 && !(Date.now()-beatAt() < 20000)
+    try {
+      await navigator.locks.request(appName+'-sync',steal ? {steal} : {ifAvailable:true},lock => {
+        if (!lock) return
+        const timer = setInterval(beat,5000)
+        beat(); return work = job().finally(() => { clearInterval(timer); try { localStorage.removeItem(key) } catch {} })
+      })
+    } catch (error) { if (error.name !== 'AbortError') throw error } // Another tab took over. What this one began still ends well.
+    if (work) return work
+    await sleep(500)
+  }
+}
+document.addEventListener('visibilitychange',wakeLine)
+for (const type of ['online','offline']) addEventListener(type,() => showSync())
+setInterval(() => { if (document.hidden) return; showSync(); if (syncedAt && !syncError && Date.now()-syncedAt > 3e5) syncNow() },15000)
+// One sync: read what is new, join it, then send each group that says something else here than there.
+// The app brings: keyNow(), syncFilter(owner) and syncTags(owner) (which events are its own), syncMargin (how far back it looks for what came late, in seconds), backupsHoldAll (whether backup relays get everything, or only changes),
+// placeOf(connection) (what this device last saw there: {newest,checked,partly,seen:{label:[id,time,checksum]}}), syncStep(true,done,total), syncMet(connection,owner) (called after the first sync over a connection),
+// joinEvents(owner,[[label,event]],again,place), which stores what came, then counts it as seen and returns whether that changed anything,
+// and dueGroups(owner,connection,place): [{label,sum,stage,value,split,sent}], or nothing if it had to read more first. A stage waits for the one before. value() is what to send, or nothing if the same is there already. split() is for what is too large: 'again' if it now goes in smaller parts, 'skip' to leave it out. sent(event) is called once it's there.
+const sentIds = new Set() // The events this device sent.
+let emptiedAt = 0
+async function syncOnce(asked) {
+  const key = keyNow(), owner = keyOwner(key), from = syncFilter(owner), refused = new Set()
+  let received = false, sent = 0, now, place
+  for (let round = 0; ; round++) {
+    // You answer faster than it sends, or another device does. That isn't a failure, so it goes on right after this.
+    if (round > 6) { if (!sent && !received) throw Error('Other devices are syncing a lot. Trying again soon'); syncAgain = true; break }
+    now = await openLine(); if (keyNow() !== key) return {received,sent}
+    place = placeOf(now)
+    const {heard} = now
+    if (!heard) {
+      now.heard = new Map(); now.behind = true
+      now.listen({...from,since:Math.min(place.newest || Infinity,nextStamp())-120},event => { 
+        const label = tagOf(event,'d'); if (event.pubkey !== owner.pubkey || !label || sentIds.has(event.id) || placeOf(now).seen[label]?.[0] === event.id) return
+        now.heard.set(event.id,event); if (!now.behind) syncSoon(Date.now()-syncedAt < 1000 ? 300 : 20,true) // The first read takes along what comes before it.
+      })
+    }
+    let events = []
+    // An open connection has told of everything already, unless it was quiet for a while. Then it may be dead, or have missed something.
+    let full = memory.joining || !place.newest || Date.now()-place.checked > 6048e5 || place.partly && now.all()
+    if (now.behind || !round && (full || asked || Date.now()-syncedAt > 3e5)) {
+      if (now.spare && !backupsHoldAll && !place.newest) throw Error('Cannot reach the relay')
+      let {newest,sure} = await now.get({...from,...(!full && {since:place.newest-syncMargin})},true)
+      if (!full && !newest.size && (!now.spare || backupsHoldAll)) { full = true; ({newest,sure} = await now.get(from,true)) } // Not even the last one is there, so the relay lost things.
+      if (memory.joining && !newest.size && !sure) throw Error('Cannot reach the relay')
+      if (full) {
+        // What a relay lost is sent again.
+        if (sure || now.spare && backupsHoldAll) for (const [label,[id,at]] of Object.entries(place.seen)) if (id && !(newest.get(label)?.created_at >= at)) delete place.seen[label]
+        place.checked = Date.now(); if (sure) place.partly = false
+      }
+      // It may hold something else than this device believes, if only a backup relay got the last one, or in the same second. Then it's compared and sent again.
+      for (const [label,event] of newest) { const [id,at] = place.seen[label] || []; if (id && id !== event.id && !(event.created_at > at)) delete place.seen[label] }
+      events = [...newest.values()]; now.behind = false
+    }
+    // Another device was faster with these.
+    if (refused.size) { events.push(...(await now.get({authors:[owner.pubkey],'#d':[...refused]})).newest.values()); refused.clear() }
+    events = [...new Map([...events,...now.heard.values()].map(event => [event.id,event])).values()].filter(event => place.seen[tagOf(event,'d')]?.[0] !== event.id && !sentIds.has(event.id)).sort(newestFirst).reverse(); now.heard.clear()
+    if (keyNow() !== key) return {received,sent}
+    if (await joinEvents(owner,events.map(event => [tagOf(event,'d'),event]),false,place)) received = true
+    if (keyNow() !== key) return {received,sent}
+    sayDevice(216e5); keepMemory() // Four times a day.
+    const due = await dueGroups(owner,now,place)
+    if (keyNow() !== key) return {received,sent}
+    if (!due) { received = true; continue }
+    if (!due.length) { if (now.heard.size) continue; break }
+    const start = Math.max(place.newest-syncMargin+600,nextStamp()), sending = new Set(), settle = async room => { while (sending.size > room) await Promise.race(sending); if (failed) throw failed }
+    let count = 0, done = 0, failed, kept = Date.now()
+    const post = async ({label,sum,sent:after},event) => {
+      try {
+        if (event) {
+          sentIds.add(event.id); await now.send(event); sent++
+          place.seen[label] = [event.id,event.created_at,null]; place.newest = Math.max(place.newest,event.created_at); after?.(event)
+          place.partly ||= !now.all(); memory.spared ||= now.spare // A relay that is away missed this.
+        }
+        (place.seen[label] ||= ['',0,null])[2] = sum
+      } catch (error) { if (/replaced|newer/i.test(error.message)) { delete place.seen[label]; refused.add(label) } else failed ||= error }
+      syncStep(true,++done,due.length)
+      if (Date.now()-kept > 2000) { kept = Date.now(); keepMemory() }
+    }
+    try {
+      for (const [i,group] of due.entries()) {
+        const value = group.value()
+        let event
+        if (value) {
+          if (!count) { syncStep(true,0,due.length); syncRoom = Math.max(0,syncRoom-1) }
+          // Ten to a second, so a relay can hand them out in parts.
+          try { event = await sealEvent(owner,group.label,value,Math.max(start+Math.floor(count++/10),(place.seen[group.label]?.[1] || 0)+1),[...syncTags(owner),...(now.spare ? [endsIn(604800)] : [])]) }
+          catch (error) { const next = error.large && group.split?.(); if (!next) throw error; if (next === 'again') break; continue }
+        }
+        await settle(i && group.stage !== due[i-1].stage ? 0 : now.lanes()-1)
+        const work = post(group,event).finally(() => sending.delete(work)); sending.add(work)
+      }
+      await settle(0)
+    } finally { await Promise.allSettled(sending) }
+    if (keyNow() !== key) return {received,sent}
+    keepMemory()
+  }
+  keepMemory()
+  if (memory.spared && now.all() && !place.partly && Date.now()-emptiedAt > 6e5) {
+    emptiedAt = Date.now()
+    emptyBackups(key).then(done => { if (!done || keyNow() !== key) return; memory.spared = false; if (backupsHoldAll) memory.spare = newPlace(); keepMemory() })
+  }
+  if (!now.met) { now.met = true; syncMet(now,owner) }
+  return {received,sent}
+}
+const newPlace = () => ({newest:0,checked:0,partly:false,seen:{}})
+// Tells the others that this device is still there, unless it did lately.
+function sayDevice(after) { if (Date.now()-(memory.devices[memory.device]?.at || 0) > after) memory.devices[memory.device] = {name:deviceName(),at:Date.now()} }
+// All messages go through this one notice. It hops into whichever window is open, since nothing behind a window can be read.
+// The app brings noticeButtons {label:action}: a [label] in a message becomes that button. It has an element #notice.
+let noticeTimer, noticeIsNew = false
+const noticeBox = () => document.getElementById('notice')
+function notice(message,error=false,link='') {
+  const box = noticeBox()
+  ;(openedDialog() || document.body).append(box)
+  box.replaceChildren(...message.split(/\[(.+?)\]/).map((part,i) => i%2 ? Object.hasOwn(noticeButtons,part) ? Object.assign(document.createElement('button'),{textContent:part,onclick:() => noticeButtons[part]()}) : `[${part}]` : part),link)
+  box.dataset.error = error; box.role = error ? 'alert' : 'status'; box.hidden = false
+  clearTimeout(noticeTimer); noticeIsNew = !!box.querySelector('button,a'); if (!error && !noticeIsNew) noticeTimer = setTimeout(() => box.hidden = true,Math.max(4000,80*message.length))
+}
+// The first Tab goes to a message's own buttons, if it has any.
+document.addEventListener('keydown',e => { if (e.key === 'Tab' && noticeIsNew && !noticeBox().hidden) { e.preventDefault(); noticeIsNew = false; noticeBox().querySelector('button,a').focus() } })
+for (const type of ['pointerdown','keydown']) document.addEventListener(type,e => { if (e.key === 'Escape' || e.key !== 'Tab' && !noticeBox().contains(e.target)) noticeBox().hidden = true })
+document.addEventListener('close',e => { if (e.target.contains(noticeBox())) (openedDialog() || document.body).append(noticeBox()) },true)
 // Two 32-bit numbers that tell texts apart quickly. practice.py works them out the same way, so change both together.
 function checksum(text) {
   let a = 5381, b = 52711
@@ -703,6 +887,14 @@ async function takeKey(code) {
 // The other devices that sync with this one, without those that nobody used for three months.
 const otherDevices = () => Object.entries(memory.devices).filter(([id,d]) => id !== memory.device && d && !d.out && d.at > Date.now()-90*864e5).sort(([,a],[,b]) => b.at-a.at)
 const deviceHTML = (name,note,button='') => `<div class="device"><div>${escapeHTML(name)}<small>${note}</small></div>${button}</div>`
+// The app brings lostHint, what to do if a device was lost.
+const devicesHTML = (online=() => false) => deviceHTML(deviceName(),'This device')+otherDevices().map(([id,{name,at}]) => deviceHTML(name,online(id) ? '<span class="online">Open now</span>' : 'Last seen '+ago(at),
+  `<button type="button" class="round danger" data-act="removeDevice:${escapeHTML(id)}" aria-label="Remove ${escapeHTML(name)}" title="Remove ${escapeHTML(name)}">${icon('trash')}</button>`)).join('')
+function removeDevice(id) {
+  const {name,at} = memory.devices[id]
+  if (!confirm(`Remove ${name}? It stops syncing the next time it connects, and keeps what it has. ${lostHint}`)) return
+  memory.devices[id] = {name,at:Math.max(Date.now(),at+1),out:true}; keepMemory(); showSync(); syncSoon(0)
+}
 // The camera reads a code right here. The text of a QR code in a picture or a video, if there is one.
 function readQR(source,width,height,most=900) {
   library('jsQR','qrReader')
@@ -783,6 +975,9 @@ function ago(at) {
   const minutes = Math.round((Date.now()-at)/6e4)
   return minutes < 1 ? 'just now' : minutes < 60 ? plural(minutes,'minute')+' ago' : minutes < 1440 ? plural(Math.round(minutes/60),'hour')+' ago' : new Date(at).toLocaleDateString([],{month:'short',day:'numeric'})
 }
+// Some browser errors, such as Firefox's storage ones, have a name but no message.
+const why = error => error?.message || error?.name || 'unknown error'
+const reason = error => why(error).replace(/\.$/,'') // For the middle of a sentence.
 // Line drawings on a grid of 24 by 24. Each app adds its own to these. In a pair, the second part is filled.
 const ICONS = {
   camera:'M3.5 7.5h4l1.5-3h6l1.5 3h4v12h-17zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7', close:'M6 6l12 12M18 6L6 18', plus:'M5 12h14M12 5v14',
@@ -932,9 +1127,6 @@ const nonempty = v => string(v) && v.trim(), timestamp = v => Number.isSafeInteg
 const array = (v,test) => v === undefined || Array.isArray(v) && v.every(test)
 // Small things this browser remembers. Private windows can refuse storage, so reading and writing never fail.
 const recall = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
-// Some browser errors, such as Firefox's storage ones, have a name but no message.
-const reason = error => why(error).replace(/\.$/,'') // For the middle of a sentence.
-const why = error => error?.message || error?.name || 'unknown error'
 const remember = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)) } catch {} }
 const forget = key => { try { localStorage.removeItem(key) } catch {} } // What can't be removed couldn't be stored either.
 const setEntry = (object,key,value) => Object.defineProperty(object,key,{value,enumerable:true,configurable:true,writable:true})
@@ -1023,7 +1215,7 @@ const tips = {'#deckSelect':'Switch decks','#home [data-icon=deck]':'Add, rename
   '#again':'Start another round','#results [data-icon=home]':'Back to the start','#manual .round':'Close the sidebar',
   '.filter-head':'Pick which questions you practice','#filterToggle':'Show or hide the filters','#clearFilters':'Clear the included filters',
   '#end':'End the quiz (0)','#look':'Full screen, light or dark, and sounds (L)','#quiz .tour-open':'What do these buttons do?','#manualTab':'Open the manual in a new tab','#manualNext':'Next link, then close (6 or M)','#manualGrip':'Drag to resize','#guess':'Not sure? It comes back sooner (5)','#back':'Previous question','#note':'Why this is the answer, with sources (8)','#reveal':'Show the answer. Counts as a guess (9)','#overlaps':'Similar questions (O)','#wrongButton':"What you've missed this session (7)",
-  '#continue':'On to the next one (Enter)','#studyForm [type=button]':'Back to the recommended settings','#resetButton':'Erase this app’s data in this browser. It also fixes most storage errors','#examForm [type=button]':"Back to this deck's own rules",'#skip':'Leave this one (7)','#deckDialog .actions button':'Make a deck from a file'}
+  '#continue':'On to the next one (Enter)','#studyForm [type=button]':'Back to the recommended settings','#resetButton':'Erase this app’s data in this browser. It also fixes most storage errors','#examForm [type=button]':"Back to this deck's own rules",'#skip':'Leave this one (7)','#allTags':'Tags are shared by all decks. Rename or describe them once, for all'}
 for (const [target,tip] of Object.entries(tips)) for (const element of document.querySelectorAll(target)) element.title = tip
 const tipFor = part => part.closest?.('button[title],a[title],select[title],[role=separator][title]'), tipsOnFocus = () => tabbed && tourStep < 0
 Object.assign(ICONS,{
@@ -1033,7 +1225,7 @@ Object.assign(ICONS,{
   exam:'M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-13a2 2 0 0 1 2 -2zM9 4V2.8h6V4M9 11h6M9 15h4', mute:'M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5',
   boss:'M4 18h16M4 18L3 7l5 4 4-7 4 7 5-4-1 11', edit:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   target:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M11.5 12a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0', deck:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
-  list:'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', paper:'M5 4h14v12l-4 4H5zM9 9h6M9 13h4'
+  select:'M4 4h16v16H4zM8 12l3 3 5-6', move:'M4 12h15M13 6l6 6-6 6', list:'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01', paper:'M5 4h14v12l-4 4H5zM9 9h6M9 13h4'
 })
 const roundButton = (name,label,attributes='',style='') => `<button ${attributes} type="button" class="round ${style}" aria-label="${label}" title="${label}">${icon(name)}</button>`
 const marks = {right:['✓','Correct'],wrong:['✗','Wrong'],skipped:['»','Skipped'],guess:['?','Lucky guess'],new:['·','New']}
@@ -1048,7 +1240,7 @@ for (const panel of dialogs) {
   panel.addEventListener('cancel',e => { if (e.target !== panel) return; e.preventDefault(); if (back) editBack(); else shut(panel) })
   const deck = panel.id === 'deckDialog', guide = deck || panel.id === 'studyDialog' ? roundButton('help','Show me around','data-act="tour:0"','tour-open') : ''
   const left = [back && roundButton('back','Back to decks',`${editor ? 'id="editBack" ' : ''}data-act="editBack"`)]
-  const right = [editor && roundButton('trash','Delete','id="editDelete" data-act="removeItem"','danger'),guide,deck && roundButton('plus','New deck','data-act="newDeck"','main'),editor && roundButton('plus','New','id="editNew" data-act="addItem"','main'),editor && roundButton('good','Save','type="submit"','save main'),roundButton('close','Close','data-act="shut"')]
+  const right = [editor && roundButton('trash','Delete','id="editDelete" data-act="removeItem"','danger'),guide,deck && roundButton('load','Import a deck','data-act="pick:deckFile"')+roundButton('save','Export this deck','id="exportDeck" data-act="exportDeck"')+roundButton('plus','New deck','data-act="newDeck"','main'),editor && roundButton('plus','New','id="editNew" data-act="addItem"','main'),editor && roundButton('good','Save','type="submit"','save main'),roundButton('close','Close','data-act="shut"')]
   panel.insertAdjacentHTML('afterbegin',`<div class="dialog-bar"><div class="bar"><div>${left.filter(Boolean).join('')}</div><h2>${panel.ariaLabel}</h2><div>${right.filter(Boolean).join('')}</div></div></div>`)
   if (tools) { panel.firstElementChild.append(tools); const close = panel.querySelector('.bar > :last-child > :last-child'); close.before(...tools.querySelectorAll(':scope > .tool')) }
   panel.onclick = e => {
@@ -1098,7 +1290,7 @@ addEventListener('popstate',() => {
 })
 function updateSave(panel) {
   const form = formOf(panel), save = panel.querySelector('.save')
-  save.hidden = !form || form.id === 'linkForm'
+  save.hidden = !form
   if (form) save.setAttribute('form',form.id)
 }
 const cueBars = panel => panel ? {head:panel.querySelector('.dialog-bar'),foot:[...panel.querySelectorAll('.foot')].find(part => part.childElementCount && !part.hidden)}
@@ -1134,18 +1326,7 @@ function openDialog(id,title) {
   }
   hostManual(); stepSoon()
 }
-// All messages go through this one notice. It hops into whichever dialog is open, since nothing behind a dialog can be read.
-let noticeTimer, noticeIsNew = false
-function notice(message,error=false,link='') {
-  const box = $('notice')
-  ;(openedDialog() || document.body).append(box)
-  // [Save a copy] and [Reset app] in a message become buttons.
-  box.replaceChildren(...message.split(/\[(Save a copy|Reset app)\]/).map((part,i) => i%2 ? Object.assign(document.createElement('button'),{textContent:part,onclick:part === 'Reset app' ? resetApp : download}) : part),link); box.dataset.error = error; box.role = error ? 'alert' : 'status'; box.hidden = false; arrive(box,0,-10)
-  clearTimeout(noticeTimer); noticeIsNew = !!box.querySelector('button,a'); if (!error && !noticeIsNew) noticeTimer = setTimeout(() => box.hidden = true,Math.max(4000,80*message.length))
-}
-// The first Tab goes to a message's own buttons, if it has any.
-document.addEventListener('keydown',e => { if (e.key === 'Tab' && noticeIsNew && !$('notice').hidden) { e.preventDefault(); noticeIsNew = false; $('notice').querySelector('button,a').focus() } })
-for (const type of ['pointerdown','keydown']) document.addEventListener(type,e => { if (e.key === 'Escape' || e.key !== 'Tab' && !$('notice').contains(e.target)) $('notice').hidden = true })
+const noticeButtons = {'Save a copy':() => download(),'Reset app':() => resetApp()}
 for (const type of ['error','unhandledrejection']) window.addEventListener(type,e => { const message = e.message || why(e.reason || e.error); if (!/WebSocket|relay connection|Tried to send/i.test(message)) notice('Something went wrong: '+message,true) }) // Sync says itself when a relay is gone.
 const notAllowed = error => ['NotAllowedError','SecurityError'].includes(error.name)
 const isPicture = file => file.type.startsWith('image/'), isDeck = file => /\.json$/i.test(file.name)
@@ -1224,7 +1405,24 @@ function setsWith(id) {
 const questionSources = q => [...q.sources.map(s => s.name).filter(nonempty),...setsWith(q.id)]
 const tagNames = () => unique([...Object.keys(data.metadata.tag_definitions || {}),...bank.flatMap(questionTags)]).sort()
 const validChoices = choices => Array.isArray(choices) && choices.length >= 2 && choices.every(nonempty) && unique(choices.map(s => s.trim().replace(/\s+/g,' ').toLowerCase())).length === choices.length
-const tagDescription = tag => Object.hasOwn(data.metadata.tag_definitions || {},tag) ? data.metadata.tag_definitions[tag] : ''
+// Tags belong to all decks. Each deck holds the ones it uses, with their descriptions, so its file is complete.
+const allDecks = () => liveDecks(readDecks().decks).map(id => [id,readable(id)]).filter(([,deck]) => deck), describes = ({metadata},tag) => Object.hasOwn(metadata.tag_definitions || {},tag)
+const usesTag = (deck,tag) => describes(deck,tag) || deck.questions.some(q => questionTags(q).includes(tag))
+function allTags() {
+  const tags = new Map()
+  for (const [id,{metadata,questions}] of allDecks()) for (const [tag,count] of [...Object.keys(metadata.tag_definitions || {}).map(tag => [tag,0]),...questions.flatMap(q => questionTags(q).map(tag => [tag,1]))]) {
+    if (!tags.has(tag)) tags.set(tag,new Map())
+    tags.get(tag).set(id,(tags.get(tag).get(id) || 0)+count)
+  }
+  return new Map([...tags].sort(([a],[b]) => byOrder(a,b)))
+}
+const tagDescription = tag => { const deck = [data,...allDecks().map(([,deck]) => deck)].find(deck => describes(deck,tag) && deck.metadata.tag_definitions[tag]); return deck ? deck.metadata.tag_definitions[tag] : '' }
+// A tag that comes to a deck brings its description.
+function describeTags(tags,deck=data) {
+  const fresh = unique(tags).filter(tag => !describes(deck,tag) && tagDescription(tag))
+  for (const tag of fresh) setEntry(deck.metadata.tag_definitions ||= {},tag,tagDescription(tag))
+  markEdit('tags',fresh,deck)
+}
 // Questions that test the same thing share an `overlap` name. The Unique filter keeps one from each group: the one you started first, or else the first in the deck. Excluding it leaves the others.
 const uniqueKey = tagKeys('tag',['Unique'])[0]
 // These tags come first, or those the deck names. The others follow by name.
@@ -1480,9 +1678,9 @@ function updateReady(pool) {
 // Long lists come in pages with as many rows as the window has room for, judged by the first ones. The bar has Previous and Next, and you can type a page number to jump to it.
 const pages = {}, goToPage = (name,page) => name === 'overview' ? openStats() : name === 'history' ? openHistory(page) : name === 'scores' ? showScores(page) : name === 'ready' ? openReady(page) : editList(name,page)
 const roomFor = box => { const panel = box.closest('dialog'); return parseFloat(getComputedStyle(panel).maxHeight)-(box.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop)-84 } // The rest is for the pages at the bottom.
-function showPager(name,page,count) {
-  const turn = (to,label,sign) => roundButton(sign,label+' page',`data-page="${to}"${to < 1 || to > count ? ' disabled' : ''}`)
-  $((editors[name] ? name : 'history')+'Pager').innerHTML = count < 2 ? '' : `<nav class="pager" data-pager="${name}" aria-label="Pages">${turn(page-1,'Previous','back')}<label><input type="number" inputmode="numeric" min="1" max="${count}" value="${page}" aria-label="Page" title="Type a page number"> of ${count}</label>${turn(page+1,'Next','forward')}</nav>`
+function showPager(name,page,count,what='page') {
+  const turn = (to,label,sign) => roundButton(sign,`${label} ${what}`,`data-page="${to}"${to < 1 || to > count ? ' disabled' : ''}`)
+  $((editors[name] ? name : 'history')+'Pager').innerHTML = count < 2 ? '' : `<nav class="pager" data-pager="${name}" aria-label="${what === 'page' ? 'Pages' : `Other ${what}s`}">${turn(page-1,'Previous','back')}<label><input type="number" inputmode="numeric" min="1" max="${count}" value="${page}" aria-label="${what}" title="Type a number"> of ${count}</label>${turn(page+1,'Next','forward')}</nav>`
 }
 function showPage(name,rows,wanted,box,render) {
   const last = pages[name], screen = innerWidth+'x'+innerHeight, sample = rows.slice(0,20)
@@ -1499,15 +1697,19 @@ function showPage(name,rows,wanted,box,render) {
 }
 function turnPage(control,page) {
   const name = control.closest('[data-pager]').dataset.pager, controls = () => [...document.querySelectorAll(`[data-pager=${name}] :is(button,input)`)], at = controls().indexOf(document.activeElement)
-  goToPage(name,page); openedDialog().scrollTop = 0
+  if (!formShown(name)) goToPage(name,page)
+  else if (keepsEdits(openedDialog())) editItem(name,listed[name][Math.min(listed[name].length,Math.max(1,Math.round(page) || 1))-1])
+  else { const field = controls()[1]; field.value = field.defaultValue; return }
+  openedDialog().scrollTop = 0
   const next = controls()[at]?.disabled ? controls()[2-at] : controls()[at]
   next?.focus({preventScroll:true}); if (at === 1) next.select()
 }
+const formShown = name => !!editors[name] && !$(name+'Form').hidden
 const shownPager = () => [...openedDialog()?.querySelectorAll('.pager') || []].find(bar => bar.checkVisibility({visibilityProperty:true}))
 // After the window changes size, stay at the same row.
 addEventListener('resize',() => {
   const name = shownPager()?.dataset.pager
-  if (!name || document.activeElement.type === 'search') return
+  if (!name || formShown(name) || document.activeElement.type === 'search') return
   const {first} = pages[name]
   goToPage(name,1); goToPage(name,Math.floor(first/pages[name].size)+1)
 })
@@ -1737,9 +1939,10 @@ async function takeSources(input) {
 }
 function setSource(link,source) {
   const {[link]:old,...files} = data.metadata.manual?.files || {}
-  data.metadata.manual = {...data.metadata.manual,files:{...files,...(source && {[link]:source})},edited:newer(data.metadata.manual?.edited)}
+  setManual({...data.metadata.manual,files:{...files,...(source && {[link]:source})}})
   save(); return openCopies()
 }
+function setManual(manual) { data.metadata.manual = {...manual,edited:newer(data.metadata.manual?.edited)} }
 // Which words to highlight in the manual, by question and page. Chrome marks from the first words to the last words. Firefox can only search for one phrase, so a page with several passages gets a link for each.
 const firefox = /Firefox\//.test(navigator.userAgent)
 function highlights(q,number) {
@@ -2007,7 +2210,7 @@ function syncView() {
     const by = $('syncSigner').value = syncBy
     $('keyRow').hidden = $('newAccount').hidden = by !== 'key'; $('newAccount').hidden ||= syncOn(); $('signIn').hidden = by === 'amber' && !amber; $('amberNew').hidden = $('bunkerRow').hidden = by !== 'amber'; $('amberNew').textContent = amber ? 'Connect Amber again' : 'Connect Amber'
   }
-  if (nostr) syncShow()
+  if (nostr) showSync()
 }
 // Each choice counts at once.
 async function setMethod(method) {
@@ -2105,6 +2308,13 @@ function readDeck(id) {
   closedDecks.set(id,entry)
   return entry
 }
+const storedDeck = ({questions,...rest}) => JSON.stringify(rest).slice(0,-1)+','+storedQuestions(questions).slice(1)
+// Change any deck. One that isn't open is changed as a copy, which is then stored.
+function editDeck(id,change) {
+  if (id === deckId) return change(data)
+  const {deck} = readDeck(id), next = {...deck,metadata:structuredClone(deck.metadata),questions:[...deck.questions],tracking:{...deck.tracking}}
+  change(next); inStorage(all => all.setItem(dataKey(id),storedDeck(next)))
+}
 // Loading a file can replace a deck that can't be read.
 function readable(id) { try { return readDeck(id).deck } catch {} }
 const withSources = (text,sources) => sources ? `${text.trimEnd().slice(0,-1).trimEnd()},\n  "files": {${sources}}\n}` : text
@@ -2172,7 +2382,7 @@ function joinDecks(own,input,how) {
     next.questions.forEach((q,i) => { const other = theirs.get(q.id); if (other && other !== q && !Object.hasOwn(questions,q.id) && id && !sameValue(q,other) && !wins(q,other)) { next.questions[i] = other; rewritten.add(next) } })
     for (const [tag,text] of entriesOf(input.metadata.tag_definitions)) if (!Object.hasOwn(tags,tag) && definitions[tag] !== text && id && !wins(definitions[tag],text)) { setEntry(definitions,tag,text); rewritten.add(next) }
     const a = deckExtras(own), b = deckExtras(input)
-    if (id && Object.keys(b).length && !(Object.keys(a).length && wins(a,b))) { for (const key of Object.keys(a)) delete next.metadata[key]; Object.assign(next.metadata,b,own.metadata.manual?.edited && {manual:own.metadata.manual}); if (canon(a) !== canon(b)) rewritten.add(next) }
+    if (id && Object.keys(b).length && !(Object.keys(a).length && ((a.extras_edited || 0)-(b.extras_edited || 0) || (wins(a,b) ? 1 : -1)) > 0)) { for (const key of Object.keys(a)) delete next.metadata[key]; Object.assign(next.metadata,b,own.metadata.manual?.edited && {manual:own.metadata.manual}); if (canon(a) !== canon(b)) rewritten.add(next) }
   }
   if ((manual?.edited || 0) > (own.metadata.manual?.edited || 0)) next.metadata.manual = manual
   const mine = progressOf({filters:defaultFilters,...own}), theirs = progressOf({filters:mine.filters,...input})
@@ -2208,7 +2418,7 @@ function takeEverything({rows,list,settings},how) {
     const next = old ? joinDecks(old,deck,how) : {...deck,metadata:{...deck.metadata,...(id && {deck:id})}}
     if (!old || rewritten.has(next) || deckKey(next) !== deckKey(old)) {
       if (old && id === deckId) open = next
-      else { const {questions,...rest} = next; writes.push([dataKey(id),JSON.stringify(rest).slice(0,-1)+','+storedQuestions(questions).slice(1)]) }
+      else writes.push([dataKey(id),storedDeck(next)])
     }
     if (!here) { added.push(name || originalTitle); if (id && !deckId && !demoUsed()) arrived = true; state.decks[id] = {name,updated:how === 'sync' && updated || newer(own?.updated)} }
     else if (updated > own.updated) state.decks[id] = {name,updated}
@@ -2307,7 +2517,7 @@ async function refreshFile() {
 function reset(field) {
   if (!confirm(field === 'started' ? 'Make the questions in progress new again, on all devices? This erases their answers.' : `Reset “${shownName(field)}” on all devices?`)) return
   if (field === 'started') {
-    for (const q of bank) if (historyOf(q).includes(startedKey)) tracking[q.id] = {reset:[newer(tracking[q.id].reset?.[0]),Date.now()]}
+    for (const q of bank) if (historyOf(q).includes(startedKey)) makeNew(q.id)
     return save()
   }
   markReset(field)
@@ -2437,43 +2647,155 @@ function takeOldAnswers() {
   if (save()) forget(oldKey)
 }
 const editValue = field => $('edit'+field).value.trim()
-function markEdit(type,keys) {
+function markEdit(type,keys,deck=data) {
   if (!keys.some(Boolean)) return
-  const versions = editVersions()[type], writer = newAddress()
+  const versions = editVersions(deck)[type], writer = newAddress()
   for (const key of new Set(keys.filter(Boolean))) {
     const previous = Object.hasOwn(versions,key) ? versions[key] : null
     setEntry(versions,key,{updated:newer(previous?.updated),writer,address:previous?.address || newAddress()})
   }
 }
-// The editor has two tabs that work alike: a list you can search, and a form for the one you pick.
+const counted = names => { const counts = new Map(); for (const name of names) countUp(counts,name); return counts }
+// The links of a question, and all of them with how many questions use each.
+const linksOf = q => unique(pointersOf(q).map(({url}) => url ? splitPage(url).link : manualLink())).filter(Boolean)
+function linkRows() {
+  const used = new Map([manualLink(),...Object.keys(data.metadata.manual?.files || {}).filter(link => link !== data.metadata.manual.url)].filter(Boolean).map(link => [link,0]))
+  for (const link of bank.flatMap(linksOf)) countUp(used,link)
+  return [...used].sort((a,b) => b[1]-a[1]).map(([link,count]) => [link,readableLink(link),plural(count,'question')+(sourceOf(link) ? ', embedded' : '')])
+}
+// In the list of sources, those that aren't links go by a key.
+const sourceName = id => id.startsWith('["source",') ? JSON.parse(id)[1] : ''
+// The questions with a tag, source, link or progress. An empty tag stands for none.
+function matching(key) {
+  if (!key) return bank
+  const [kind,name] = JSON.parse(key)
+  return bank.filter(kind === 'link' ? q => linksOf(q).includes(name) : kind === 'history' ? q => historyOf(q).includes(key) : name ? q => tagsOf(q).includes(key) : q => !questionTags(q).length)
+}
+function showUses(kind,key,elsewhere=[]) {
+  const count = editId ? matching(key).length : 0
+  $(kind+'Form').querySelector('.uses').innerHTML = !editId ? '' : (elsewhere.length ? `<p class="muted">Also in ${escapeHTML(elsewhere.join(', '))}.</p>` : '')+(count ? `<button type="button" data-icon="list">${icon('list')}Show its ${plural(count,'question')}</button>` : '<p class="muted">No questions in this deck.</p>')
+  const show = $(kind+'Form').querySelector('.uses button'); if (show) show.onclick = () => openEditor('question',key)
+}
+// Suggests tags of all decks for the last one in a list.
+function suggestTags(field) {
+  const typed = field.value.replace(/[^,]*$/,''), used = readTags(typed)
+  $('knownTags').innerHTML = [...allTags().keys()].filter(tag => !used.includes(tag)).map(tag => `<option value="${escapeHTML(typed.trim() ? typed.trim()+' '+tag : tag)}">`).join('')
+}
+document.addEventListener('input',e => { if (e.target.matches('[list=knownTags]')) suggestTags(e.target) })
+// The editor has lists that work alike: each can be searched, and has a form for the one you pick.
 const editors = {
-  question:{rows:() => bank.map(q => [q.id,q.question,q.id,questionTags(q).join(' ')]),fill:id => {
+  question:{rows:() => matching($('questionPick').value).map(q => [q.id,q.question,q.id,[...q.choices,q.note,q.topic,...questionTags(q),...questionSources(q)].filter(Boolean).join(' · ')]),fill:id => {
     const q = questionById(id)
     for (const [field,value] of Object.entries({Question:q?.question,Topic:q?.topic,Tags:q?.tags?.join(', '),Note:q?.note})) $('edit'+field).value = value ?? ''
     $('editQuestionId').value = id; $('questionForm').querySelector('[name=answer][value=""]').checked = q?.answer === null; $('editChoiceRows').innerHTML = ''
     for (const [i,text] of (q?.choices || ['','','','']).entries()) addChoice(false,text,i === q?.answer)
-    $('knownLinks').innerHTML = editors.link.rows().map(([,name]) => `<option value="${escapeHTML(name)}">`).join('')
+    $('knownLinks').innerHTML = linkRows().map(([,name]) => `<option value="${escapeHTML(name)}">`).join(''); suggestTags($('editTags'))
     setEditPictures(q ? picturesOf(q) : []); $('editPointers').innerHTML = ''; if (q) pointersOf(q).forEach(pointer => addPointer(pointer)); for (const box of countedBoxes) box.parentElement.open = !compact.matches
   }},
-  // Every link the sidebar can open, with how many questions use it. Replacing one replaces it everywhere.
-  link:{rows:() => {
-    const used = new Map([manualLink(),...Object.keys(data.metadata.manual?.files || {}).filter(link => link !== data.metadata.manual.url)].filter(Boolean).map(link => [link,0]))
-    for (const q of bank) for (const link of new Set(pointersOf(q).map(({url}) => url ? splitPage(url).link : manualLink()))) if (link) countUp(used,link)
-    return [...used].sort((a,b) => b[1]-a[1]).map(([link,count]) => [link,readableLink(link),plural(count,'question')+(sourceOf(link) ? ', embedded' : '')])
-  },fill:link => {
-    const source = sourceOf(link), own = noWeb(link)
-    $('editLink').value = readableLink(link); $('linkUse').textContent = `Used by ${editors.link.rows().find(row => row[0] === link)?.[2].split(',')[0] || 'no questions'}. Pages and highlights stay.`
+  // Where questions came from, then every link the sidebar can open. Changing one changes it in all questions.
+  link:{rows:() => [...[...counted(bank.flatMap(questionSources))].sort(([a],[b]) => byOrder(a,b)).map(([name,count]) => [tagKeys('source',[name])[0],name,plural(count,'question')]),...linkRows()],fill:id => {
+    const name = sourceName(id), link = name ? '' : id, source = sourceOf(link), own = noWeb(link)
+    $('linkLabel').textContent = name ? 'Name' : 'Link'; $('editLink').value = name || readableLink(link); showUses('link',name ? id : tagKeys('link',[link])[0])
     $('linkFile').textContent = source ? `Embedded: ${source.name}, ${megabytes(source.size)}. ${own ? 'It is part of this deck' : 'It opens instead of the link'}, also without internet.${missesCopy(link) ? ' It isn’t on this device yet.' : ''}` : 'Pick your copy of this PDF on this device. It becomes part of the deck and opens instead of the link, also without internet.'
-    $('linkFile').hidden = $('embed').hidden = !isPDF(link); $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed this PDF'
+    $('linkFile').hidden = $('embed').hidden = !isPDF(link); $('embed').parentElement.hidden = !isPDF(link); $('unembed').hidden = !source; $('embed').lastChild.textContent = source ? 'Replace PDF' : 'Embed this PDF'
   }},
-  tag:{rows:() => tagNames().map(tag => [tag,tag,plural(bank.filter(q => questionTags(q).includes(tag)).length,'question')]),fill:tag => { $('editTagName').value = tag; $('editTagDescription').value = tagDescription(tag) }}
+  tag:{rows:() => [...allTags()].map(([tag,decks]) => { const used = [...decks.values()].filter(Boolean); return [tag,tag,used.length > 1 ? `${used.reduce((sum,n) => sum+n,0)} in ${used.length} decks` : plural(used[0] || 0,'question')] }),fill:tag => {
+    $('editTagName').value = tag; $('editTagDescription').value = tagDescription(tag)
+    showUses('tag',tagKeys('tag',[tag])[0],[...allTags().get(tag) || []].filter(([id,count]) => id !== deckId && count).map(([id,count]) => `${deckTitle(id)} (${count})`))
+  }}
 }
 for (const kind of Object.keys(editors)) {
-  $('editBack').closest('.dialog-bar').querySelector('.bar-tools').insertAdjacentHTML('beforeend',`<div id="${kind}Tools" class="find"><input id="${kind}Search" type="search" placeholder="Find" aria-label="Find a ${kind}"><span id="${kind}Found" class="sr" role="status"></span></div>`)
+  $('editBack').closest('.dialog-bar').querySelector('.bar-tools').insertAdjacentHTML('beforeend',`<div id="${kind}Tools" class="find"><input id="${kind}Search" type="search" placeholder="Find" aria-label="${kind === 'question' ? 'Find in questions, answers and notes' : `Find a ${kind === 'link' ? 'source' : kind}`}"><span id="${kind}Found" class="sr" role="status"></span></div>`)
   $('editor').insertAdjacentHTML('beforeend',`<div id="${kind}Pager" class="foot"></div>`)
   $(kind+'Form').insertAdjacentHTML('beforebegin',`<div id="${kind}List"></div>`)
   $(kind+'Search').oninput = () => editList(kind,1)
-  $(kind+'List').onclick = e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id !== undefined) editItem(kind,id) }
+  $(kind+'List').onclick = e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id !== undefined) { if (kind === 'question' && marked) pickQuestion(id); else editItem(kind,id) } }
+}
+// Questions can also be picked, to change many at once: all that the list shows, or some of them.
+$('questionTools').insertAdjacentHTML('beforeend',`<select id="questionPick" aria-label="Which questions" autocomplete="off"></select>${roundButton('select','Select questions','id="pickButton" data-act="pickQuestions" aria-pressed="false"')}<div id="bulk" class="tasks" role="group" aria-label="Selected questions" hidden></div>`)
+$('questionPick').onchange = () => editList('question',1)
+let marked = null
+function questionKinds(key=$('questionPick').value) {
+  const option = (key,label,count) => `<option value="${escapeHTML(key)}">${escapeHTML(label)} (${count})</option>`, group = (label,options) => options.length ? `<optgroup label="${label}">${options.join('')}</optgroup>` : ''
+  const byKey = (kind,names) => [...counted(names)].sort(([a],[b]) => byOrder(a,b)).map(([name,count]) => option(tagKeys(kind,[name])[0],kind === 'link' ? readableLink(name) : name,count)), progress = counted(bank.flatMap(historyOf)), bare = bank.filter(q => !questionTags(q).length).length
+  $('questionPick').innerHTML = option('','All',bank.length)+group('Progress',historyTags.filter(tag => progress.has(tag)).map(tag => option(tag,shownName(JSON.parse(tag)[1]),progress.get(tag))))+
+    group('Tags',[...byKey('tag',bank.flatMap(questionTags)),...(bare ? [option('["tag",""]','No tags',bare)] : [])])+group('Sources',byKey('source',bank.flatMap(questionSources)))+group('Links, PDFs',byKey('link',bank.flatMap(linksOf)))
+  $('questionPick').value = key; if ($('questionPick').selectedIndex < 0) $('questionPick').value = ''
+}
+function pickQuestions(on=!marked) { marked = on ? new Set() : null; editList('question') }
+function pickQuestion(id) { if (!marked.delete(id)) marked.add(id); editList('question') }
+function pickAll(ids) { marked = new Set(marked.size < ids.length ? ids : []); editList('question') }
+function showPicked(found) {
+  $('pickButton').setAttribute('aria-pressed',!!marked); $('bulk').hidden = !marked
+  if (!marked) return
+  const ids = found.map(([id]) => id), here = new Set(ids), task = (act,sign,label,title,style='') => `<button data-act="${act}" class="${style}" title="${title}"${marked.size ? '' : ' disabled'}>${icon(sign)}<span>${label}</span></button>`
+  for (const id of marked) if (!here.has(id)) marked.delete(id) // Only what the list shows can be picked.
+  $('bulk').innerHTML = `<button id="pickAll" aria-pressed="${!!ids.length && marked.size === ids.length}" title="Select all that match"${ids.length ? '' : ' disabled'}>${icon('select')}<span>All ${ids.length}</span></button>`+task('tagPicked','tag','Tags','Add or remove tags')+task('resetPicked','clock','Reset','Erase their answers, so they are new again')+task('movePicked','move','Move','Move them to another deck')+task('deletePicked','trash','Delete','Delete the questions','danger')
+  $('pickAll').onclick = () => { pickAll(ids); $('pickAll').focus() }
+}
+const pickedQuestions = () => bank.filter(q => marked.has(q.id))
+async function tagPicked() {
+  const some = pickedQuestions(), counts = counted(some.flatMap(questionTags)), names = [...allTags().keys()], boxes = () => [...$('popupBody').querySelectorAll('[type=checkbox]')]
+  $('popupBody').innerHTML = `<form><label>New tags (a, b, c)<input id="newTags" autocomplete="off"></label><div class="fields">${names.map(tag => `<label>${escapeHTML(tag)}<input type="checkbox"></label>`).join('')}</div><div class="foot"><button class="main">Save</button></div></form>`
+  boxes().forEach((box,i) => { const count = counts.get(names[i]) || 0; box.defaultChecked = box.checked = count === some.length; box.indeterminate = count > 0 && count < some.length })
+  $('popupBody').firstElementChild.onsubmit = e => {
+    e.preventDefault()
+    const on = names.filter((_,i) => boxes()[i].checked), off = new Set(names.filter((_,i) => !boxes()[i].checked && !boxes()[i].indeterminate)), added = unique([...on,...readTags($('newTags').value)]), ids = []
+    for (const q of some) {
+      const tags = unique([...questionTags(q).filter(tag => !off.has(tag)),...added])
+      if (!same(tags,questionTags(q))) { setQuestion(bank,q.id,{...q,tags}); ids.push(q.id) }
+    }
+    markEdit('questions',ids); describeTags(added); dialog.close(); editDone(ids.length ? `Changed ${plural(ids.length,'question')}.` : 'Nothing changed.')
+  }
+  openDialog('popup',`Tags of ${plural(some.length,'question')}`)
+}
+const makeNew = id => { tracking[id] = {reset:[newer(tracking[id].reset?.[0]),Date.now()]} }
+function resetPicked() {
+  const ids = [...marked].filter(id => tracking[id])
+  if (!ids.length) return notice('These questions are new already.')
+  if (!confirm(`Make ${plural(marked.size,'question')} new again, on all devices? This erases their answers.`)) return
+  ids.forEach(makeNew); editDone('Done.')
+}
+function dropQuestions(ids) {
+  for (const id of ids) { setQuestion(bank,id,null); delete tracking[id] }
+  markEdit('questions',ids)
+}
+function deletePicked() {
+  if (!confirm(`Delete ${plural(marked.size,'question')} and ${marked.size === 1 ? 'its' : 'their'} progress on all devices?`)) return
+  const count = marked.size; dropQuestions([...marked]); pickQuestions(false); editDone(`Deleted ${plural(count,'question')}.`)
+}
+function movePicked() {
+  const {decks} = readDecks(), ids = liveDecks(decks).filter(id => id && id !== deckId)
+  $('popupBody').innerHTML = `<p class="muted">Their progress moves along.</p><div class="options">${ids.map(id => `<button data-id="${id}">${escapeHTML(deckTitle(id,decks))}</button>`).join('')}<button data-id="" data-icon="plus">${icon('plus')}New deck</button></div>`
+  for (const button of $('popupBody').querySelectorAll('[data-id]')) button.onclick = () => {
+    const id = button.dataset.id, name = id ? deckTitle(id) : deckName(prompt('Deck name:'))
+    if (!name) return
+    dialog.close(); const count = marked.size
+    try { moveQuestions(pickedQuestions(),id,name) } catch (error) { return notice(why(error),true) }
+    pickQuestions(false); editDone(`Moved ${plural(count,'question')} to “${name}”.`); updateDecks()
+  }
+  openDialog('popup',`Move ${plural(marked.size,'question')} to`)
+}
+// Moved questions take their progress, tags, sources and embedded PDFs along. The other deck is stored first, so nothing is lost if there is no room.
+function moveQuestions(list,target,name) {
+  const id = target || newAddress(), {url,page_offset = 0} = data.metadata.manual || {}, files = new Map(list.flatMap(linksOf).filter(sourceOf).map(link => [sourceKey(link),sourceOf(link)]))
+  editDeck(id,deck => {
+    const taken = new Set(deck.questions.map(q => q.id.toLowerCase())), ids = [], {metadata} = deck
+    if (!target) metadata.title = name
+    for (const q of list) {
+      // Pages of this deck's own manual, and its hand-picked sets, need their full names elsewhere.
+      const sets = setsWith(q.id), places = pointersOf(q), next = {...q,id:taken.has(q.id.toLowerCase()) ? 'LOCAL-'+newAddress().toUpperCase() : q.id,sources:[...q.sources,...sets.map(name => ({name,url:'',collection:true}))]}
+      if (places.some(place => !place.url)) next.validation = {...q.validation,quote:undefined,pointers:places.flatMap(({page,url:link,text}) => link || url ? {url:link || `${url}#page=${page+page_offset}`,...(text && {text})} : [])}
+      deck.questions.push(next); ids.push(next.id)
+      if (tracking[q.id]) deck.tracking[next.id] = tracking[q.id]
+    }
+    markEdit('questions',ids,deck); describeTags(list.flatMap(questionTags),deck)
+    const fresh = [...files].filter(([link]) => !metadata.manual?.files?.[link])
+    if (fresh.length) metadata.manual = {...metadata.manual,files:{...metadata.manual?.files,...Object.fromEntries(fresh)},edited:newer(metadata.manual?.edited)}
+    deck.progress_updated = newer(deck.progress_updated)
+  })
+  if (!target) { const state = readDecks(); writeDecks({...state,decks:{...state.decks,[id]:{name,updated:newer()}}}) }
+  dropQuestions(list.map(q => q.id))
 }
 // Every source is a link, a page if it's a PDF, and the words to highlight. A page of the deck's own manual is stored as just its number.
 // A PDF on this computer is typed as C:\folder\file.pdf and stored as a file:/// address.
@@ -2527,37 +2849,50 @@ function showPointer(row) {
     if (framesPDF) openManual(holder.firstChild); else holder.firstChild.click()
   } catch (error) { notice(error.message,true) }
 }
+const listed = {} // What each list shows, in order. The arrows under a form go through it.
 function editList(kind,page=pages[kind]?.page) {
   const term = $(kind+'Search').value.trim().toLowerCase()
   formStart.delete($(kind+'Form'))
+  if (kind === 'question') questionKinds()
+  const found = editors[kind].rows().filter(row => row.join(' ').toLowerCase().includes(term)), has = text => text.toLowerCase().indexOf(term)
+  listed[kind] = found.map(([id]) => id)
+  // A match in the choices, the note or elsewhere is shown, since the question itself doesn't have it.
+  const about = (title,detail,more='') => { const at = has(more); return !term || has(title) >= 0 || has(detail) >= 0 || at < 0 ? detail : (at > 24 ? '…' : '')+more.slice(Math.max(0,at-24),at+term.length+40)+(at+term.length+40 < more.length ? '…' : '') }
+  if (kind === 'question') showPicked(found)
   editView(kind,false)
-  const found = editors[kind].rows().filter(row => row.join(' ').toLowerCase().includes(term))
   $(kind+'Found').textContent = term && plural(found.length,'result')
-  showPage(kind,found,page,$(kind+'List'),rows => rows.map(([id,title,detail]) => `<button class="item" data-id="${escapeHTML(id)}"><span>${kind === 'question' ? inlineMarkdown(title,null,false) : escapeHTML(title).replace(/\/(?=[^/])/g,'/<wbr>')}</span><small>${escapeHTML(detail)}</small></button>`).join(''))
+  showPage(kind,found,page,$(kind+'List'),rows => rows.map(([id,title,detail,more]) => `<button class="item" data-id="${escapeHTML(id)}"${kind === 'question' && marked ? ` role="checkbox" aria-checked="${marked.has(id)}"><i>${marked.has(id) ? icon('good') : ''}</i>` : '>'}<span>${kind === 'question' ? inlineMarkdown(title,null,false) : escapeHTML(title).replace(/\/(?=[^/])/g,'/<wbr>')}</span><small>${escapeHTML(about(title,detail,more))}</small></button>`).join(''))
 }
 function growBoxes(boxes) { if (!CSS.supports('field-sizing','content')) for (const box of boxes) { box.style.height = 'auto'; box.style.height = `${Math.min(box.scrollHeight+3,224)}px` } }
 $('editor').addEventListener('input',e => { if (e.target.tagName === 'TEXTAREA') growBoxes([e.target]) })
 function editItem(kind,id='') {
   editId = id; editors[kind].fill(id)
-  editView(kind,true); formStart.set($(kind+'Form'),formText($(kind+'Form'))); growBoxes($(kind+'Form').querySelectorAll('textarea')); $('editor').scrollTop = 0; $('editBack').focus()
+  editView(kind,true); showPager(kind,listed[kind].indexOf(id)+1,listed[kind].includes(id) ? listed[kind].length : 0,kind === 'link' ? 'source' : kind)
+  formStart.set($(kind+'Form'),formText($(kind+'Form'))); growBoxes($(kind+'Form').querySelectorAll('textarea')); $('editor').scrollTop = 0; $('editBack').focus()
 }
 // The editor is one window with two steps, a list and a form. Back goes from the form to the list, then to the decks.
 function editView(kind,form) {
-  for (const other of Object.keys(editors)) $(other+'Tools').hidden = $(other+'Pager').hidden = other !== kind || form
+  for (const other of Object.keys(editors)) { $(other+'Tools').hidden = other !== kind || form; $(other+'Pager').hidden = other !== kind }
   if ($('editor').open && $(kind+'List').hidden !== form) arrive($(kind+(form ? 'Form' : 'List')),form ? 14 : -14)
   $(kind+'List').hidden = form; $(kind+'Form').hidden = !form
-  const names = {question:'Questions',link:'Links, PDFs',tag:'Tags'}[kind], from = form ? `Back to all ${kind}s` : 'Back to decks'
-  if (!$(kind+'Panel').hidden) $('editor').querySelector('h2').textContent = $('editor').ariaLabel = !form ? names : `${editId ? 'Edit' : 'New'} ${kind}`
-  $('editBack').title = $('editBack').ariaLabel = from; $('editDelete').hidden = !form || kind === 'link' || !editId; $('editNew').hidden = form; $('editNew').title = $('editNew').ariaLabel = kind === 'link' ? 'Embed a PDF' : `New ${kind}`; updateSave($('editor'))
+  const names = {question:'Questions',link:'Sources',tag:'Tags'}[kind], from = form ? `Back to all ${kind === 'link' ? 'source' : kind}s` : 'Back to decks'
+  if (!$(kind+'Panel').hidden) $('editor').querySelector('h2').textContent = $('editor').ariaLabel = !form ? kind === 'question' && marked ? `${marked.size} selected` : names : `${editId ? 'Edit' : 'New'} ${kind === 'link' ? 'source' : kind}`
+  $('editBack').title = $('editBack').ariaLabel = from; $('editDelete').hidden = !form || !editId; $('editNew').hidden = form || kind === 'question' && !!marked; $('editNew').title = $('editNew').ariaLabel = kind === 'link' ? 'Embed a PDF' : `New ${kind}`; updateSave($('editor'))
 }
 const editKind = () => Object.keys(editors).find(kind => !$(kind+'Panel').hidden)
 function editBack() {
   const panel = openedDialog()
   settle(); if (!panel || !keepsEdits(panel)) return
-  if (panel.id !== 'editor' || !formOf(panel)) { panel.close(); openDecks() }
-  else { editList(editKind()); $(editKind()+'Search').focus({preventScroll:true}) }
+  if (panel.id === 'editor' && !formOf(panel) && marked) pickQuestions(false)
+  else if (panel.id !== 'editor' || !formOf(panel)) { panel.close(); openDecks() }
+  else { const kind = editKind(), at = listed[kind].indexOf(editId); editList(kind,at < 0 || !pages[kind].size ? undefined : Math.floor(at/pages[kind].size)+1); $(kind+'Search').focus({preventScroll:true}) }
 }
-function editDone(message) { if (save()) notice(message); editList(editKind()) }
+// After saving a question you stay there, so you can go on to the next.
+function editDone(message,stay) {
+  const kind = editKind(), order = listed[kind], old = editId
+  if (save()) notice(message)
+  editList(kind); if (stay) { listed[kind] = order.map(id => id === old ? stay : id); editItem(kind,stay) }
+}
 // Each tab shows the one part of the dialog it names. Arrow keys move between tabs.
 function showTab(tab) {
   const tabs = [...tab.parentElement.children]; if (tabs.includes(document.activeElement)) tab.focus()
@@ -2572,7 +2907,8 @@ function showTab(tab) {
   if (tab === $('syncTab') && syncOn() && (syncError || syncNews())) setTimeout(() => notice(syncError ? `Not synced: ${syncError}. It keeps trying.` : syncNews(),!!syncError))
 }
 // The editor shows the questions or the tags of the open deck.
-function openEditor(kind='question') {
+function openEditor(kind='question',key='') {
+  marked = null; if (kind === 'question') questionKinds(key)
   for (const other of Object.keys(editors)) $(other+'Panel').hidden = other !== kind
   $(kind+'Search').value = ''; openDialog('editor'); editList(kind,1)
 }
@@ -2595,11 +2931,11 @@ $('questionForm').onsubmit = e => {
   if (renamed || JSON.stringify(pointers) !== JSON.stringify((old ? pointersOf(old) : []).map(({page,url,text}) => ({...(url ? {url} : {page}),...(text ? {text} : {})})))) q.validation = {...q.validation,pointers}
   setPictures(q,readEditPictures())
   // An empty topic, note or list of tags is the same as none.
-  if (old && same(q,{...old,tags:old.tags || [],topic:old.topic || '',note:old.note || ''})) return editDone('Nothing changed.')
+  if (old && same(q,{...old,tags:old.tags || [],topic:old.topic || '',note:old.note || ''})) return editDone('Nothing changed.',id)
   setQuestion(bank,editId || id,q)
   // A new ID takes the progress along. For other devices it is a deleted question and a new one.
   if (renamed && tracking[editId]) { tracking[id] = tracking[editId]; delete tracking[editId] }
-  markEdit('questions',[editId,id]); editDone('Saved.')
+  markEdit('questions',[editId,id]); describeTags(q.tags); editDone('Saved.',old && id)
 }
 const megabytes = size => `${(size/1e6).toFixed(1)} MB`
 // Pick a PDF and put it in the deck, for a link or under its own name.
@@ -2619,6 +2955,7 @@ $('unembed').onclick = () => {
 }
 $('linkForm').onsubmit = e => {
   e.preventDefault()
+  if (sourceName(editId)) return renameSource(sourceName(editId),editValue('Link'))
   const old = editId, next = storedLink(editValue('Link')), uses = q => (q.validation?.pointers || []).filter(({url}) => url && splitPage(url).link === old), users = bank.filter(q => uses(q).length)
   if (!validLink(next)) return notice(linkHint,true)
   if (next.startsWith(ownPDF) && !sourceOf(next) && !sourceOf(old)) return notice(`${readableLink(next)} is not in this deck. Embed it first.`,true)
@@ -2627,8 +2964,8 @@ $('linkForm').onsubmit = e => {
   const key = sourceKey(old), source = sourceOf(old)
   if (old === manualLink()) {
     // A copy on this computer opens where it can. Other devices keep using the online one.
-    const {url,page_offset,files,edited:before} = data.metadata.manual, edited = newer(before)
-    data.metadata.manual = localManual.test(next) ? {...data.metadata.manual,local:next,edited} : {url:next,page_offset,files,edited}
+    const {url,page_offset,files} = data.metadata.manual
+    setManual(localManual.test(next) ? {...data.metadata.manual,local:next} : {url:next,page_offset,files})
   }
   for (const q of users) setQuestion(bank,q.id,{...q,validation:{...q.validation,pointers:q.validation.pointers.map(pointer => {
     if (!uses(q).includes(pointer)) return pointer
@@ -2638,27 +2975,61 @@ $('linkForm').onsubmit = e => {
   if (source && sourceKey(next) !== key) { setSource(key); if (isPDF(next) && !sourceOf(next)) setSource(next,source) }
   markEdit('questions',users.map(q => q.id)); editDone('Replaced.')
 }
+// Rename a source, or take it from its questions if there is no new name. Hand-picked sets count too.
+function renameSource(old,name) {
+  const {sets} = data.metadata, users = matching(tagKeys('source',[old])[0]), [from,to] = tagKeys('source',[old,name])
+  if (name === old) return editDone('Nothing changed.')
+  if (name && counted(bank.flatMap(questionSources)).has(name) && !confirm(`Merge source “${old}” into “${name}”?`)) return
+  for (const q of users) setQuestion(bank,q.id,{...q,sources:q.sources.flatMap(source => source.name !== old ? source : name ? {...source,name} : [])})
+  markEdit('questions',users.filter(q => q.sources.some(source => source.name === old)).map(q => q.id))
+  if (sets && Object.hasOwn(sets,old)) {
+    const {[old]:ids,...rest} = sets
+    data.metadata.sets = name ? {...rest,[name]:unique([...rest[name] || [],...ids])} : rest; data.metadata.extras_edited = newer(data.metadata.extras_edited)
+  }
+  for (const set of [includedTags,excludedTags]) if (set.delete(from) && name) set.add(to)
+  editDone(name ? 'Saved.' : 'Removed.')
+}
+function removeSource() {
+  const id = editId, name = sourceName(id), users = name ? matching(id) : bank.filter(q => linksOf(q).includes(id)), source = !name && sourceOf(id), {url,local,page_offset,...manual} = data.metadata.manual || {}
+  if (!confirm(`Remove this source${source ? ' and its PDF' : ''} on all devices? ${users.length ? `Its ${plural(users.length,'question')} stay${users.length === 1 ? 's' : ''}.` : ''}`)) return
+  if (name) return renameSource(name,'')
+  const own = id === manualLink()
+  for (const q of users) setQuestion(bank,q.id,{...q,validation:{...q.validation,...(own && {quote:undefined}),pointers:pointersOf(q).filter(({url}) => url ? splitPage(url).link !== id : !own).map(({ends,...pointer}) => pointer)}})
+  markEdit('questions',users.map(q => q.id))
+  if (source) setSource(sourceKey(id))
+  if (own) setManual({...manual,files:data.metadata.manual.files})
+  editDone('Removed.')
+}
 function removeQuestion() {
   if (!editId || !confirm('Delete this question?')) return
-  const id = editId; setQuestion(bank,id,null); delete tracking[id]
-  markEdit('questions',[id]); editDone('Deleted.')
+  dropQuestions([editId]); editDone('Deleted.')
 }
+// A tag changes in every deck that has it.
 function changeTag(old,name,description) {
-  const definitions = data.metadata.tag_definitions ||= {}, ids = []
-  delete definitions[old]
-  if (name) setEntry(definitions,name,description)
-  const renamed = tags => unique(tags.map(tag => tag === old ? name : tag).filter(Boolean))
-  bank.forEach((q,i) => { if (old && questionTags(q).includes(old)) { bank[i] = {...q,tags:renamed(q.tags)}; ids.push(q.id) } })
-  markEdit('questions',ids); markEdit('tags',[old,name])
-  for (const set of [includedTags,excludedTags]) if (set.delete(JSON.stringify(['tag',old])) && name) set.add(JSON.stringify(['tag',name]))
+  const swapped = (names,from,to) => unique(names.map(tag => tag === from ? to : tag).filter(Boolean)), decks = allDecks().filter(([id,deck]) => old ? usesTag(deck,old) : id === deckId)
+  if (old && name && !decks.length) decks.push([deckId,data])
+  const pair = tag => JSON.stringify(['tag',tag])
+  try {
+    for (const [id] of decks) editDeck(id,deck => {
+      const definitions = deck.metadata.tag_definitions ||= {}, ids = []
+      delete definitions[old]
+      if (name) setEntry(definitions,name,description)
+      deck.questions.forEach((q,i) => { if (old && old !== name && questionTags(q).includes(old)) { deck.questions[i] = {...q,tags:swapped(q.tags,old,name)}; ids.push(q.id) } })
+      markEdit('questions',ids,deck); markEdit('tags',[old,name],deck)
+      if (id !== deckId && deck.filters) for (const list of ['included','excluded']) deck.filters = {...deck.filters,[list]:swapped((deck.filters[list] || []).map(item => JSON.stringify(item)),pair(old),name && pair(name)).map(JSON.parse)}
+    })
+  } catch (error) { return notice(why(error),true) }
+  for (const set of [includedTags,excludedTags]) if (set.delete(pair(old)) && name) set.add(pair(name))
+  // Decks that had the new name already get this description too.
+  if (name) for (const [id,deck] of allDecks()) if (describes(deck,name) && deck.metadata.tag_definitions[name] !== description) editDeck(id,deck => { setEntry(deck.metadata.tag_definitions,name,description); markEdit('tags',[name],deck) })
   editDone(name ? 'Saved.' : 'Deleted.')
 }
 $('tagForm').onsubmit = e => {
   e.preventDefault()
   const old = editId, name = editValue('TagName')
   let description = editValue('TagDescription')
-  if (!name || name.includes(',') || !old && tagNames().includes(name)) return notice('Enter a new tag name, without commas.',true)
-  if (name !== old && tagNames().includes(name)) {
+  if (!name || name.includes(',') || !old && allTags().has(name)) return notice('Enter a new tag name, without commas.',true)
+  if (name !== old && allTags().has(name)) {
     if (!confirm(`Merge tag "${old}" into "${name}"?`)) return
     if (description === tagDescription(old)) description = tagDescription(name)
   }
@@ -2667,7 +3038,7 @@ $('tagForm').onsubmit = e => {
 }
 function removeTag() {
   const tag = editId
-  if (tag && confirm(`Delete tag "${tag}" from all questions?`)) changeTag(tag,'','')
+  if (tag && confirm(`Delete tag "${tag}" from all questions in all decks?`)) changeTag(tag,'','')
 }
 function sameQuestion(q) {
   const key = JSON.stringify(q.choices)
@@ -2790,8 +3161,8 @@ const tours = {
   home:{root:'#home',steps:[['header','Help and sync, then your deck. The button beside it manages decks, questions and tags. Last come the settings.'],['todayStart','Start here each day: reviews, then new questions.'],['.tiles','Practice everything, sit a mock exam, or replay misses and skips.'],
     ['stats','Your streak and how ready you are.'],['records','Look back at your answers and exam scores, or see how the last five weeks went.'],['reset','Clear your filters, or erase records on every device.'],['tagOptions','Tap a filter to include it, again to exclude, again to clear.']]},
   quiz:{root:'#quiz',steps:[['choices','Tap an answer, or press its number.'],['guess','Not sure? It comes back sooner.'],['skip','Leave this question.'],['.quiz-tools','Go back, or see the note, the answer, similar questions and your misses.'],['look','Full screen, light or dark, and sounds.'],['end','End the quiz here. Your answers are kept.']]},
-  decks:{root:'#deckDialog',steps:[['#deckList .deck','Each deck is its own set of questions, with its own progress.'],['#deckList [data-do=open]','Switch to this deck.'],['#deckList [data-do=question]','Add, change or delete questions.'],['#deckList [data-do=tag]','Name and describe the tags you filter by.'],
-    ['#deckList [data-do=link]','Embed a PDF, such as a manual, so it opens without internet. Or replace a link in all questions at once.'],['#deckList [data-do=exam]','Set the rules of the mock exam.'],['#deckList [data-do=rename]','Rename the deck.'],['#deckList [data-do=delete]','Delete the deck and its progress on every device.'],['#deckDialog .main[aria-label^=New]','Start an empty deck.'],['#deckDialog .actions','Make a deck from a file, or save only this deck.']]},
+  decks:{root:'#deckDialog',steps:[['#deckList .deck','Each deck is its own set of questions, with its own progress. The blue dot marks the open one.'],['#deckList [data-do=open]','Tap another deck to open it.'],['#deckList .deck-row .round','The arrow shows what you can do with a deck.'],['#deckList .tasks [data-do=question]','Add or change questions. Select many to tag, reset, move or delete them at once.'],
+    ['#deckList [data-do=link]','Where questions came from. Embed a PDF, such as a manual, so it opens without internet. Rename or remove a source in all questions at once.'],['#deckList [data-do=exam]','Set the rules of the mock exam.'],['#deckList [data-do=delete]','Delete the deck and its progress on every device.'],['allTags','Tags are shared by all decks. Rename or describe one here and it changes everywhere.'],['#deckDialog [data-act^=pick]','Make a deck from a file, or save only the open deck to one.'],['#deckDialog .main[aria-label^=New]','Start an empty deck.']]},
   sync:{root:'#studyDialog',steps:[['syncMethod','Device code: your devices keep each other up to date, no account needed. Nostr account: the same, but each device signs in. Linked file: one file with everything in it.'],['addButton','On a device you already use, press this to get a code for the next one.'],['joinCode','On the next device, type or scan that code here. That’s all.'],['accountSettings','Sign in the same way on each device. No account yet? Make one here.'],['syncMore','Several relays, or a copy of your sync key for the day you lose your devices.'],['link','Pick the file to keep everything in.'],['loadFile','Load decks, progress and settings from a file. You choose whether they add to yours or replace them.'],['saveFile','Save everything to one file, whichever way you sync.']]}
 }
 let tourStep = -1
@@ -2941,6 +3312,7 @@ function show(step=0) {
       `<span>${style ? `<span class="sr">${{correct:'Correct answer',wrong:'Your answer, wrong',selected:'Your answer'}[style]}: </span>` : ''}${choiceHTML(q,q.choices[i])}</span></button>`
   }).join('')
   highlight()
+  if (step && choice === undefined) { $('answerActions').inert = true; setTimeout(() => { $('answerActions').inert = false },300) } // A second tap on Next must not land on what takes its place.
   $('feedback').innerHTML = feedbackHTML(q,choice,showKey)
   $('feedback').hidden = !told
   $('feedback').dataset.result = !told || choice === undefined || q.answer === null ? '' : choice === q.answer ? 'right' : 'wrong'
@@ -3264,13 +3636,21 @@ document.addEventListener('paste',e => {
 const deckTitle = (id=deckId,decks=readDecks().decks) => decks[id]?.name || (id ? 'Untitled deck' : builtIn.metadata.title || originalTitle)
 const sharesQuestions = input => input.questions.some(q => bank.some(b => b.id === q.id && b.question === q.question) || sameQuestion(q))
 const fileTitle = (input,file) => deckName(input.metadata.title && input.metadata.title !== originalTitle ? input.metadata.title : file.name.replace(/\.json$/i,'')) || 'New deck'
-function updateDecks() {
+// The list reads every deck, so it is only made when it shows.
+function updateDecks(list=$('deckDialog').open) {
   const {decks} = readDecks(), ids = Object.keys(decks).filter(id => !decks[id].deleted)
   $('deckSelect').innerHTML = ids.map(id => `<option value="${id}">${escapeHTML(deckTitle(id,decks))}</option>`).join(''); $('deckSelect').value = deckId
   document.title = $('pageTitle').textContent = deckTitle()
-  $('deckList').innerHTML = ids.map(id => `<div class="deck" data-id="${id}"><span>${escapeHTML(deckTitle(id,decks))}${id === deckId ? ' (open)' : ''}</span><div><button data-do="${id === deckId ? `question" aria-label="Questions" title="Add or change questions">${icon('list')}<span>Questions</span></button><button data-do="tag" aria-label="Tags" title="Rename or describe tags">${icon('tag')}<span>Tags</span></button><button data-do="link" aria-label="Links, PDFs" title="Embed PDFs in the deck, or replace links">${icon('link')}<span>Links, PDFs</span></button><button data-do="exam" aria-label="Mock exam" title="Set the rules of the mock exam">${icon('exam')}<span>Mock exam</span>` : 'open" title="Switch to this deck">Open'}</button>${roundButton('edit','Rename','data-do="rename"')}${roundButton('trash','Delete','data-do="delete"','danger')}</div></div>`).join('')+(decks[''].deleted ? `<div class="deck" data-id=""><span>${originalTitle}</span><button data-do="restore" title="Restore the original deck">Bring back</button></div>` : '')
+  if (!list) return
+  const act = (name,sign,label,title,style='') => `<button data-do="${name}" class="${style}" title="${title}">${icon(sign)}<span>${label}</span></button>`
+  $('deckList').innerHTML = ids.map((id,i) => {
+    const open = id === deckId, count = readable(id)?.questions.length, facts = count === undefined ? 'can’t be read' : plural(count,'question')
+    return `<div class="deck${open ? ' open' : ''}" data-id="${id}"><div class="deck-row"><button class="item" data-do="${open ? 'question' : 'open'}"${open ? ' aria-current="true"' : ''} title="${open ? 'See and change its questions' : 'Open this deck'}"><span>${escapeHTML(deckTitle(id,decks))}</span><small>${facts}</small></button>${roundButton('chevron',`Tools for ${escapeHTML(deckTitle(id,decks))}`,`data-act="unfoldDeck" aria-expanded="${open}" aria-controls="deckTools${i}"`)}</div><div id="deckTools${i}" class="tasks"${open ? '' : ' hidden'}>${open ? act('question','list','Questions','Add, change, tag, move or delete questions')+act('link','link','Sources','Where questions came from, and the PDFs they show')+act('exam','exam','Mock exam','Set the rules of the mock exam') : act('open','play','Open','Switch to this deck')}${act('rename','edit','Rename','Rename the deck')}${act('delete','trash','Delete','Delete the deck','danger')}</div></div>`
+  }).join('')
+  $('allTags').innerHTML = `<span>Tags</span><small>${allTags().size} in all decks</small>`
 }
-function openDecks() { updateDecks(); openDialog('deckDialog'); seen() }
+function unfoldDeck(button) { const open = button.ariaExpanded !== 'true'; button.setAttribute('aria-expanded',open); $(button.getAttribute('aria-controls')).hidden = !open }
+function openDecks() { updateDecks(true); openDialog('deckDialog'); seen() }
 // A linked file may just be being read. That takes a moment.
 const fileRead = async () => { while (fileBusy) await sleep(50) }
 async function openDeck(id) {
@@ -3305,8 +3685,7 @@ $('deckList').onclick = async e => {
     const name = deckName(prompt('Deck name:',deckTitle(id)))
     if (!name) return
     state.decks[id] = {name,updated}
-  } else if (action === 'restore') state.decks[id] = {name:'',updated}
-  else {
+  } else {
     if (!confirm(`Delete “${deckTitle(id)}” and its progress on all devices?`)) return
     // There is always one deck, so deleting the last one starts an empty one.
     const last = Object.values(state.decks).filter(deck => !deck.deleted).length < 2, name = last && deckName(prompt('This is your only deck. Name the empty one that replaces it:','My deck'))
@@ -3378,7 +3757,7 @@ async function resetApp() {
 function restart() { leaving = true; reloadApp() }
 const syncMethod = () => relay ? syncBy === 'code' ? 'code' : 'nostr' : file ? 'link' : 'off'
 // The key stays, so turning sync on again carries on with the same devices.
-function clearSync() { relay = ''; clearTimeout(syncTimer); syncDue = false; unlinkAll(); hangUp(); saveSyncSettings(); syncShow() }
+function clearSync() { relay = ''; clearTimeout(syncTimer); syncDue = false; unlinkAll(); hangUp(); saveSyncSettings(); showSync() }
 function createSigner(connection) {
   if (syncBy === 'key') {
     const key = fromKeyText('nsec',$('accountKey').value)
@@ -3459,7 +3838,7 @@ const memoryKey = 'practice-sync', newMemory = () => ({device:newAddress(),devic
 let memory = {...newMemory(),...recall(memoryKey)}
 const keepMemory = () => remember(memoryKey,memory)
 let alone = false // While the first other device is being added there is nobody to sync with yet.
-const syncOn = () => !!(relay && syncSecret && !alone), syncPending = () => syncDue
+const syncOn = () => !!(relay && syncSecret && !alone)
 
 // What a deck's file says about itself that is not an answer or an edit. Of two versions the same one wins on every device.
 const deckExtras = ({metadata}) => Object.fromEntries(Object.entries(metadata).filter(([key]) => !['deck','title','base','sync_edits','tag_definitions'].includes(key) && !(key === 'manual' && metadata.manual?.edited)))
@@ -3605,17 +3984,16 @@ function foreign(key,value,rows) {
   return !deck.deleted && !rows.has(key) && (kind === 'picture' || ['question','tag'].includes(kind) && (value[0] === null || kind === 'question' && missesPicture(value)))
 }
 
-// ---- The relays ----
-
 // ---- One sync ----
 const tooLarge = new Set() // Questions with too much in them to sync.
-// Read what is new, join it, then send each group that says something else here than there.
-const readRows = new Map(), sentIds = new Set() // The rows of the events read or sent lately, by label, and what this device sent.
+const readRows = new Map() // The rows of the events read or sent lately, by label.
+const keyNow = () => syncSecret, syncTags = owner => [['t',owner.label('rows')]], syncFilter = owner => ({authors:[owner.pubkey],'#t':[owner.label('rows')]}), syncMargin = 600, backupsHoldAll = false, placeOf = () => memory
 // What came is stored first and only then counts as seen, so a sync that breaks off here just reads it again. Returns whether it changed anything.
 const whatIsKnown = decks => Object.keys(decks).sort().join()+pictureById.size
 async function joinEvents(owner,events,again) {
   const read = []
   let count = 0
+  if (!events.length) return false
   for (const [label,event] of events) {
     syncStep(true,++count,events.length)
     const [id,at] = memory.seen[label] || [], late = event.created_at < at || event.created_at === at && event.id > id // Sent before what is there now, by a device that didn't know of that yet. Its rows still count.
@@ -3627,6 +4005,7 @@ async function joinEvents(owner,events,again) {
     if (whole(content?.groups,1,4096)) memory.groups = Math.max(memory.groups,content.groups)
     read.push([label,event,rows,late])
   }
+  if (!syncSecret || keyOwner(syncSecret) !== owner) return false // Another key was chosen meanwhile.
   const changed = read.length > 0 && takeRows(read.map(([,,rows]) => rows))
   const decks = readDecks().decks, known = whatIsKnown(decks)
   for (const [label,event,rows,late] of read) {
@@ -3639,168 +4018,69 @@ async function joinEvents(owner,events,again) {
 }
 // Only what differs from this is read or sent, so a sync with nothing new costs one question to the relay.
 function saw(label,event,rows) { readRows.set(label,{id:event.id,rows}); memory.seen[label] = [event.id,event.created_at,null]; memory.newest = Math.max(memory.newest,event.created_at) }
-async function syncOnce(asked) {
-  const open = line, now = await openLine(), owner = keyOwner(syncSecret), mark = owner.label('rows'), from = {authors:[owner.pubkey],'#t':[mark]}
-  const sayDevice = after => { if (Date.now()-(memory.devices[memory.device]?.at || 0) > after) memory.devices[memory.device] = {name:deviceName(),at:Date.now()} }
-  let received = false, sent = 0, full = !memory.newest || Date.now()-memory.checked > 6048e5 || memory.partly && now.all()
-  if (now.spare && full && !memory.newest) throw Error('Cannot reach the relay') // The others don't have it all.
-  sayDevice(216e5) // Four times a day, or when there is something to send anyway.
-  // An open connection has told of everything already, unless it was quiet for a while. Then it may be dead, or have missed something.
-  if (full || asked || now !== open || !now.heard || Date.now()-syncedAt > 3e5) {
-    let {newest,sure} = await now.get({...from,...(!full && {since:memory.newest-600})},true)
-    if (!full && !newest.size && !now.spare) { full = true; ({newest,sure} = await now.get(from,true)) } // Not even the last one is there, so the relay lost things.
-    // What a relay lost is sent again.
-    if (full && sure) for (const [label,[id,at]] of Object.entries(memory.seen)) if (id && !(newest.get(label)?.created_at >= at)) { delete memory.seen[label]; readRows.delete(label) }
-    received = await joinEvents(owner,[...newest])
-    if (full) { memory.checked = Date.now(); if (sure) memory.partly = false }
-  }
-  for (let round = 0; ; round++) {
-    if (!syncSecret || keyOwner(syncSecret) !== owner) return {received,sent}
-    if (round > 6) { if (!sent && !received) throw Error('Other devices are syncing a lot. Trying again soon'); syncAgain = true; break } // You answer faster than it sends, or another device does. That isn't a failure, so go on right after this.
-    const known = whatIsKnown(readDecks().decks)
-    for (const [label,then] of Object.entries(memory.waiting)) if (then !== known) { delete memory.waiting[label]; readRows.delete(label); memory.seen[label] = ['',0,null] }
-    const rows = ownRows(), groups = groupRows(rows), names = new Map([...groups.keys()].map(name => [owner.label(name),name]))
-    const due = [...new Set([...names.keys(),...Object.keys(memory.seen)])].filter(label => memory.seen[label]?.[2] !== sumOf(groups.get(names.get(label))))
-    if (!due.length) break
-    // To change one, its rows must be known. If another device is faster, this one hears of it or is refused, and joins its rows then.
-    const unread = due.filter(label => memory.seen[label] && readRows.get(label)?.id !== memory.seen[label][0]), parts = []
-    for (let i = 0; i < unread.length; i += 100) parts.push(now.get({authors:[owner.pubkey],'#d':unread.slice(i,i+100)}))
-    if (await joinEvents(owner,(await Promise.all(parts)).flatMap(({newest}) => [...newest]),true)) { received = true; continue }
-    // The deck list goes first and pictures next, since other devices need them to place the rest.
-    const rank = label => { const keys = [...groups.get(names.get(label))?.keys() || []]; return keys.some(key => key.startsWith('["deck"')) ? 0 : keys.some(key => key.startsWith('["picture"')) ? 1 : 2 }, start = Math.max(memory.newest,nextStamp())
-    due.sort((a,b) => rank(a)-rank(b))
-    let count = 0, done = 0, failed, kept = Date.now()
-    const sending = new Set(), settle = async room => { while (sending.size > room) await Promise.race(sending); if (failed) throw failed }
-    const post = async (label,mine,event,together) => {
-      try {
-        if (event) {
-          sentIds.add(event.id); await now.send(event); sent++; saw(label,event,together)
-          memory.partly ||= !now.all(); memory.spared ||= now.spare // A relay that is away missed this.
-        }
-        memory.seen[label][2] = sumOf(mine)
-      } catch (error) { if (/replaced|newer/i.test(error.message)) { readRows.delete(label); memory.seen[label] ||= ['',0,null] } else failed ||= error } // Another device was faster. The next round joins its rows.
-      syncStep(true,++done,due.length)
-      if (Date.now()-kept > 2000) { kept = Date.now(); keepMemory() }
-    }
-    try {
-      for (const [i,label] of due.entries()) {
-        const mine = groups.get(names.get(label)) || new Map(), there = readRows.get(label)?.rows || new Map(), stays = [...there].filter(([key,value]) => foreign(key,value,rows)), stayKeys = new Set(stays.map(([key]) => key))
-        const differs = [...mine].some(([key,value]) => rowText(there.get(key)) !== rowText(value)) || [...there.keys()].some(key => !mine.has(key) && !stayKeys.has(key))
-        let event, together
-        if (differs) {
-          if (!count) { sayDevice(6e5); syncStep(true,0,due.length); syncRoom = Math.max(0,syncRoom-1) }
-          together = new Map([...stays,...mine])
-          try { event = await sealEvent(owner,label,{groups:memory.groups,rows:[...together]},Math.max(start+Math.floor(count++/10),(memory.seen[label]?.[1] || 0)+1),[['t',mark],...(now.spare ? [endsIn(604800)] : [])]) }
-          catch (error) {
-            if (!error.large) throw error
-            if (mine.size > 1) { memory.groups *= 2; break }
-            tooLarge.add(JSON.parse([...mine.keys()][0])[2]); memory.seen[label] = ['',0,sumOf(mine)]; continue
-          }
-        }
-        await settle(i && rank(label) !== rank(due[i-1]) ? 0 : now.lanes()-1)
-        const work = post(label,mine,event,together).finally(() => sending.delete(work)); sending.add(work)
-      }
-      await settle(0)
-    } finally { await Promise.allSettled(sending) }
-    keepMemory()
-  }
-  keepMemory()
-  if (memory.spared && now.all() && !memory.partly) { memory.spared = false; emptyBackups(syncSecret).then(done => { if (!done) memory.spared = true; keepMemory() }) } // Tried again after the next sync.
-  if (!now.heard) {
-    now.heard = true
-    now.listen({authors:[owner.pubkey],'#d':greetings.map(name => owner.label(name)),since:nextStamp()-30},hearGreeting); greetedAt = 0; setTimeout(sayHello,300)
-    now.listen({kinds:[pdfKind],authors:[owner.pubkey],'#d':[owner.label('pdf')],since:nextStamp()-30},event => readEvent(owner,event).then(({pdf}) => hearPDF(pdf,false)).catch(() => {})); askSource()
-    now.listen({...from,since:Math.max(0,memory.newest-60)},event => {
-      if (memory.seen[tagOf(event,'d')]?.[0] === event.id || sentIds.has(event.id)) return
-      heardOf.set(event.id,event); syncSoon(Date.now()-syncedAt < 1000 ? 300 : 20,true)
-    })
-  }
-  return {received,sent}
+async function dueGroups(owner,now) {
+  const known = whatIsKnown(readDecks().decks)
+  for (const [label,then] of Object.entries(memory.waiting)) if (then !== known) { delete memory.waiting[label]; readRows.delete(label); memory.seen[label] = ['',0,null] }
+  const rows = ownRows(), groups = groupRows(rows), names = new Map([...groups.keys()].map(name => [owner.label(name),name]))
+  const due = [...new Set([...names.keys(),...Object.keys(memory.seen)])].filter(label => memory.seen[label]?.[2] !== sumOf(groups.get(names.get(label)))), isRead = label => readRows.get(label)?.id === memory.seen[label]?.[0]
+  // To change one, its rows must be known.
+  const unread = due.filter(label => memory.seen[label] && !isRead(label)), parts = []
+  for (let i = 0; i < unread.length; i += 100) parts.push(now.get({authors:[owner.pubkey],'#d':unread.slice(i,i+100)}))
+  if (await joinEvents(owner,(await Promise.all(parts)).flatMap(({newest}) => [...newest]),true)) return
+  // The deck list goes first and pictures next, since other devices need them to place the rest.
+  const rank = label => { const keys = [...groups.get(names.get(label))?.keys() || []]; return keys.some(key => key.startsWith('["deck"')) ? 0 : keys.some(key => key.startsWith('["picture"')) ? 1 : 2 }
+  return due.map(label => {
+    const mine = groups.get(names.get(label)) || new Map(), sum = sumOf(mine)
+    let together
+    return {label,sum,stage:rank(label),
+      value() {
+        const there = isRead(label) && readRows.get(label)?.rows || new Map(), stays = new Map([...there].filter(([key,value]) => foreign(key,value,rows)))
+        if (![...mine].some(([key,value]) => rowText(there.get(key)) !== rowText(value)) && ![...there.keys()].some(key => !mine.has(key) && !stays.has(key))) return
+        sayDevice(6e5); together = new Map([...stays,...mine])
+        return {groups:memory.groups,rows:[...together]}
+      },
+      sent:event => readRows.set(label,{id:event.id,rows:together}),
+      split() {
+        if (mine.size > 1) { memory.groups *= 2; return 'again' }
+        tooLarge.add(JSON.parse([...mine.keys()][0])[2]); memory.seen[label] = ['',0,sum]; return 'skip'
+      }}
+  }).sort((a,b) => a.stage-b.stage)
 }
-const heardOf = new Map() // Events that arrived by themselves since the last sync.
+function syncMet(now,owner) {
+  now.listen({authors:[owner.pubkey],'#d':greetings.map(name => owner.label(name)),since:nextStamp()-30},hearGreeting); greetedAt = 0; setTimeout(sayHello,300)
+  now.listen({kinds:[pdfKind],authors:[owner.pubkey],'#d':[owner.label('pdf')],since:nextStamp()-30},event => readEvent(owner,event).then(({pdf}) => hearPDF(pdf,false)).catch(() => {})); askSource()
+}
 
 // ---- When to sync ----
-let syncTimer, syncing = null, syncAgain = false, syncDue = false, syncFails = 0, syncError = '', syncedAt = 0, syncAt = 0, syncRoom = 8, syncRoomAt = 0
-// Right after each change, but after a few in a row only every two seconds.
-function syncSoon(ms=10,heard=false) {
-  if (!syncOn()) return
-  if (!heard) { clearTimeout(tellTimer); tellTimer = setTimeout(tellRows,10) }
-  const now = Date.now()
-  syncRoom = Math.min(8,syncRoom+(now-syncRoomAt)/2000); syncRoomAt = now
-  const wait = document.hidden ? 0 : Math.max(ms,!heard && syncRoom < 1 ? (1-syncRoom)*2000 : 0)
-  if (syncDue && syncAt <= now+wait) return
-  clearTimeout(syncTimer); syncDue = true; syncAt = now+wait
-  syncTimer = setTimeout(() => syncNow(),wait)
+const syncPause = 10, lostHint = 'If you lost it, make a new sync key instead.'
+const changedHere = () => { clearTimeout(tellTimer); tellTimer = setTimeout(tellRows,10) }
+const syncWaits = asked => !asked && $('editor').open && (syncSoon(3000),true) // Nothing changes under your hands.
+async function syncRound(asked) {
+  syncStep(true)
+  await fileReady
+  memory = {...newMemory(),...memory,...recall(memoryKey)} // Another tab may have synced meanwhile.
+  const {received,sent} = await syncOnce(asked)
+  if (asked) notice(`Synced. ${received ? sent ? 'Sent and received changes.' : 'Received changes.' : sent ? 'Sent your changes.' : 'Nothing new.'} ${syncNews()}`.trim(),tooLarge.size > 0)
+  return received || sent > 0
 }
-function syncNow(asked) {
-  if (!syncOn()) return
-  clearTimeout(syncTimer); syncDue = false
-  if (syncing) { if (asked) return syncing.then(() => syncNow(true)); syncAgain = true; return syncing }
-  if (!asked && $('editor').open) return syncSoon(3000) // Nothing changes under your hands.
-  const job = async () => {
-    try {
-      syncStep(true)
-      await fileReady
-      memory = {...newMemory(),...memory,...recall(memoryKey)} // Another tab may have synced meanwhile.
-      let received = false
-      if (heardOf.size && line?.fit()) { const events = [...heardOf.values()].sort(newestFirst).reverse().map(event => [tagOf(event,'d'),event]); heardOf.clear(); received = await joinEvents(keyOwner(syncSecret),events) }
-      const result = await syncOnce(asked)
-      received ||= result.received; showTick = received || !!result.sent; syncFails = 0; syncError = ''; syncedAt = Date.now()
-      if (asked) notice(`Synced. ${received ? result.sent ? 'Sent and received changes.' : 'Received changes.' : result.sent ? 'Sent your changes.' : 'Nothing new.'} ${syncNews()}`.trim(),tooLarge.size > 0)
-    } catch (error) {
-      if (!error.moved && !syncOn()) return // Turned off meanwhile, and that said why.
-      keepMemory(); hangUp()
-      if (error.moved) useKey('')
-      // Said once if you asked. Then it tries again by itself: after 10 seconds, 20, 40, then every minute.
-      syncError = reason(error); if (asked || error.moved) notice('Not synced: '+syncError+'.',true)
-      if (syncOn()) { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(),!syncFails++ && backups().length ? 300 : Math.min(6e4,5000*2**Math.min(syncFails,4))*(.7+Math.random()*.3)) }
-    } finally { syncing = null; syncStep(false); setTimeout(openArrived); if (syncAgain) { syncAgain = false; syncSoon() } }
-  }
-  return syncing = inTurn(job)
-}
-// One tab syncs at a time. A phone can pause a tab in the middle of a sync, so one that gives no sign of life for 20 seconds loses its turn.
-const beatKey = 'practice-beat'
-async function inTurn(job) {
-  if (!navigator.locks?.request) return job()
-  for (let tries = 0, work; ; tries++) {
-    const steal = tries > 3 && !(Date.now()-recall(beatKey) < 20000)
-    try {
-      await navigator.locks.request('practice-sync',steal ? {steal} : {ifAvailable:true},lock => {
-        if (!lock) return
-        const beat = () => remember(beatKey,Date.now()), timer = setInterval(beat,5000)
-        beat(); return work = job().finally(() => { clearInterval(timer); forget(beatKey) })
-      })
-    } catch (error) { if (error.name !== 'AbortError') throw error } // Another tab took over. What this one began still ends well.
-    if (work) return work
-    await sleep(500)
-  }
-}
-async function removeDevice(id) {
-  const {name} = memory.devices[id]
-  if (!confirm(`Remove ${name}? It stops syncing the next time it connects, and keeps what it has. If you lost it, make a new sync key instead.`)) return
-  memory.devices[id] = {name,at:Date.now(),out:true}; keepMemory(); syncShow(); tellRows(); await syncNow()
-}
+function syncEnded() { syncStep(false); setTimeout(openArrived) }
 // While it syncs, both buttons show how far it is. All messages are popups: when you ask for a sync, and for a problem when you open its page.
 let syncDoing = false, syncDone = 0, syncTotal = 0, stepTimer
 function syncStep(doing,done=0,total=0) {
   syncDoing = doing; syncDone = done; syncTotal = total
-  if (!doing || !done) syncShow(); else stepTimer ||= setTimeout(() => { stepTimer = 0; syncShow() },100)
+  if (!doing || !done) showSync(); else stepTimer ||= setTimeout(() => { stepTimer = 0; showSync() },100)
 }
 const syncNews = () => [tooLarge.size && `Too large to sync: ${[...tooLarge].join(', ')}. Remove a picture or some text.`,line?.spare && 'The relay doesn’t answer, so backup relays stand in.',pdfStatus()].filter(Boolean).join(' ')
-function syncShow() {
+function showSync() {
+  if ($('nostrSettings').checkVisibility()) sayHello()
   const percent = syncDoing && syncTotal > 8 ? Math.floor(100*syncDone/syncTotal)+'%' : '', failed = !!relay && !syncDoing && !!syncError, others = otherDevices()
   for (const [i,button] of document.querySelectorAll('.syncs').entries()) { button.style.setProperty('--done',percent || 0); button.setAttribute('aria-busy',syncDoing); button.lastElementChild.textContent = percent || (i ? 'Sync now' : failed ? 'Not synced' : 'Sync') }
   spin(syncDoing); $('syncNow').classList.toggle('alert',failed); $('syncNow').classList.toggle('unset',!syncOn() && !file)
   $('syncNow').title = relay && syncError ? 'Not synced: '+syncError : tips['#syncNow']; $('devices').hidden = !syncOn()
-  $('deviceList').innerHTML = !syncOn() ? '' : deviceHTML(deviceName(),'This device')+others.map(([id,{name,at}]) => deviceHTML(name,online(id) ? '<span class="online">Open now</span>' : 'Last seen '+ago(at),roundButton('trash','Remove '+escapeHTML(name),`data-id="${escapeHTML(id)}" data-act="removeDevice"`,'danger'))).join('')
+  $('deviceList').innerHTML = syncOn() ? devicesHTML(online) : ''
   $('addButton').hidden = !syncOn() && syncBy !== 'code'; $('joinRow').hidden = syncBy !== 'code' || syncOn() && !!others.length; $('keyButtons').hidden = $('syncAsk').hidden = !syncOn(); $('signIn').textContent = syncOn() ? 'Sign in again' : 'Sign in'
 }
-document.addEventListener('visibilitychange',wakeLine)
-setInterval(() => {
-  if (document.hidden) return
-  if ($('nostrSettings').checkVisibility()) { sayHello(); syncShow() }
-  if (syncedAt && Date.now()-syncedAt > 3e5 && !syncError) syncNow()
-},15000)
+
 
 // ---- Devices open at the same time ----
 // They connect to each other directly, so a change arrives at once, also when the relay is slow or gone. The relay introduces them.
@@ -3845,18 +4125,18 @@ async function hearGreeting(event) {
     if (memory.device > id && window.RTCPeerConnection && !(missedLinks[id] > 2)) meet(id).catch(() => links.get(id)?.drop())
     else if (!message.to) greet({to:id})
   }
-  syncShow()
+  showSync()
 }
 async function meet(id,call) {
   if (!window.RTCPeerConnection || links.has(id) && !call) return
   links.get(id)?.drop()
-  const peer = new RTCPeerConnection(), link = {peer,channel:null,drop() { clearTimeout(late); peer.close(); if (links.get(id) === link) { links.delete(id); delete heardAt[id]; syncShow() } }}
+  const peer = new RTCPeerConnection(), link = {peer,channel:null,drop() { clearTimeout(late); peer.close(); if (links.get(id) === link) { links.delete(id); delete heardAt[id]; showSync() } }}
   const late = setTimeout(() => { if (!linked(id)) { missedLinks[id] = (missedLinks[id] || 0)+1; link.drop() } },20000)
   links.set(id,link)
   const use = channel => {
     let text = ''
     link.channel = channel; channel.onclose = link.drop
-    channel.onopen = () => { missedLinks[id] = 0; told ||= ownRows(); syncShow(); if (wanted?.from === id) wanted.direct = true; else askSource() }
+    channel.onopen = () => { missedLinks[id] = 0; told ||= ownRows(); showSync(); if (wanted?.from === id) wanted.direct = true; else askSource() }
     if (channel.readyState === 'open') channel.onopen()
     channel.onmessage = ({data}) => { if (!string(data)) return; text += data.slice(1); if (data[0] === '.') { const whole = text; text = ''; hearRows(whole,link) } } // Long messages come in pieces.
   }
@@ -3889,7 +4169,7 @@ function askPieces() {
   const now = wanted, pieces = []
   if (!now) return
   for (let n = 0; n < pieceCount(now.size) && pieces.length < piecesAtOnce; n++) if (!now.parts.has(n)) pieces.push(n)
-  now.asked = new Set(pieces); passPDF({to:now.from,need:now.id,pieces},now.direct); awaitPieces(); syncShow()
+  now.asked = new Set(pieces); passPDF({to:now.from,need:now.id,pieces},now.direct); awaitPieces(); showSync()
 }
 // Direct links get a moment to open. Without an answer it tries the other way, then any other device and the next PDF, ever more slowly.
 function awaitPieces() {
@@ -3920,7 +4200,7 @@ async function hearPDF({from,to,need,pieces,id,n,part},direct) {
     if (now.parts.size < pieceCount(now.size)) return askPieces()
     clearTimeout(now.timer)
     try { await keepSource(await new Blob([...now.parts].sort(([a],[b]) => a-b).map(([,bytes]) => bytes)).arrayBuffer(),now.id); notice(`${now.name} has arrived.`) } catch (error) { refused.set(now.id,`${now.name} can’t be kept here: ${storageProblems[error?.name] || why(error)}`); notice(refused.get(now.id),true) }
-    gotParts.delete(now.id); await openCopies(); syncShow()
+    gotParts.delete(now.id); await openCopies(); showSync()
   }
 }
 const pdfStatus = () => !wanted ? [...refused.values()].join(' ') : wanted.parts.size ? `Getting ${wanted.name} from another device: ${Math.floor(100*wanted.parts.size/pieceCount(wanted.size))}%.` : `${wanted.name} isn’t on this device yet. Keep the app open on a device that has it.`
@@ -3943,15 +4223,15 @@ function hearRows(text,link) {
     if ($('editor').open) return void setTimeout(() => hearRows(text,link),1000) // Nothing changes under your hands.
     rows = said.filter(row => Array.isArray(row) && string(row[0]))
   } catch { return }
-  try { takeRows([new Map(rows)]) } catch (error) { if (error.moved) { useKey(''); notice('Not synced: '+why(error),true) } syncError = reason(error); return syncShow() }
-  told = ownRows(); syncedAt = Date.now(); syncShow()
+  try { takeRows([new Map(rows)]) } catch (error) { if (error.moved) { useKey(''); notice('Not synced: '+why(error),true) } syncError = reason(error); return showSync() }
+  told = ownRows(); syncedAt = Date.now(); showSync()
   syncSoon(4000+Math.random()*3000,true) // The other device brings it to the relay. This one only checks a bit later.
 }
 
 // ---- Letting devices in ----
 // The sync key, wherever it comes from. Everything seen under another key no longer counts.
 function useKey(key) {
-  if (key !== syncSecret) { const {device} = memory; memory = {...newMemory(),device}; readRows.clear(); heardOf.clear(); unlinkAll(); hangUp(); keepMemory() }
+  if (key !== syncSecret) { const {device} = memory; memory = {...newMemory(),device}; readRows.clear(); unlinkAll(); hangUp(); keepMemory() }
   syncSecret = key; syncError = ''; tooLarge.clear(); saveSyncSettings()
 }
 const newKey = () => NostrSync.toHex(NostrSync.generateSecretKey())
@@ -4130,8 +4410,8 @@ const ACTIONS = {
   tour:step => tour(+step), tourBack:() => tour(tourStep-1), tourNext:() => tour(tourStep+1), showScores:() => showScores(),
   advance:at => advance(at && +at), back:() => index ? show(-1) : home(), again:() => start(mode), openAmber:() => { location.href = $('codeText').value },
   foldFilters() { foldFilters(this.ariaExpanded === 'true') }, foldSources() { foldSources(this.ariaExpanded === 'true') }, explainAll:() => explainAll(!historyNotes), filterHistory(kind) { filterHistory(this,kind) },
-  pick:id => $(id).click(), shut() { shut(this.closest('dialog')) }, showTab() { showTab(this) }, fillDefaults() { fillDefaults(this.form) }, syncNow:() => syncNow(true), removeDevice() { removeDevice(this.dataset.id) },
-  addItem:() => editKind() === 'link' ? embedPDF('',link => editItem('link',link)) : editItem(editKind()), removeItem:() => ({question:removeQuestion,tag:removeTag})[editKind()](),
+  pick:id => $(id).click(), shut() { shut(this.closest('dialog')) }, showTab() { showTab(this) }, fillDefaults() { fillDefaults(this.form) }, syncNow:() => syncNow(true), removeDevice,
+  addItem:() => editKind() === 'link' ? embedPDF('',link => editItem('link',link)) : editItem(editKind()), removeItem:() => ({question:removeQuestion,tag:removeTag,link:removeSource})[editKind()](), pickQuestions:() => pickQuestions(), tagPicked,resetPicked,movePicked,deletePicked, openTags() { $('deckDialog').close(); openEditor('tag') }, unfoldDeck() { unfoldDeck(this) },
   addChoice:() => addChoice(true), removeChoice() { this.parentElement.remove(); numberChoices() }, addPointer:() => addPointer({},true), removeRow() { this.parentElement.remove() },
   showPointer() { showPointer(this.parentElement) }, embedInRow() { embedInRow(this.closest('.pointer')) }, removePicture:i => setEditPictures(readEditPictures().toSpliced(i,1))
 }

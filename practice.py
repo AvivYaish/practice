@@ -148,7 +148,9 @@ def read_deck(path):
   """Open another deck file, or say plainly why not."""
   require(path.is_file(), f'There is no file {path.name} there.')
   try:
-    with locked(path): return Store(read_json(path))
+    with locked(path): deck = Store(read_json(path))
+    deck.path = path
+    return deck
   except (json.JSONDecodeError, UnicodeDecodeError, TypeError, AttributeError): raise ValueError(f"{path.name} is not a deck file.") from None
   except ValueError as error: raise ValueError(f"{path.name}: {error}") from None
 def to_json(data): return json.dumps(data, ensure_ascii=False, indent=2)
@@ -209,7 +211,7 @@ PICKED = defaultdict(set)  # The names of the hand-picked sets each question is 
 class Store(dict):
   def __init__(self, raw=None, known=None):
     # `known` is a deck whose questions and metadata have been checked already.
-    self.version = None  # Which version of the file this is.
+    self.path, self.version = BANK, None  # Its file, and which version of that this is.
     if raw is None:
       with locked(): raw, self.version = read_json(BANK), version_of(BANK)
     require(isinstance(raw, dict), "Invalid deck.")
@@ -246,10 +248,10 @@ class Store(dict):
     values = (("question", {q["id"]: q for q in self.questions}, versions.get("questions", {})), ("tag", metadata.get("tag_definitions", {}), versions.get("tags", {})))
     return {(kind, key): {"value": rows.get(key), **stamps.get(key, {})} for kind, rows, stamps in values for key in rows | stamps}
 
-  def change(self, changes=None, imported=False, progress=False, renamed=None, manual=None):
+  def change(self, changes=None, imported=False, progress=False, renamed=None, manual=None, sets=None):
     # True means progress changed here. A dict is progress that was downloaded.
-    with locked():
-      current = self if self.version == version_of(BANK) else Store(read_json(BANK), self)
+    with locked(self.path):
+      current = self if self.version == version_of(self.path) else Store(read_json(self.path), self)
       require(changes is None or current.revision == self.revision, "Database changed elsewhere. Reopen the editor before saving.")
       raw = {**self, "questions": current.questions, "metadata": current["metadata"]} if changes is None else {**current, "metadata": deepcopy(current["metadata"])}
       # A new ID keeps the question's place and takes its progress along.
@@ -269,6 +271,7 @@ class Store(dict):
           versions[kind + "s"][key] = stamp
         raw["questions"] = list(rows["question"].values())
         if manual: metadata["manual"] = manual
+        if sets is not None: metadata["sets"], metadata["extras_edited"] = sets, max(clock(), metadata.get("extras_edited", 0) + 1)
       if progress is True and current["progress_updated"] > self["progress_updated"]: raw.update(merge_progress(progress_of(self), progress_of(current)))
       if isinstance(progress, dict): validate_snapshot(progress)
       if isinstance(progress, dict) or progress is False and changes is None and current["progress_updated"] > self["progress_updated"]:
@@ -280,10 +283,10 @@ class Store(dict):
       raw["progress_updated"] = max(clock(), previous + 1) if progress is True or renamed or raw["tracking"].keys() & removed else previous
       for key in removed: raw["tracking"].pop(key, None)
       updated = Store(raw, current)
-      write_database(BANK, updated)
+      write_database(self.path, updated)
       self.clear()
       self.update(updated)
-      self.revision, self.version = updated.revision, version_of(BANK)
+      self.revision, self.version = updated.revision, version_of(self.path)
 
 # What a valid answer or skip looks like in each list of a question's record.
 def has_text(*keys): return lambda item: isinstance(item, dict) and all(isinstance(item.get(key), str) for key in keys)
@@ -305,9 +308,9 @@ def validate_snapshot(row, editing=False):
       and all(list_of(track.get(field, []), valid) for field, valid in EVENTS.items())
       for qid, track in row["tracking"].items()), "Invalid progress tracking.")
 
+def is_reset(row): return list_of(row, lambda at: type(at) is int and at >= 0) and len(row) == 2
 def read_resets(value):
-  return {field: list(row) for field, row in (value if isinstance(value, dict) else {}).items()
-    if field in ("wrong", "correct", "skipped", "viewed", "exams") and list_of(row, lambda at: type(at) is int and at >= 0) and len(row) == 2}
+  return {field: list(row) for field, row in (value if isinstance(value, dict) else {}).items() if field in ("wrong", "correct", "guess", "skipped", "viewed", "exams") and is_reset(row)}
 
 def mark_reset(data, field): data["resets"] = {**read_resets(data.get("resets")), field: [clock()] * 2}
 
@@ -328,21 +331,22 @@ def merge_progress(own, remote):
   resets = read_resets(own.get("resets"))
   for field, row in read_resets(remote.get("resets")).items():
     if field not in resets or row > resets[field]: resets[field] = row
-  def kept(field, at):
-    try: return field not in resets or read_time(at) > resets[field][1]
+  def kept(field, at, own=None):
+    try: return all(read_time(at) > reset[1] for reset in (resets.get(field), own) if reset)
     except ValueError: return True
   tracking = {}
   for key in own["tracking"] | remote["tracking"]:
     a, b = own["tracking"].get(key, {}), remote["tracking"].get(key, {})
-    events = {field: [event for event in (a.get(field) or []) + (b.get(field) or []) if kept(field, event if field == "skipped" else event["at"])] for field in ("wrong", "correct", "skipped")}
+    reset = max((row["reset"] for row in (a, b) if is_reset(row.get("reset"))), default=None)  # Of a question that was made new again.
+    events = {field: [event for event in (a.get(field) or []) + (b.get(field) or []) if kept(field, event if field == "skipped" else event["at"], reset) and not (field == "correct" and event.get("guess") and not kept("guess", event["at"]))] for field in ("wrong", "correct", "skipped")}
     rights = {}
     for event in events["correct"]:
       if not rights.get(event["at"], {}).get("guess"): rights[event["at"]] = event
     fields = {
-      "viewed": min((at for at in (a.get("viewed"), b.get("viewed")) if at and kept("viewed", at)), default=None),
+      "viewed": min((at for at in (a.get("viewed"), b.get("viewed")) if at and kept("viewed", at, reset)), default=None),
       "wrong": [event for _, event in sorted({(event["at"], event["answer"]): event for event in events["wrong"]}.items())],
       "correct": [event for _, event in sorted(rights.items())],
-      "skipped": sorted(set(events["skipped"]))}
+      "skipped": sorted(set(events["skipped"])), "reset": reset}
     row = {field: value for field, value in {**b, **a, **fields}.items() if value}
     if 'skipped' in resets and unanswered(row) and valid_time(row.get('viewed')) and read_time(row['viewed']) <= resets['skipped'][1]:
       later = [at for at in (a.get('viewed'), b.get('viewed')) if valid_time(at) and read_time(at) > resets['skipped'][1]]
@@ -430,7 +434,7 @@ def deck_rows(identity, data, memory):
     CONTENT[identity] = data.revision, rows
   rows, progress = dict(CONTENT[identity][1]), merge_progress({**progress_of(data), "resets": {}}, {"tracking": {}, "filters": data["filters"], "updated": 0})
   for key, track in progress["tracking"].items():
-    row = {"viewed": track.get("viewed"), "wrong": [{"at": event["at"], "answer": event["answer"]} for event in track.get("wrong", [])], "correct": [{"at": event["at"], **({"guess": event["guess"]} if event.get("guess") else {})} for event in track.get("correct", [])], "skipped": track.get("skipped")}
+    row = {"viewed": track.get("viewed"), "wrong": [{"at": event["at"], "answer": event["answer"]} for event in track.get("wrong", [])], "correct": [{"at": event["at"], **({"guess": event["guess"]} if event.get("guess") else {})} for event in track.get("correct", [])], "skipped": track.get("skipped"), "reset": track.get("reset")}
     if row := {field: value for field, value in row.items() if value}: rows[row_key("answers", identity, key)] = canon(row)
   pairs = {key: list(map(compact, data["filters"][key])) for key in ("included", "excluded")}
   pairs["included"] = [pair for pair in pairs["included"] if pair not in pairs["excluded"]]
@@ -509,7 +513,7 @@ def join_deck(own, part):
     elif content is not None and key not in stamps and (key not in rows or rows[key] != content and not wins(rows[key], content)): rows[key] = content
   mine, theirs = extras_of(metadata), {**(part["info"].get("extras") or {})}
   if (metadata.get("manual") or {}).get("edited"): theirs.pop("manual", None)
-  if theirs and not (mine and wins(mine, theirs)): metadata = {**{key: value for key, value in metadata.items() if key not in mine}, **theirs}
+  if theirs and not (mine and ((mine.get("extras_edited") or 0) - (theirs.get("extras_edited") or 0) or (1 if wins(mine, theirs) else -1)) > 0): metadata = {**{key: value for key, value in metadata.items() if key not in mine}, **theirs}
   manual = part["info"].get("manual") or {}
   if (manual.get("edited") or 0) > ((metadata.get("manual") or {}).get("edited") or 0): metadata["manual"] = manual
   raw.update(merge_progress(progress_of(own), {"updated": 0, "tracking": part["tracking"], **{"filters": own["filters"], **{key: part["info"][key] for key in ("filters", *SETTINGS) if key in part["info"]}}}))
@@ -823,7 +827,7 @@ def sync_rows(line, owner, memory, fresh):
     received = join_events(owner, [(label_of(event), event) for event in sorted(events, key=lambda event: event["created_at"])], memory)
   settle_id()
   for attempt in range(8):
-    require(sent or attempt < 7, "Other devices are syncing a lot. Trying again soon")
+    require(sent or received or attempt < 7, "Other devices are syncing a lot. Trying again soon")
     known = what_is_known()
     for label, then in list(memory["waiting"].items()):
       if then != known:
@@ -965,8 +969,12 @@ def load_progress(path, loaded, replace):
     own, new, ids = progress_of(data), progress_of(loaded), {q["id"] for q in data.questions} | {q["id"] for q in loaded.questions}
     new["tracking"] = {key: row for key, row in new["tracking"].items() if key in ids}
     # Loading a file means you want its records back, so an earlier reset that would drop them no longer counts.
-    own["resets"], new["resets"] = {field: [clock(), 0] if any(valid_time(at) and read_time(at) <= before for at in times_of(new, field)) else [made, before] for field, (made, before) in read_resets(own.get("resets")).items()}, {}
-    merged = {**new, "resets": {}, "exams": read_scores(new.get("exams"))} if replace else {**merge_progress(own, new), **({"study": own["study"]} if own.get("study") else {})}
+    spare = lambda reset, times: [max(clock(), reset[0] + 1), 0] if any(valid_time(at) and read_time(at) <= reset[1] for at in times) else reset
+    new["resets"] = {field: spare(reset, times_of(new, field)) for field, reset in read_resets(own.get("resets")).items()}
+    for key, row in new["tracking"].items():
+      row.pop("reset", None)
+      if is_reset(reset := own["tracking"].get(key, {}).get("reset")): row["reset"] = spare(reset, [at for field in ("viewed", *EVENTS) for at in times_of({"tracking": {key: row}}, field)])
+    merged = {**new, "exams": read_scores(new.get("exams"))} if replace else {**merge_progress(own, new), **({"study": own["study"]} if own.get("study") else {})}
     rows = deck_rows(None, loaded, read_memory())  # Its questions and edits come along.
     CONTENT.pop(None, None)
     raw = join_deck(data, {"content": {(kind, key): (json.loads(text)[0], ({q["id"]: q for q in loaded.questions} if kind == "question" else loaded.definitions).get(key)) for name, text in rows.items() for kind, _, key in [json.loads(name)] if kind in ("question", "tag")}, "tracking": {}, "info": {}})
@@ -1781,7 +1789,7 @@ def pick(data, mode, study):
   if mode == 'today':
     due, fresh, count, more = today_plan(data, study)
     return mix_topics(due[:study['maxReviews']]) + mix_topics(random.sample(fresh, count)) + mix_topics(more)
-  questions = {'boss': lambda: boss_round(data, study), 'exam': lambda: study_pool(data)}.get(mode, lambda: pool(data.questions, *load_filters(data), data['tracking']))()
+  questions = {'boss': lambda: boss_round(data, study), 'exam': lambda: study_pool(data)}.get(mode, lambda: pool(data.questions, *load_filters(data), data['tracking'], study['readyDays']))()
   if mode != 'exam': return random.sample(questions, len(questions))
   questions = one_per_group(questions)
   size = min(len(questions), study['mock']['count'])
@@ -2220,28 +2228,20 @@ def delete_deck(path):
   note_deck(identity, title, deleted=True)
   patiently(Path.unlink, path)
 
-def restore_deck(path):
-  """Write the demo again. The web app beside this file holds it."""
-  packed = re.search(r'<script id="data" type="text/plain">(.*?)</script>', path.with_name('index.html').read_text(encoding='utf-8'), re.S)
-  require(packed, 'This index.html does not hold the deck.')
-  write_deck(path, json.loads(zlib.decompress(base64.b64decode(packed[1]), -15)))
-
 def open_deck():
   global BANK
-  folder, files = files_folder(), list(deck_files())
-  builtin = folder / 'db.json'
+  files = list(deck_files())
   field = text_field()
   picker = choices([deck_title(path) + (' (open)' if path.resolve() == BANK.resolve() else '') for path in files])
   picked = lambda text, action, style='': button(text, lambda: (action, picker.current_value), style)
   action = view('Decks', [Label('Decks are .json files in this folder. Sync shares them with your other devices, except the demo.'), Label(''), picker, Label(''), Label('Name for a new or renamed deck'), field],
-    [('Questions', 'edit'), ('Tags', 'tags'), ('Links and PDFs', 'links'), ('Mock exam', 'exam'), ('New', 'new', 'class:primary'), picked('Rename', 'rename'), picked('Delete', 'delete', 'class:excluded'), *([('Bring back the demo', 'restore')] if not builtin.exists() and (folder / 'index.html').exists() else []), ('Close', None)], focus=picker)
+    [('Questions', 'edit'), ('Tags', 'tags'), ('Sources and PDFs', 'links'), ('Mock exam', 'exam'), ('New', 'new', 'class:primary'), picked('Rename', 'rename'), picked('Delete', 'delete', 'class:excluded'), ('Close', None)], focus=picker)
   if action is None: return None
   if action in ('edit', 'tags', 'links', 'exam'):
     if action == 'exam': options_form(Store(), EXAM_RULES, 'Mock exam')
     elif action == 'links': edit_links()
     else: edit_bank(action == 'tags')
     return Store()
-  if action == 'restore': return restore_deck(builtin)
   if isinstance(action, tuple):
     action, path = action[0], files[action[1]]
     if action == 'delete': return delete_deck(path)
@@ -2259,18 +2259,20 @@ def open_deck():
   save_ui(open=path.name)
   return loaded
 
-SHOWN = {'Unviewed': 'New', 'Correct': 'Right', 'correct': 'right'}  # Shorter names on screen. Saved filters keep the long ones.
+SHOWN = {'Unviewed': 'New', 'Started': 'In progress', 'started': 'in progress', 'Correct': 'Right', 'correct': 'right'}  # Shorter names on screen. Saved filters keep the long ones.
 
 def is_skipped(q, row):
   """Seen or skipped but never answered, so an answer takes the question out. Resetting "skipped" makes those questions new again."""
   return unanswered(row) and bool(row.get('skipped') or row.get('viewed') and q['answer'] is not None)
 def source_names(q): return {source['name'] for source in q.get('sources', []) if source.get('name')} | PICKED.get(q['id'], set())
-def filters_for(q, tracking):
+def filters_for(q, tracking, days=STUDY['readyDays']):
   row = tracking.get(q['id'], {})
   guess = {('history', 'Guess')} if any(event.get('guess') for event in row.get('correct', [])) else set()
   if is_skipped(q, row): guess.add(('history', 'Skipped'))
+  if q['answer'] is not None and attempts(row) and right_days(row) < days: guess.add(('history', 'Started'))
   return guess | {('history', title) for title, field, present in HISTORY if field != 'skipped' and bool(row.get(field)) == present} | {('tag', t) for t in q.get('tags', [])} | {('source', name) for name in source_names(q)}
 
+RESETS = (('Unviewed', 'viewed'), ('Started', 'started'), ('Skipped', 'skipped'), ('Correct', 'correct'), ('Guess', 'guess'), ('Wrong', 'wrong'))
 UNIQUE = ('tag', 'Unique')
 TAG_ORDER = ('Unique', 'Overlapping', 'AI', 'Unreliable')  # These come first, or those the deck names under `tag_order`. The others follow by name.
 def unique_only(questions, tracking):
@@ -2281,11 +2283,13 @@ def unique_only(questions, tracking):
     if group and (group not in best or began(q) < began(best[group])): best[group] = q
   return [q for q in questions if not q.get('overlap') or best[q['overlap']] is q]
 
-def pool(bank, included=(), excluded=EXCLUDED, tracking=None):
-  included, excluded, tracking = set(included), set(excluded) - {UNIQUE}, tracking or {}
-  if UNIQUE in included: return unique_only(pool(bank, included - {UNIQUE}, excluded, tracking), tracking)
+def pool(bank, included=(), excluded=EXCLUDED, tracking=None, days=STUDY['readyDays']):
+  included, excluded, tracking = set(included), set(excluded), tracking or {}
+  if UNIQUE in included | excluded:
+    found = pool(bank, included - {UNIQUE}, excluded - {UNIQUE}, tracking, days); kept = {q['id'] for q in unique_only(found, tracking)}
+    return [q for q in found if (q['id'] in kept) == (UNIQUE in included)]
   groups = [group for kind in ('history', 'tag', 'source') if (group := {pair for pair in included if pair[0] == kind})]
-  return [q for q in bank if not (excluded & (filters := filters_for(q, tracking))) and all(filters & group for group in groups)]
+  return [q for q in bank if not (excluded & (filters := filters_for(q, tracking, days))) and all(filters & group for group in groups)]
 
 def in_sources(bank, included, excluded):
   """The questions from the sources you picked. Progress and Tags only look at these."""
@@ -2304,12 +2308,35 @@ def save_filters(data, included, excluded):
 def tag_names(data):
   return sorted(set(data.definitions) | {tag for q in data.questions for tag in q.get('tags', [])})
 
+def every_deck(data):
+  """The open deck, then the others. One that can't be read stays out."""
+  decks = [data]
+  for path in deck_files():
+    if path.resolve() != data.path.resolve():
+      with suppress(ValueError, OSError): decks.append(read_deck(path))
+  return decks
+def tag_text(decks, tag): return next((text for deck in decks if (text := deck.definitions.get(tag))), '')
+def tag_uses(decks): return {tag: [sum(tag in q.get('tags', []) for q in deck.questions) for deck in decks] for tag in sorted({tag for deck in decks for tag in tag_names(deck)})}
+def with_tags(decks, data, tags):
+  """The changes that give tags new to this deck the description they have in another."""
+  return {('tag', tag): text for tag in tags if tag not in data.definitions and (text := tag_text(decks, tag))}
+def change_tag(decks, old, new, description):
+  """A tag changes in every deck that has it. Without a new name it goes."""
+  for deck in decks:
+    if tag := old if old in tag_names(deck) else new if new in tag_names(deck) or deck is decks[0] and old is None else None:
+      changes = {('question', q['id']): {**q, 'tags': replace_tag(q['tags'], old, new)} for q in deck.questions if old is not None and old != new and old in q.get('tags', [])}
+      texts = {name: description if name == new else None for name in {tag, new} if name}
+      deck.change({**changes, **{('tag', name): text for name, text in texts.items() if deck.definitions.get(name) != text or name not in deck.definitions}})
+      before = load_filters(deck)
+      after = tuple(set(replace_tag(values, ('tag', old), ('tag', new) if new is not None else None)) for values in before)
+      if before != after: save_filters(deck, *after)
+
 HELP = """Deck: the open deck. Decks lists them, makes and renames them, edits questions, tags and links, and sets the mock exam's rules.
 Today's session: start here each day. Reviews come first, then new questions.
 Practice all, Mock exam, Boss round: practice everything, sit a mock exam, or replay misses. A question you skipped is a mini boss: one right answer beats it.
 Streak and Ready: your streak and how ready you are.
-History, Options, Sync: past answers and scores, settings, and syncing. Once a device is added in Options, changes sync by themselves.
-Filters: choose one to include it, again to exclude, again to clear. Unique keeps one question from each overlapping group. The Filters button hides or shows them.
+History, Settings, Sync: past answers and scores, settings, and syncing. Once a device is added in Settings, changes sync by themselves.
+Filters: choose one to include it, again to exclude, again to clear. Unique keeps one question from each overlapping group, or leaves only the others. In progress: started, but not ready yet. The Filters button hides or shows them.
 Clear selection clears your included filters. Reset erases one kind of record on every device.
 In a quiz: the numbers answer, Enter moves on, 5 marks a guess, 6 opens the manual and then its next page, 8 shows the note, o lists overlapping questions, 9 reveals the answer, 0 ends.
 Move with Tab or the arrow keys. Esc goes back."""
@@ -2317,15 +2344,15 @@ Move with Tab or the arrow keys. Esc goes back."""
 def home(data, notice='', work=None):
   study, tracking = read_study(data), data['tracking']
   included, excluded = load_filters(data)
-  chosen, everywhere = in_sources(data.questions, included, excluded), Counter(tag for q in data.questions for tag in filters_for(q, tracking))
-  counts = Counter(tag for q in chosen for tag in filters_for(q, tracking) if tag[0] != 'source') + Counter({tag: number for tag, number in everywhere.items() if tag[0] == 'source'})
+  chosen, everywhere = in_sources(data.questions, included, excluded), Counter(tag for q in data.questions for tag in filters_for(q, tracking, study['readyDays']))
+  counts = Counter(tag for q in chosen for tag in filters_for(q, tracking, study['readyDays']) if tag[0] != 'source') + Counter({tag: number for tag, number in everywhere.items() if tag[0] == 'source'})
   viewed = Counter(('source', name) for q in data.questions if tracking.get(q['id'], {}).get('viewed') for name in source_names(q))
   repeats = any(q.get('overlap') for q in data.questions)
   if repeats: counts[UNIQUE] = len(unique_only(chosen, tracking))
   order = data['metadata'].get('tag_order')
   if not list_of(order, lambda tag: isinstance(tag, str)): order = TAG_ORDER
-  groups = [('Progress', [('history', title) for title in ('Unviewed', 'Skipped', 'Correct', 'Guess', 'Wrong')]), ('Tags', [('tag', tag) for tag in sorted({*tag_names(data), *(['Unique'] if repeats else [])}, key=lambda tag: (order.index(tag) if tag in order else len(order), tag))]), ('Sources', sorted(tag for tag in counts if tag[0] == 'source'))]
-  count, questions = len(pool(data.questions, included, excluded, tracking)), study_pool(data)
+  groups = [('Progress', [('history', title) for title in ('Unviewed', 'Started', 'Skipped', 'Correct', 'Guess', 'Wrong')]), ('Tags', [('tag', tag) for tag in sorted({*tag_names(data), *(['Unique'] if repeats else [])}, key=lambda tag: (order.index(tag) if tag in order else len(order), tag))]), ('Sources', sorted(tag for tag in counts if tag[0] == 'source'))]
+  count, questions = len(pool(data.questions, included, excluded, tracking, study['readyDays'])), study_pool(data)
   due, _, fresh, more = today_plan(data, study, questions)
   bosses, minis, extra = boss_plan(data, study, questions)
   ready = sum(readiness(study, tracking.get(q['id'])) for q in questions if q['id'] in tracking)
@@ -2353,7 +2380,7 @@ def home(data, notice='', work=None):
   unfolded = filters_open()
   body.append(row(control(f"{'▾' if unfolded else '▸'} Filters", 'fold'), *([Label([('', 'Once to '), ('class:included', ' ✓ include '), ('', ', twice to '), ('class:excluded', ' ✗ exclude ')], dont_extend_width=True)] if unfolded else [])))
   if unfolded: body.append(
-    row(control('Clear selection', ('filter', None), enabled=bool(included)), *(control('Reset ' + SHOWN.get(field, field), ('reset', field), 'class:excluded', everywhere['history', title] != (len(data.questions) if field == 'viewed' else 0)) for title, field, _ in HISTORY)))
+    row(control('Clear selection', ('filter', None), enabled=bool(included)), *(control('Reset ' + SHOWN.get(field, field), ('reset', field), 'class:excluded', everywhere['history', title] != (len(data.questions) if field == 'viewed' else 0)) for title, field in RESETS)))
   # Every filter gets the same width so names and counts line up in columns.
   for title, tags in groups if unfolded else []:
     across = 5 if title == 'Progress' and columns >= 100 else max(1, columns // 36)  # Progress fits on one line.
@@ -2394,18 +2421,73 @@ def validate(q, allow_blank_tags=False):
 def read_tags(text):
   return list(dict.fromkeys(tag.strip() for tag in text.split(',') if tag.strip()))
 
+def change_many(data, decks, names):
+  """Tag, move or delete many questions, or make them new again. Returns what to say about it."""
+  ids, count = set(names), plural(len(names), 'question')
+  others = [(path, deck_title(path)) for path, identity in deck_files().items() if identity and path.resolve() != data.path.resolve()]
+  fields, notice = {'add tags': '', 'remove tags': ''}, ''
+  while True:
+    fields = as_fields(fields)
+    action = form('Change ' + count, fields, [('Save tags', 'tags', 'class:primary'), ('Make new again', 'reset'), *[(f'Move to {title}', ('move', path)) for path, title in others], ('Delete', 'delete', 'class:excluded'), ('Cancel', None)], notice, [Label('Tags in all decks: ' + (', '.join(tag_uses(decks)) or 'none') + '. Separate them with commas.')])
+    if action is None: return ''
+    chosen = [q for q in data.questions if q['id'] in ids]
+    if action == 'tags':
+      add, remove = (read_tags(fields[key].text) for key in ('add tags', 'remove tags'))
+      changes = {('question', q['id']): {**q, 'tags': tags} for q in chosen if (tags := list(dict.fromkeys([tag for tag in q.get('tags', []) if tag not in remove] + add))) != q.get('tags', [])}
+      if not changes:
+        notice = 'This changes nothing.'
+        continue
+      data.change({**with_tags(decks, data, add), **changes})
+      return f"Changed {plural(len(changes), 'question')}."
+    if action == 'reset':
+      if not confirm(f'Make {count} new again, on all devices? This erases their answers.', 'Erase'): continue
+      now = clock()
+      for key in ids & data['tracking'].keys(): data['tracking'][key] = {'reset': [max(now, (data['tracking'][key].get('reset') or [0])[0] + 1), now]}
+      data.change(progress=True)
+      return 'Done.'
+    if action == 'delete':
+      if not confirm(f'Delete {count} and their progress on all devices?', 'Delete'): continue
+      data.change({('question', key): None for key in ids})
+      return f'Deleted {count}.'
+    move_questions(data, decks, chosen, action[1])
+    return f'Moved {count} to {deck_title(action[1])}.'
+
+def move_questions(data, decks, chosen, path):
+  """Moved questions take their progress, tags, sources and embedded PDFs along. The other deck is written first, so nothing is lost if that fails."""
+  target, manual = read_deck(path), data['metadata'].get('manual') or {}
+  taken, moved, files = {q['id'].lower() for q in target.questions}, {}, {}
+  for q in chosen:
+    # Pages of this deck's own manual, and its hand-picked sets, need their full names elsewhere.
+    places, picked = places_of(q), [name for name, keys in (data['metadata'].get('sets') or {}).items() if q['id'] in keys]
+    new = {**q, 'id': 'LOCAL-' + uuid4().hex.upper() if q['id'].lower() in taken else q['id'], 'sources': [*q.get('sources', []), *({'name': name, 'url': '', 'collection': True} for name in picked)]}
+    if any(not place.get('url') for place in places):
+      full = lambda place: {'url': place.get('url') or f"{manual['url']}#page={place['page'] + (manual.get('page_offset') or 0):g}", **({'text': place['text']} if place.get('text') else {})}
+      new['validation'] = {**{key: value for key, value in q['validation'].items() if key != 'quote'}, 'pointers': [full(place) for place in places if place.get('url') or manual.get('url')]}
+    for place in places:
+      link = split_page(place['url'])[0] if place.get('url') else manual_link(manual)
+      if link and (source := source_of(data, link)): files[source_key(manual, link)] = source
+    moved[q['id']] = new
+  there = target['metadata'].get('manual') or {}
+  fresh = {link: source for link, source in files.items() if link not in (there.get('files') or {})}
+  target.change({**with_tags(decks, target, [tag for q in chosen for tag in q.get('tags', [])]), **{('question', q['id']): q for q in moved.values()}}, manual={**there, 'files': {**(there.get('files') or {}), **fresh}, 'edited': max(clock(), (there.get('edited') or 0) + 1)} if fresh else None)
+  target['tracking'].update({new['id']: data['tracking'][key] for key, new in moved.items() if key in data['tracking']})
+  target.change(progress=True)
+  data.change({('question', key): None for key in moved})
+
 def replace_tag(values, old, new):
   return list(dict.fromkeys(new if tag == old else tag for tag in values if tag != old or new is not None))
 
 def edit_bank(tag=False):
   data = Store()
-  old = next(iter(tag_names(data)), None) if tag else next((q['id'] for q in data.questions), None)
+  decks = every_deck(data)
+  old = next(iter(tag_uses(decks)), None) if tag else next((q['id'] for q in data.questions), None)
   fields, notice, texts = None, '', lambda: [field.text for field in fields.values()]
   query = text_field()
   while True:
-    records = data.definitions if tag else {q['id']: q for q in data.questions}
-    names = tag_names(data) if tag else [key for key, q in records.items() if query.text.casefold() in json.dumps(q, ensure_ascii=False).casefold()]
-    labels = names if tag else [key + '  ' + records[key]['question'].replace('\n', ' ') for key in names]
+    uses = tag_uses(decks) if tag else {}
+    records = {name: tag_text(decks, name) for name in uses} if tag else {q['id']: q for q in data.questions}
+    names = list(uses) if tag else [key for key, q in records.items() if query.text.casefold() in json.dumps(q, ensure_ascii=False).casefold()]
+    labels = [f"{name}  {plural(sum(counts), 'question')}" + (f' in {sum(map(bool, counts))} decks' if sum(map(bool, counts)) > 1 else '') for name, counts in uses.items()] if tag else [key + '  ' + records[key]['question'].replace('\n', ' ') for key in names]
     picker = choices(labels, names.index(old) if old in names else 0) if names else Label('No tags.' if tag else 'No questions found.')
     if names: picker.window.height = Dimension(max=6)
     fresh = fields is None
@@ -2416,12 +2498,12 @@ def edit_bank(tag=False):
         fields = dict(id=old or '', question=(q.get('question', ''), 2), choices=('\n'.join(text.replace('\n', '\n  ') for text in q.get('choices', ['', ''])), 4), answer='' if q.get('answer') is None else str(q['answer'] + 1), topic=q.get('topic', ''), tags=', '.join(q.get('tags', [])), note=(q.get('note', ''), 4), pictures='', **{'sidebar sources': (sources_text(data, q), 3)})
     label = 'tag' if tag else 'question'
     actions = [('New' if tag else 'New question', 'new'), ('Save ' + label, 'save'), button('Delete ' + label, 'delete', enabled=old is not None), ('Close', None)]
-    extra = [picker] if tag else [Label('Search'), query, button('Find', 'find'), picker, Label('Choices: one per line. Start a line with two spaces to continue the choice above it. Answer: choice number, or blank for Unscored.'), Label('Sidebar sources: one per line, as link | page | words to highlight. An embedded PDF goes by its name, such as Manual.pdf. Embed PDFs under Decks, Links and PDFs.'), Label(f"Pictures: type file paths to add, with ; between them, or none to remove all. Now: {len(pictures_of(records.get(old, {})))}.")]
-    if not tag: actions[-1:-1] = [('Add pictures from a folder', 'pictures')]
+    extra = [picker] if tag else [Label('Search'), query, button('Find', 'find'), picker, Label('Choices: one per line. Start a line with two spaces to continue the choice above it. Answer: choice number, or blank for Unscored.'), Label('Sidebar sources: one per line, as link | page | words to highlight. An embedded PDF goes by its name, such as Manual.pdf. Embed PDFs under Decks, Sources and PDFs.'), Label(f"Pictures: type file paths to add, with ; between them, or none to remove all. Now: {len(pictures_of(records.get(old, {})))}.")]
+    if not tag: actions[-1:-1] = [('Add pictures from a folder', 'pictures'), *([(f'Change all {len(names)} found', 'all')] if names else [])]
     fields = as_fields(fields)
     if fresh: before = texts()
     action = form('Tags' if tag else 'Questions', fields, actions, notice, extra)
-    if action is None or isinstance(action, int) or action in ('new', 'find', 'pictures'):
+    if action is None or isinstance(action, int) or action in ('new', 'find', 'pictures', 'all'):
       if not keeps_edits(before, texts()): continue
     if action is None: return
     if isinstance(action, int) or action in ('new', 'find'):
@@ -2430,6 +2512,10 @@ def edit_bank(tag=False):
       continue
     notice = ''
     try:
+      if action == 'all':
+        notice, fields = change_many(data, decks, names), None
+        if old not in {q['id'] for q in data.questions}: old = next((q['id'] for q in data.questions), None)
+        continue
       if action == 'pictures':
         folder = text_field()
         if form('Add pictures', {'folder': folder}, [('Add', True, 'class:primary'), ('Close', None)], extra=[Label('Name each picture after its question ID, such as Q1.png.')]):
@@ -2441,14 +2527,10 @@ def edit_bank(tag=False):
         require(new is None or new and ',' not in new and (old is not None or new not in names), 'Enter a new tag name, without commas.')
         if new in names and new != old:
           if not confirm(f'Merge tag "{old}" into "{new}"?', 'Merge'): continue
-          if description == data.definitions.get(old, ''): description = data.definitions.get(new, '')
-        if new is None and not confirm(f'Delete tag "{old}" from all questions?', 'Delete'): continue
-        if new == old and description == data.definitions.get(old, ''): continue
-        changes = {('question', q['id']): {**q, 'tags': replace_tag(q['tags'], old, new)} for q in data.questions if old is not None and old != new and old in q.get('tags', [])}
-        data.change({**changes, **{('tag', name): description if name == new else None for name in (old, new) if name}})
-        before = load_filters(data)
-        after = tuple(set(replace_tag(values, ('tag', old), ('tag', new) if new is not None else None)) for values in before)
-        if before != after: save_filters(data, *after)
+          if description == records.get(old, ''): description = records.get(new, '')
+        if new is None and not confirm(f'Delete tag "{old}" from all questions in all decks?', 'Delete'): continue
+        if new == old and description == records.get(old, ''): continue
+        change_tag(decks, old, new, description)
         old, fields = new, None
       elif action == 'save' or confirm('Delete this question?', 'Delete'):
         q = None
@@ -2470,7 +2552,7 @@ def edit_bank(tag=False):
             reminder = 'Edited locally. Recheck the answer.'
             q.update(validation={key: value for key, value in {**q['validation'], 'status': 'not_checked'}.items() if key != 'quote'}, note=q['note'] if reminder in q['note'] else (q['note'] + '\n' + reminder).strip())
         filled = lambda q: q and {**q, **{key: q.get(key) or empty for key, empty in (('topic', ''), ('note', ''), ('tags', []))}}  # An empty one is the same as none.
-        if filled(q) != filled(records.get(old)): data.change({**({('question', old): None} if old else {}), **({('question', q['id']): q} if q else {})}, renamed=(old, q['id']) if q and old and q['id'] != old else None)
+        if filled(q) != filled(records.get(old)): data.change({**(with_tags(decks, data, q['tags']) if q else {}), **({('question', old): None} if old else {}), **({('question', q['id']): q} if q else {})}, renamed=(old, q['id']) if q and old and q['id'] != old else None)
         old, fields = q['id'] if q else None, None
     except Exception as error: notice = str(error)
 
@@ -2492,7 +2574,7 @@ def source_of(data, link): return sources_of(data['metadata']).get(source_key(da
 def checked_link(data, typed):
   link = stored_link(typed)
   require(valid_link(link), 'Use a link that starts with https://, or a PDF on this computer, such as C:\\folder\\file.pdf.')
-  require(not link.startswith(OWN_PDF) or link in used_links(data), f'{typed.strip()} is not in this deck. Embed it first, under Decks, Links and PDFs.')
+  require(not link.startswith(OWN_PDF) or link in used_links(data), f'{typed.strip()} is not in this deck. Embed it first, under Decks, Sources and PDFs.')
   return link
 def sources_text(data, q):
   """What backs up an answer, one per line, as you edit it."""
@@ -2550,28 +2632,60 @@ def replace_link(data, old, typed):
     page, rest = split_page(place['url'])[1], {key: value for key, value in place.items() if key != 'url'}
     return {'page': int(page), **rest} if page and new == manual_link(manual) else {'url': new + (f'#page={page}' if page else ''), **rest}
   data.change({('question', q['id']): {**q, 'validation': {**q['validation'], 'pointers': [*map(moved, q['validation']['pointers'])]}} for q in users}, manual=manual if main or source else None)
+def rename_source(data, old, new):
+  """Rename a source, or take it from its questions if there is no new name. Hand-picked sets count too."""
+  if old == new: return
+  swap = lambda sources: [{**source, 'name': new} if source.get('name') == old else source for source in sources if new or source.get('name') != old]
+  sets = data['metadata'].get('sets') or {}
+  rest = {name: ids for name, ids in sets.items() if name != old}
+  if old in sets and new: rest[new] = list(dict.fromkeys([*rest.get(new, []), *sets[old]]))
+  data.change({('question', q['id']): {**q, 'sources': swap(q['sources'])} for q in data.questions if any(source.get('name') == old for source in q.get('sources', []))}, sets=rest if old in sets else None)
+  for key in sets.get(old, []): PICKED[key].discard(old)
+  before = load_filters(data)
+  after = tuple(set(replace_tag(values, ('source', old), ('source', new) if new else None)) for values in before)
+  if before != after: save_filters(data, *after)
+def drop_link(data, link):
+  """Take a link and its PDF out of the deck and its questions."""
+  manual = data['metadata'].get('manual') or {}
+  key, main = source_key(manual, link), link == manual_link(manual)
+  points = lambda place: split_page(place['url'])[0] == link if place.get('url') else main
+  users = [q for q in data.questions if any(map(points, places_of(q)))]
+  changes = {('question', q['id']): {**q, 'validation': {**{name: value for name, value in q['validation'].items() if name != 'quote' or not main}, 'pointers': [{name: value for name, value in place.items() if name != 'ends'} for place in places_of(q) if not points(place)]}} for q in users}
+  if main or key in (manual.get('files') or {}):
+    manual = {name: value for name, value in manual.items() if not main or name not in ('url', 'local', 'page_offset')}
+    manual = {**manual, 'files': {other: row for other, row in (manual.get('files') or {}).items() if other != key}, 'edited': max(clock(), (manual.get('edited') or 0) + 1)}
+  else: manual = None
+  data.change(changes, manual=manual)
+
 def edit_links():
   data, picked, notice = Store(), 0, ''
   while True:
-    used = used_links(data).most_common()
+    names = Counter(name for q in data.questions for name in source_names(q))
+    used = [*((('name', name), number) for name, number in sorted(names.items())), *used_links(data).most_common()]
     picked = min(picked, max(0, len(used) - 1))
-    link = used[picked][0] if used else ''
+    entry = used[picked][0] if used else ''
+    named = isinstance(entry, tuple)  # Where questions came from. The others are links.
+    link = '' if named else entry
     source = source_of(data, link)
-    picker = choices([f"{readable_link(url)}  {plural(number, 'question')}{', embedded' * bool(source_of(data, url))}" for url, number in used], picked) if used else Label('No links yet.')
-    fields, about = {'link': readable_link(link)} if used else {}, 'An embedded PDF is part of the deck and opens without internet.' + (f" This link has one: {source['name']}." if source else '')
+    picker = choices([f"{url[1] if isinstance(url, tuple) else readable_link(url)}  {plural(number, 'question')}{', embedded' * bool(isinstance(url, str) and source_of(data, url))}" for url, number in used], picked) if used else Label('No links yet.')
+    shown = entry[1] if named else readable_link(link)
+    fields, about = {'name' if named else 'link': shown} if used else {}, 'An embedded PDF is part of the deck and opens without internet.' + (f" This link has one: {source['name']}." if source else '')
     embeds = [('Replace PDF' if source else 'Embed its PDF', 'embed'), *([('Remove PDF', 'remove', 'class:excluded')] if source else [])] if is_pdf(link) else []
-    action = form('Links and PDFs', fields, [*([('Replace link', 'save', 'class:primary'), *embeds] if used else []), ('Embed a new PDF', 'new'), ('Close', None)], notice, [picker, Label(about), *([Label('Replacing a link replaces it in all questions. Pages and highlights stay.')] if used else [])])
-    if used and (action is None or isinstance(action, int)) and not keeps_edits(readable_link(link), fields['link'].text): continue
+    action = form('Sources and PDFs', fields, [*([('Rename' if named else 'Replace link', 'save', 'class:primary'), *embeds, ('Remove this source', 'drop', 'class:excluded')] if used else []), ('Embed a new PDF', 'new'), ('Close', None)], notice, [picker, Label(about), *([Label('Replacing a link replaces it in all questions. Pages and highlights stay.')] if used else [])])
+    if used and (action is None or isinstance(action, int)) and not keeps_edits(shown, next(iter(fields.values())).text): continue
     if action is None: return
     notice = ''
     if isinstance(action, int): picked = action
     else:
       try:
-        if action == 'save': replace_link(data, link, fields['link'].text)
+        if action == 'drop':
+          if confirm('Remove this source on all devices? Its questions stay.', 'Remove'): rename_source(data, entry[1], '') if named else drop_link(data, link)
+        elif action == 'save' and named: rename_source(data, entry[1], fields['name'].text.strip() or entry[1])
+        elif action == 'save': replace_link(data, link, fields['link'].text)
         elif action in ('embed', 'new') and (path := path_dialog('Embed a PDF', '')):
           new = set_source(data, link if action == 'embed' else '', path)
           notice = f'Embedded {path.name}.'
-          if action == 'new': picked, notice = [*dict(used_links(data).most_common())].index(new), f'Embedded. To show it beside a question, add {readable_link(new)} to the sidebar sources of that question.'
+          if action == 'new': picked, notice = len(names) + [*dict(used_links(data).most_common())].index(new), f'Embedded. To show it beside a question, add {readable_link(new)} to the sidebar sources of that question.'
         elif action == 'remove' and confirm('Remove the PDF from this deck on all devices? ' + ('Questions that show it then have nothing to open.' if no_web(link) else 'Its links then open online.'), 'Remove'): set_source(data, link)
       except Exception as error: notice = str(error)
 
@@ -2582,7 +2696,7 @@ def demo_used():
 
 SYNC_METHODS = {'Off': ('off', 'Your progress stays on this computer.'), 'Device code': ('code', 'Your devices keep each other up to date. No account needed.'), 'Nostr account': ('nostr', 'The same, but each device signs in with one account.'), 'Linked file': ('link', 'Keeps all your decks and progress in a file you choose, such as one in a cloud folder.')}
 def save_copy():
-  path = path_dialog('Save', files_folder() / 'practice-copy.json')
+  path = path_dialog('Export', files_folder() / 'practice-copy.json')
   if path and path.is_dir(): path /= 'practice-copy.json'
   if path is None or path.exists() and not confirm(f'Replace {path.name}?', 'Replace'): return ''
   require(path not in deck_files(), 'That is one of your decks. Choose another name.')
@@ -2590,13 +2704,14 @@ def save_copy():
   missing = sorted({source['name'] for source in all_sources() if not source_path(source).is_file()})
   return f'Saved everything to {path.name}.' + (f" Without {', '.join(missing)}, which isn’t on this device yet." if missing else '')
 def load_copy():
-  path = path_dialog('Load', files_folder())
+  path = path_dialog('Import', files_folder())
   if path is None: return ''
   require(path.is_file(), f'There is no file {path.name} there.')
-  how = view('Load a file', [Label(f'Add the progress in {path.name} to yours, or replace yours with it? Decks you don’t have yet are added either way.')], [('Add to mine', 'add', 'class:primary'), ('Replace mine', 'replace'), ('Cancel', None)])
+  how = view('Import', [Label(f'Add the progress in {path.name} to yours, or replace yours with it? Decks you don’t have yet are added either way.')], [('Add to mine', 'add', 'class:primary'), ('Replace mine', 'replace'), ('Cancel', None)])
   with HANDS: return load_file(path, how == 'replace' and sync_settings()['method'] in ('off', 'link')) if how else ''  # Otherwise the next sync would bring back whatever it replaced.
 def times_of(progress, field):
   if field == 'exams': return [row['at'] for row in read_scores(progress.get('exams'))]
+  if field == 'guess': return [event['at'] for row in progress['tracking'].values() for event in row.get('correct') or [] if event.get('guess')]
   return [event['at'] if isinstance(event, dict) else event for row in progress['tracking'].values() for event in ([row['viewed']] if field == 'viewed' and row.get('viewed') else row.get(field) or [])]
 
 def busy_with(title, work):
@@ -2616,7 +2731,7 @@ def settings():
     if method == 'code' and not others: body += [Label('Code from another device, or a saved sync key'), code, row(('Join', 'join'))]
     if on and method in ('code', 'nostr'): body += [Label(''), Label(f'{device_name()}  (this device)'), *(row(Label(f"{device['name']}  {when_ago(device['at'])}", dont_extend_width=True), ('Remove', ('remove', identity))) for identity, device in others)]
     if method in ('code', 'nostr'): body += [Label(''), Label('Relays, with spaces between'), relay, *([row(('Show key', 'show'), ('New key', 'fresh', 'class:excluded'))] if on else [])]
-    action = view('Options', [*body, notice_line(notice)], [('Load', 'load'), ('Save', 'save'), ('Close', None)], header=[tab_row(('Study', 'Sync'), 'Sync'), row(Label('Sync method:', dont_extend_width=True), *((('✓ ' if value == method else '  ') + name, ('method', value), 'class:included' if value == method else '') for name, (value, _) in SYNC_METHODS.items()))], home=True)
+    action = view('Settings', [*body, notice_line(notice)], [('Import', 'load'), ('Export', 'save'), ('Close', None)], header=[tab_row(('Study', 'Sync'), 'Sync'), row(Label('Sync method:', dont_extend_width=True), *((('✓ ' if value == method else '  ') + name, ('method', value), 'class:included' if value == method else '') for name, (value, _) in SYNC_METHODS.items()))], home=True)
     if action == 'refresh': continue
     notice, typed = '', relay.text.strip()
     try:
@@ -2699,17 +2814,22 @@ def main():
         elif action == 'help': message(HELP, 'Help')
         elif action == 'fold': save_ui(filters_open=not filters_open())
         elif action[0] == 'reset':
-          if not confirm(f'Reset “{SHOWN.get(action[1], action[1])}” on all devices?', 'Reset'): continue
-          mark_reset(data, action[1])
+          if not confirm('Make the questions in progress new again, on all devices? This erases their answers.' if action[1] == 'started' else f'Reset “{SHOWN.get(action[1], action[1])}” on all devices?', 'Reset'): continue
+          if action[1] == 'started':
+            for q in data.questions:
+              if ('history', 'Started') in filters_for(q, data['tracking'], read_study(data)['readyDays']): data['tracking'][q['id']] = {'reset': [clock()] * 2}
+          else: mark_reset(data, action[1])
           for identity, record in list(data['tracking'].items()):
-            record.pop(action[1], None)
+            if action[1] == 'guess': record['correct'] = [event for event in record.get('correct', []) if not event.get('guess')]
+            else: record.pop(action[1], None)
+            if not record.get('correct', True): del record['correct']
             if action[1] == 'skipped' and unanswered(record): record.pop('viewed', None)
             if not record: del data['tracking'][identity]
           data.change(progress=True)
         else:
           tag = action[1]
           included, excluded = load_filters(data)
-          target = (None if tag == UNIQUE else excluded) if tag in included else None if tag in excluded else included
+          target = excluded if tag in included else None if tag in excluded else included
           if tag is None: included.clear()
           else:
             included.discard(tag)
